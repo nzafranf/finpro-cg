@@ -24,6 +24,6 @@ void main() {
 
     vec3 N = normalize(vN);
     vec3 albedo = texture(u_albedoTex, vUV).rgb * u_base.rgb * mix(u_base.a, 1.0, vH);
-    vec3 c = shadeHair(vPos, normalize(vT), N, albedo, rand01(s ^ 0x5bd1e995u), 0.0);
+    vec3 c = shadeHair(vPos, normalize(vT), N, albedo, rand01(s ^ 0x5bd1e995u), 0.0, vH);
     oColor = vec4(c, 1.0);
 }

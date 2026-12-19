@@ -8,6 +8,8 @@ layout(std140, binding = 0) uniform Frame {
     mat4 u_invViewProj;
     vec4 u_camPos;    // xyz
     vec4 u_viewport;  // xy = render size in pixels
+    mat4 u_lightViewProj;  // sun shadow map (orthographic)
+    vec4 u_shadow;         // x enabled, y fur bias (world), z PCF radius (texels), w ground height
 };
 
 layout(std140, binding = 1) uniform FurParams {
@@ -21,6 +23,7 @@ layout(std140, binding = 1) uniform FurParams {
     ivec4 u_mode;   // x shading model, y segments, z shell count, w strand count
     vec4 u_lod;     // x near, y far, z shell opacity, w strand keep fraction
     vec4 u_misc;    // x env max mip, y exposure, z time, w eumelanin
+    vec4 u_occl;    // x fur self-shadow density, y ambient occlusion at the root, zw unused
 };
 
 struct SkinnedVertex { vec4 pos; vec4 nrm; vec4 uv; };
@@ -35,6 +38,7 @@ layout(std430, binding = 4) buffer Infos { StrandInfo infos[]; };
 
 layout(binding = 0) uniform sampler2D u_envTex;     // equirectangular HDRI
 layout(binding = 1) uniform sampler2D u_albedoTex;  // model base colour (sRGB)
+layout(binding = 3) uniform sampler2DShadow u_shadowMap;  // sun depth (body + strands), hardware compare
 
 const float PI = 3.14159265358979;
 
@@ -55,6 +59,3 @@ vec2 dirToEquirect(vec3 d) {
 vec3 envLookup(vec3 dir, float lod) {
     return textureLod(u_envTex, dirToEquirect(normalize(dir)), lod).rgb * u_light2.w;
 }
-
-// TODO(P3): shadow map / deep opacity maps (Yuksel & Keyser 2008). 1 = fully lit.
-float shadowFactor(vec3 worldPos) { return 1.0; }

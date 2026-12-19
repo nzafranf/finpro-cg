@@ -29,6 +29,34 @@
 struct FrameUBO {
     glm::mat4 view, proj, viewProj, invViewProj;
     glm::vec4 camPos, viewport;
+    glm::mat4 lightViewProj;
+    glm::vec4 shadow;  // x enabled, y fur bias (world), z PCF radius (texels), w ground height
+};
+
+// Sun shadow map: depth texture with hardware comparison (sampler2DShadow at binding 3).
+struct ShadowMap {
+    int res = 0;
+    GLuint tex = 0, fbo = 0;
+    void ensure(int R) {
+        if (R == res) return;
+        glDeleteFramebuffers(1, &fbo);
+        glDeleteTextures(1, &tex);
+        res = R;
+        glCreateTextures(GL_TEXTURE_2D, 1, &tex);
+        glTextureStorage2D(tex, 1, GL_DEPTH_COMPONENT32F, R, R);
+        glTextureParameteri(tex, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTextureParameteri(tex, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTextureParameteri(tex, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+        glTextureParameteri(tex, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+        const float one[4] = {1.f, 1.f, 1.f, 1.f};
+        glTextureParameterfv(tex, GL_TEXTURE_BORDER_COLOR, one);
+        glTextureParameteri(tex, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+        glTextureParameteri(tex, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+        glCreateFramebuffers(1, &fbo);
+        glNamedFramebufferTexture(fbo, GL_DEPTH_ATTACHMENT, tex, 0);
+        glNamedFramebufferDrawBuffer(fbo, GL_NONE);
+        glNamedFramebufferReadBuffer(fbo, GL_NONE);
+    }
 };
 
 // Offscreen targets: MSAA HDR scene -> resolved HDR -> tonemapped LDR (captured) -> window.
@@ -133,11 +161,13 @@ int main(int argc, char** argv) {
     ImGui_ImplOpenGL3_Init("#version 460");
 
     // ------------------------------------------------------------------ resources
-    Shader sEnv, sMesh, sShell, sStrand, sGen, sTonemap;
+    Shader sEnv, sMesh, sShell, sStrand, sGen, sTonemap, sShadowMesh, sShadowStrand, sGround;
     struct Prog { Shader* s; std::vector<std::string> files; };
     std::vector<Prog> progs = {{&sEnv, {"fullscreen.vert", "env.frag"}},  {&sMesh, {"mesh.vert", "mesh.frag"}},
                                {&sShell, {"shell.vert", "shell.frag"}},   {&sStrand, {"strand.vert", "strand.frag"}},
-                               {&sGen, {"strand_gen.comp"}},              {&sTonemap, {"fullscreen.vert", "tonemap.frag"}}};
+                               {&sGen, {"strand_gen.comp"}},              {&sTonemap, {"fullscreen.vert", "tonemap.frag"}},
+                               {&sShadowMesh, {"mesh.vert", "depth.frag"}}, {&sShadowStrand, {"strand.vert", "depth.frag"}},
+                               {&sGround, {"ground.vert", "ground.frag"}}};
     for (auto& p : progs)
         if (!p.s->load(p.files)) { std::fprintf(stderr, "shader load failed\n"); return 1; }
 
@@ -152,13 +182,18 @@ int main(int argc, char** argv) {
     Camera cam;
     cam.target = model.center();
     cam.distance = model.diag() * 1.1f;
+    cam.pitch = 0.08f;  // near eye level: low cameras make animals look grounded and large
 
     GLuint vao;
     glCreateVertexArrays(1, &vao);
     glVertexArrayElementBuffer(vao, model.indexBuffer);
-    GLuint frameUBO, furUBO;
+    GLuint frameUBO, lightFrameUBO, furUBO;
     glCreateBuffers(1, &frameUBO);
     glNamedBufferStorage(frameUBO, sizeof(FrameUBO), nullptr, GL_DYNAMIC_STORAGE_BIT);
+    glCreateBuffers(1, &lightFrameUBO);  // Frame block as seen from the sun (shadow pass)
+    glNamedBufferStorage(lightFrameUBO, sizeof(FrameUBO), nullptr, GL_DYNAMIC_STORAGE_BIT);
+    ShadowMap shadowMap;
+    float groundY = 1e30f;  // running minimum of the animated mesh height
     glCreateBuffers(1, &furUBO);
     glNamedBufferStorage(furUBO, sizeof(FurParamsGPU), nullptr, GL_DYNAMIC_STORAGE_BIT);
 
@@ -224,7 +259,33 @@ int main(int argc, char** argv) {
         f.invViewProj = glm::inverse(f.viewProj);
         f.camPos = glm::vec4(cam.eye(), 1.f);
         f.viewport = glm::vec4(float(rw), float(rh), 0.f, 0.f);
+
+        // Ground height = lowest point the animation has reached so far (the rest pose's feet are
+        // not where the walking feet are); footprint for the contact shadow = current pose.
+        glm::vec3 poseMin(1e30f), poseMax(-1e30f);
+        for (const auto& v : model.skinned()) { poseMin = glm::min(poseMin, glm::vec3(v.pos)); poseMax = glm::max(poseMax, glm::vec3(v.pos)); }
+        groundY = std::min(groundY, poseMin.y);
+
+        // Sun shadow map: orthographic box around the model, looking along the sun direction.
+        shadowMap.ensure(fs.shadowRes);
+        const float R = model.diag();
+        const glm::vec3 sunL = fs.sunDir(), sc = model.center();
+        const glm::vec3 lightEye = sc + sunL * (2.f * R);
+        const glm::vec3 lightUp = std::abs(sunL.y) > 0.99f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
+        const glm::mat4 lightView = glm::lookAt(lightEye, sc, lightUp);
+        const glm::mat4 lightProj = glm::ortho(-0.9f * R, 0.9f * R, -0.9f * R, 0.9f * R, 0.5f * R, 3.5f * R);
+        f.lightViewProj = lightProj * lightView;
+        f.shadow = glm::vec4(fs.shadows ? 1.f : 0.f, fs.shadowFurBias * fs.length, fs.shadowSoftness, groundY);
         glNamedBufferSubData(frameUBO, 0, sizeof f, &f);
+
+        FrameUBO lf = f;  // the shadow pass renders the same shaders with the sun as camera
+        lf.view = lightView;
+        lf.proj = lightProj;
+        lf.viewProj = f.lightViewProj;
+        lf.invViewProj = glm::inverse(lf.viewProj);
+        lf.camPos = glm::vec4(lightEye, 1.f);
+        lf.viewport = glm::vec4(float(fs.shadowRes), float(fs.shadowRes), 0.f, 0.f);
+        glNamedBufferSubData(lightFrameUBO, 0, sizeof lf, &lf);
 
         // Hybrid LOD (A5, owner P2): shells fade in and strands thin out with distance.
         float camDist = glm::length(cam.eye() - model.center());
@@ -243,6 +304,7 @@ int main(int argc, char** argv) {
         p.mode = glm::ivec4(int(fs.shading), groom.segments, fs.shellCount, groom.strandCount);
         p.lod = glm::vec4(fs.lodNear * model.diag(), fs.lodFar * model.diag(), shellOpacity, keep);
         p.misc = glm::vec4(env.maxMip, exposure, animTime, fs.eumelanin);
+        p.occl = glm::vec4(fs.furDensity, fs.rootAO, 0.f, 0.f);
         glNamedBufferSubData(furUBO, 0, sizeof p, &p);
 
         glBindBufferBase(GL_UNIFORM_BUFFER, 0, frameUBO);
@@ -264,6 +326,30 @@ int main(int argc, char** argv) {
             timers.end();
         }
 
+        glBindTextureUnit(3, 0);  // never sample the shadow map while rendering into it
+        if (fs.shadows) {
+            timers.begin("shadow");
+            glBindFramebuffer(GL_FRAMEBUFFER, shadowMap.fbo);
+            glViewport(0, 0, shadowMap.res, shadowMap.res);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LESS);
+            glDisable(GL_CULL_FACE);
+            glEnable(GL_POLYGON_OFFSET_FILL);
+            glPolygonOffset(1.5f, 3.f);
+            glBindBufferBase(GL_UNIFORM_BUFFER, 0, lightFrameUBO);
+            sShadowMesh.use();
+            glDrawElements(GL_TRIANGLES, nIdx, GL_UNSIGNED_INT, nullptr);
+            if (drawStrands) {
+                sShadowStrand.use();
+                glDrawArrays(GL_TRIANGLES, 0, GLsizei(groom.strandCount) * groom.segments * 6);
+            }
+            glDisable(GL_POLYGON_OFFSET_FILL);
+            glBindBufferBase(GL_UNIFORM_BUFFER, 0, frameUBO);
+            timers.end();
+        }
+        glBindTextureUnit(3, shadowMap.tex);
+
         glBindFramebuffer(GL_FRAMEBUFFER, tg.msFbo);
         glViewport(0, 0, rw, rh);
         glClearColor(0.f, 0.f, 0.f, 1.f);
@@ -280,9 +366,26 @@ int main(int argc, char** argv) {
         glDepthFunc(GL_LESS);
         timers.end();
 
+        if (fs.ground) {  // shadow catcher multiplied onto the backdrop; writes depth so fur below it is hidden
+            timers.begin("ground");
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+            sGround.use();
+            sGround.set("u_groundCenter", glm::vec2(sc.x, sc.z));
+            sGround.set("u_groundHalf", 3.f * R);
+            sGround.set("u_blobCenter", glm::vec2(0.5f * (poseMin.x + poseMax.x), 0.5f * (poseMin.z + poseMax.z)));
+            sGround.set("u_blobRadius", glm::max(glm::vec2(poseMax.x - poseMin.x, poseMax.z - poseMin.z) * 0.55f, glm::vec2(0.05f * R)));
+            sGround.set("u_sunStrength", fs.groundShadow);
+            sGround.set("u_aoStrength", fs.groundAO);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+            glDisable(GL_BLEND);
+            timers.end();
+        }
+
         timers.begin("mesh");
         sMesh.use();
         sMesh.set("u_skinDarken", fs.mode == FurMode::MeshOnly ? 1.f : fs.rootDarken);
+        sMesh.set("u_underFur", fs.mode == FurMode::MeshOnly ? 0.f : 1.f);
         glDrawElements(GL_TRIANGLES, nIdx, GL_UNSIGNED_INT, nullptr);
         timers.end();
 
@@ -296,7 +399,9 @@ int main(int argc, char** argv) {
         if (drawStrands) {
             timers.begin("strands");
             sStrand.use();
+            glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);  // sub-pixel coverage + tip fade (needs MSAA)
             glDrawArrays(GL_TRIANGLES, 0, GLsizei(groom.strandCount) * groom.segments * 6);
+            glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
             timers.end();
         }
 
@@ -431,7 +536,17 @@ int main(int argc, char** argv) {
             ImGui::SliderFloat("alpha (deg)", &fs.alphaDeg, 0.f, 10.f);
             ImGui::SliderFloat("eta", &fs.eta, 1.f, 2.f);
             ImGui::SliderFloat("eumelanin", &fs.eumelanin, 0.f, 8.f);
-            ImGui::TextDisabled("TODO(P3): shadow map -> deep opacity maps; WBOIT");
+            ImGui::SeparatorText("shadows & occlusion");
+            ImGui::Checkbox("sun shadow map", &fs.shadows);
+            ImGui::SliderFloat("fur shadow bias (lengths)", &fs.shadowFurBias, 0.f, 2.f);
+            ImGui::SliderFloat("shadow softness (texels)", &fs.shadowSoftness, 0.f, 6.f);
+            {
+                int ri = fs.shadowRes <= 1024 ? 0 : fs.shadowRes <= 2048 ? 1 : 2;
+                if (ImGui::Combo("shadow map size", &ri, "1024\0" "2048\0" "4096\0")) fs.shadowRes = 1024 << ri;
+            }
+            ImGui::SliderFloat("fur self-shadow density", &fs.furDensity, 0.f, 6.f);
+            ImGui::SliderFloat("root ambient occlusion", &fs.rootAO, 0.f, 1.f);
+            ImGui::TextDisabled("TODO(P3): deep opacity maps; WBOIT");
         }
         if (ImGui::CollapsingHeader("Scene & lighting")) {
             if (model.clipCount() > 0) {
@@ -446,6 +561,9 @@ int main(int argc, char** argv) {
             ImGui::SliderFloat("sun intensity", &fs.sunIntensity, 0.f, 20.f);
             ImGui::ColorEdit3("sun colour", &fs.sunColor.x);
             ImGui::SliderFloat("env intensity", &fs.envIntensity, 0.f, 4.f);
+            ImGui::Checkbox("ground shadow catcher", &fs.ground);
+            ImGui::SliderFloat("ground sun shadow", &fs.groundShadow, 0.f, 1.f);
+            ImGui::SliderFloat("ground contact shadow", &fs.groundAO, 0.f, 1.f);
             ImGui::SliderFloat("exposure", &exposure, 0.05f, 8.f, "%.2f", ImGuiSliderFlags_Logarithmic);
         }
         if (ImGui::CollapsingHeader("Render settings")) {

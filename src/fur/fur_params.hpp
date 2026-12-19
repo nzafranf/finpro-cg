@@ -18,6 +18,7 @@ struct FurParamsGPU {
     glm::ivec4 mode;   // x shading model, y segments per strand, z shell count, w strand count
     glm::vec4 lod;     // x near, y far (world), z shell opacity, w strand keep fraction
     glm::vec4 misc;    // x env max mip, y exposure, z time, w eumelanin
+    glm::vec4 occl;    // x fur self-shadow density, y ambient occlusion at the root, zw unused
 };
 
 // Everything the UI edits. Lengths are absolute (world units); scaleTo() sets sensible
@@ -34,12 +35,24 @@ struct FurSettings {
     float droop = 0.6f, lieDown = 1.2f, lengthVar = 0.4f;
     float shellDensity = 350.f, shellThickness = 0.8f;
     glm::vec3 tint{1.f};
-    float rootDarken = 0.35f;
+    float rootDarken = 0.75f;  // albedo darkening at the root (pigment); occlusion is separate below
+
+    // Cheap fur self-shadowing until deep opacity maps exist (see furTransmittance in hair_shading.glsl)
+    float furDensity = 1.6f;  // Beer-Lambert density through the coat, per coat thickness
+    float rootAO = 0.25f;     // ambient light reaching the root, relative to the tip
+
+    // Sun shadow map (body + strands) and the ground shadow catcher
+    bool shadows = true;
+    int shadowRes = 2048;
+    float shadowFurBias = 0.5f;  // in fur lengths: neighbours within this distance do not shadow
+    float shadowSoftness = 1.5f; // PCF radius in texels
+    bool ground = true;
+    float groundShadow = 0.55f, groundAO = 0.45f;
 
     float specShift = 0.08f, specExp1 = 80.f, specExp2 = 20.f, specStrength = 0.25f;
     float betaM = 0.3f, betaN = 0.3f, alphaDeg = 2.f, eta = 1.55f, eumelanin = 1.3f;
 
-    float sunAzimuthDeg = 40.f, sunElevationDeg = 35.f, sunIntensity = 3.f;
+    float sunAzimuthDeg = 40.f, sunElevationDeg = 35.f, sunIntensity = 2.5f;
     glm::vec3 sunColor{1.f, 0.96f, 0.9f};
     float envIntensity = 1.f;
 

@@ -73,5 +73,6 @@ private:
     std::vector<glm::uvec4> jointIdx_;
     std::vector<glm::vec4> jointW_;
     std::vector<uint32_t> indices_;
+    std::vector<uint32_t> weld_;  // vertex -> first vertex at the same rest position (smooth normals)
     std::vector<SkinnedVertex> skinned_;
 };

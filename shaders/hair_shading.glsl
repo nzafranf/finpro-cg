@@ -1,4 +1,5 @@
 // hair_shading.glsl: fiber lighting models (shading ladder B1-B4). Owner: P3.
+#include "shadow.glsl"
 // Conventions: T = unit fiber tangent (root -> tip), V = unit direction to the eye,
 // L = unit direction to the light, N = unit "surface" normal (used for tangent shifting and
 // ambient). All functions return outgoing radiance per unit light intensity (multiply by
@@ -47,8 +48,21 @@ vec3 shadePbrtHair(vec3 T, vec3 V, vec3 L, vec3 N, vec3 albedo, float noise, flo
     return shadeMarschnerKaris(T, V, L, N, albedo, noise);
 }
 
-// Full lighting: sun * shadow + ambient from the blurred environment.
-vec3 shadeHair(vec3 worldPos, vec3 T, vec3 N, vec3 albedo, float noise, float h) {
+// Cheap stand-in for fur self-shadowing (until deep opacity maps, ladder C): light reaching a
+// point at height t in the coat (0 root, 1 tip) has crossed roughly (1 - t) of the coat's
+// thickness, more when the sun is grazing. Beer-Lambert with an artist density. N = surface
+// normal at the root.
+float furTransmittance(vec3 N, vec3 L, float t) {
+    float NL = dot(N, L);
+    float path = (1.0 - t) / max(NL * 0.5 + 0.5, 0.15);  // wrap: back-lit fur is mostly handled by the shadow map
+    return exp(-u_occl.x * path);
+}
+float furAmbientOcclusion(float t) { return mix(u_occl.y, 1.0, t * t * (3.0 - 2.0 * t)); }
+
+// Full lighting: sun * shadows + occluded ambient from the blurred environment.
+// N = surface normal at the root (drives tangent shifts, diffuse wrap and ambient),
+// h = offset across the fiber in [-1, 1], t = position along the fiber (0 root, 1 tip).
+vec3 shadeHair(vec3 worldPos, vec3 T, vec3 N, vec3 albedo, float noise, float h, float t) {
     vec3 V = normalize(u_camPos.xyz - worldPos);
     vec3 L = normalize(u_light.xyz);
     vec3 f;
@@ -57,7 +71,8 @@ vec3 shadeHair(vec3 worldPos, vec3 T, vec3 N, vec3 albedo, float noise, float h)
     else if (model == 1) f = shadeScheuermann(T, V, L, N, albedo, noise);
     else if (model == 2) f = shadeMarschnerKaris(T, V, L, N, albedo, noise);
     else f = shadePbrtHair(T, V, L, N, albedo, noise, h);
-    vec3 sun = u_light2.rgb * u_light.w * shadowFactor(worldPos);
-    vec3 ambient = albedo * envLookup(N, max(0.0, u_misc.x - 3.0));
+    float vis = shadowVisibility(worldPos, u_shadow.y, u_shadow.z) * furTransmittance(N, L, t);
+    vec3 sun = u_light2.rgb * u_light.w * vis;
+    vec3 ambient = albedo * envLookup(N, max(0.0, u_misc.x - 3.0)) * furAmbientOcclusion(t);
     return f * sun + ambient;
 }

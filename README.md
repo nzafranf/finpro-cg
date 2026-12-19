@@ -11,7 +11,8 @@ against a path-traced pbrt-v4 reference of the exact same strands.
 | ![mesh](docs/screenshots/mesh.png) | ![shells](docs/screenshots/shells.png) | ![strands](docs/screenshots/strands.png) |
 
 *Early skeleton renders: the animated Khronos Fox in the Poly Haven `snowy_forest_path_01` HDRI,
-960×540, AMD Radeon integrated GPU. No shadows yet.*
+960×540, AMD Radeon integrated GPU. Sun shadow map, approximate fur self-shadowing and a ground
+shadow catcher; no deep opacity maps or grooming yet.*
 
 ## Build (Windows)
 

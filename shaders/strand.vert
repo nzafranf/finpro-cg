@@ -7,6 +7,7 @@ out vec3 vT;
 out vec3 vN;
 out float vt;
 out float vSide;
+out float vCoverage;  // true width / drawn width (<= 1)
 flat out vec2 vRootUV;
 flat out float vNoise;
 
@@ -35,12 +36,24 @@ void main() {
     vec3 sideV = normalize(cross(T, toCam));
     // widen surviving strands so the total coverage stays about constant (sqrt(N/k) rule)
     float w = mix(u_geom.y, u_geom.z, t) / sqrt(max(keep, 1e-3));
+    // Strand anti-aliasing: never draw thinner than ~1 pixel; carry the true sub-pixel width
+    // as coverage (alpha-to-coverage in the fragment shader) instead of letting it alias.
+    vec4 clipP = u_viewProj * vec4(P, 1.0);
+    float pixelWorld = 2.0 * clipP.w / (u_proj[1][1] * u_viewport.y);  // world size of one pixel here
+    float wDraw = max(w, pixelWorld);
+    vCoverage = w / wDraw;
     float sgn = side == 0 ? -1.0 : 1.0;
-    P += sideV * (0.5 * w * sgn);
+    P += sideV * (0.5 * wDraw * sgn);
+
+    // Surface normal at the root (smooth, from the skinned triangle): drives shading. The ribbon
+    // normal would make diffuse and ambient depend on the view direction.
+    StrandRoot r = roots[strand];
+    uint i0 = indices[3u * r.tri], i1 = indices[3u * r.tri + 1u], i2 = indices[3u * r.tri + 2u];
+    vec3 Ns = (1.0 - r.b1 - r.b2) * verts[i0].nrm.xyz + r.b1 * verts[i1].nrm.xyz + r.b2 * verts[i2].nrm.xyz;
 
     vPos = P;
     vT = T;
-    vN = normalize(cross(sideV, T));  // ribbon normal, faces the camera
+    vN = normalize(Ns);
     vt = t;
     vSide = sgn;
     vRootUV = info.rootUV;

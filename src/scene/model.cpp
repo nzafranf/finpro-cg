@@ -8,6 +8,8 @@
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <map>
+#include <tuple>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
@@ -125,6 +127,23 @@ bool Model::load(const std::string& path) {
     if (!albedoTex) {
         const unsigned char white[4] = {255, 255, 255, 255};
         albedoTex = makeTexture(white, 1, 1);
+    }
+
+    // ---- weld map for normals: vertices at the same rest position (split only by UV seams or
+    // flat shading, like the Fox, which has 3 unique vertices per triangle) share one smooth
+    // normal. Without this, computed normals are per-face and fur directions jump at edges.
+    {
+        glm::vec3 lo(1e30f), hi(-1e30f);
+        for (const auto& p : bindPos_) { lo = glm::min(lo, p); hi = glm::max(hi, p); }
+        const float q = 1e-4f * std::max(glm::length(hi - lo), 1e-6f);
+        std::map<std::tuple<long long, long long, long long>, uint32_t> firstAt;
+        weld_.resize(bindPos_.size());
+        for (uint32_t v = 0; v < bindPos_.size(); ++v) {
+            const glm::vec3 k = glm::round(bindPos_[v] / q);
+            auto key = std::make_tuple((long long)k.x, (long long)k.y, (long long)k.z);
+            weld_[v] = firstAt.emplace(key, v).first->second;
+        }
+        std::printf("[model] %zu vertices weld to %zu positions for normals\n", bindPos_.size(), firstAt.size());
     }
 
     // ---- skin
@@ -263,16 +282,17 @@ void Model::update(float time) {
         skinned_[v].uv = glm::vec4(uv_[v], 0.f, 0.f);
     }
 
-    if (!hasNormals_) {  // area-weighted vertex normals from the skinned positions
+    if (!hasNormals_) {  // area-weighted smooth normals from the skinned positions, shared across welded vertices
         std::vector<glm::vec3> acc(nv, glm::vec3(0.f));
         for (size_t i = 0; i + 2 < indices_.size(); i += 3) {
             uint32_t a = indices_[i], b = indices_[i + 1], c = indices_[i + 2];
             glm::vec3 n = glm::cross(glm::vec3(skinned_[b].pos - skinned_[a].pos), glm::vec3(skinned_[c].pos - skinned_[a].pos));
-            acc[a] += n; acc[b] += n; acc[c] += n;
+            acc[weld_[a]] += n; acc[weld_[b]] += n; acc[weld_[c]] += n;
         }
         for (size_t v = 0; v < nv; ++v) {
-            float l = glm::length(acc[v]);
-            skinned_[v].nrm = glm::vec4(l > 0 ? acc[v] / l : glm::vec3(0, 1, 0), 0.f);
+            const glm::vec3 n = acc[weld_[v]];
+            float l = glm::length(n);
+            skinned_[v].nrm = glm::vec4(l > 0 ? n / l : glm::vec3(0, 1, 0), 0.f);
         }
     }
 }
