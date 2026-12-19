@@ -151,6 +151,14 @@ python tools\eval\flip_eval.py --batch results\refs\<run>        :: 4. FLIP / PS
 Known differences to keep in mind when reading the numbers: the real-time fur darkens towards the root
 (pigment) while the pbrt hair material has one colour per strand; the real-time ground shadow is off for
 these comparisons; B3/B4 shading are not implemented yet (they fall back to B2).
+
+## Report
+
+ACM `acmart` (acmtog) LaTeX source in [report/](report/): `main.tex`, `references.bib`, `figures/`.
+Build with `report\build.bat` (pdflatex + bibtex; MiKTeX installs missing packages on first run).
+The compiled draft is committed as `report/report.pdf`. Red `[TODO: ...]` marks numbers and figures
+that still have to come from experiments.
+
 ## Third-party code and assets (must also be listed in the report)
 
 **Code:**
