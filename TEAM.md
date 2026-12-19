@@ -60,9 +60,9 @@ headlessly without GL errors, and a before/after image (or numbers) in the pull 
 
 | # | Task | Due | Done when |
 |---|---|---|---|
-| P4.1 | **Build pbrt-v4** (local or Kaggle; Kaggle GPU runs need Fadil's OK first) and render `pbrt-v4-scenes/bunny-fur` | Sat 19–Sun 20 | Image renders |
-| P4.2 | **Validate our pbrt export**: "Export pbrt" button → render → overlays the real-time frame pixel-for-pixel (same camera, strands, sun) | Sun 20 | Overlay/difference image shows geometry lines up |
-| P4.3 | **Make `flip_eval.py` work** (check the `flip-evaluator` API), with a fur mask | Sun 20 | Produces FLIP map + PSNR/SSIM CSV for one pair |
+| P4.1 | ~~Build pbrt-v4~~ **Done (19 Dec):** CPU build on Kaggle (`tools/kaggle_pbrt/build_cpu`, 5 min); official bunny-fur renders. Kaggle's T4 containers have no OptiX runtime, so pbrt's GPU mode is impossible there: references are CPU renders | ✅ | `cg-fur-pbrt-build-cpu` kernel output holds the binary |
+| P4.2 | **Validate our pbrt export**: pipeline built (`export_refs.py` → dataset → `push_refs.py` one Kaggle job per scene). HDRI orientation verified automatically (background error 0.07 vs ≥0.26 for flipped). Still to check: geometry overlay on the first finished references | Sun 20 | Side-by-sides from `flip_eval.py --batch` line up |
+| P4.3 | ~~Make `flip_eval.py` work~~ **Done:** batch mode, FLIP over frame and fur mask, PSNR/SSIM, error maps, side-by-sides | ✅ | `metrics.csv/.md` per reference run |
 | P4.4 | **Experiment scripts**: `tools/bench/run_bench.py` already runs the scenes / strand sweep / shell sweep / shading suites and writes timings + images. Add: plots from its `timings.csv`, FLIP vs reference per configuration, FLIP vs distance, a Blender EEVEE/Cycles baseline if time allows | Mon 21–Tue 22 | Every report figure comes from one command, listed in README |
 | P4.5 | **Report skeleton** on Overleaf (ACM), Related Work + Method outline from `research/` | Sun 20 | Template compiles; section headings and figure placeholders in |
 | P4.6 | **Plots, tables, Manim explainer scenes** for the video | Wed 23–Thu 24 | All figures generated from scripts, not by hand |

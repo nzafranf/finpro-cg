@@ -5,6 +5,7 @@
 //                [--shading kk|scheuermann|marschner|pbrt] [--strands N] [--segments N] [--shells N] [--msaa 1|2|4|8]
 //                [--size WxH] [--frames N --shot out.png]     (headless capture, then exit)
 //                [--timings file.csv] [--tag name]            (headless: append per-pass GPU ms)
+//                [--export-pbrt dir] [--no-ground]            (headless: pbrt scene + realtime frame + mask)
 // Scenes live in scenes/<name>.scene (see scenes/fox.scene); tools/bench/run_bench.py drives them.
 #include "core/camera.hpp"
 #include "core/gl.hpp"
@@ -28,6 +29,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <stb_image_write.h>
 
 // GPU mirror of the `Frame` uniform block (std140, binding 0).
 struct FrameUBO {
@@ -112,7 +114,8 @@ static const char* kModeNames[] = {"Mesh only", "Shells", "Strands", "Hybrid"};
 static const char* kShadingNames[] = {"B1 Kajiya-Kay", "B2 Scheuermann", "B3 Marschner (Karis) TODO", "B4 pbrt hair TODO"};
 
 int main(int argc, char** argv) {
-    std::string sceneName = "fox", modelArg, envArg, shotPath, timingsPath, runTag;
+    std::string sceneName = "fox", modelArg, envArg, shotPath, timingsPath, runTag, exportDir;
+    bool noGround = false;
     int headlessFrames = 0, fixedW = 0, fixedH = 0, argStrands = 0, argSegments = 0, argMsaa = 0, argShading = -1;
     FurSettings fs;
     for (int i = 1; i < argc; ++i) {
@@ -124,6 +127,8 @@ int main(int argc, char** argv) {
         else if (a == "--shot") shotPath = next();
         else if (a == "--timings") timingsPath = next();
         else if (a == "--tag") runTag = next();
+        else if (a == "--export-pbrt") exportDir = next();
+        else if (a == "--no-ground") noGround = true;
         else if (a == "--strands") argStrands = std::atoi(next().c_str());
         else if (a == "--segments") argSegments = std::atoi(next().c_str());
         else if (a == "--shells") fs.shellCount = std::max(1, std::atoi(next().c_str()));
@@ -139,6 +144,7 @@ int main(int argc, char** argv) {
             fs.mode = m == "mesh" ? FurMode::MeshOnly : m == "shells" ? FurMode::Shells : m == "hybrid" ? FurMode::Hybrid : FurMode::Strands;
         }
     }
+    if (!exportDir.empty() && shotPath.empty()) shotPath = exportDir + "/shot.png";
     const bool headless = !shotPath.empty() && headlessFrames > 0;
 
     // ------------------------------------------------------------------ window + GL
@@ -231,7 +237,7 @@ int main(int argc, char** argv) {
     fs.sunElevationDeg = scene.sunElevation;
     fs.sunIntensity = scene.sunIntensity;
     fs.envIntensity = scene.envIntensity;
-    fs.ground = scene.ground && hasModel;
+    fs.ground = scene.ground && hasModel && !noGround;
     if (!hasModel && (fs.mode == FurMode::Shells || fs.mode == FurMode::Hybrid || fs.mode == FurMode::MeshOnly)) {
         std::fprintf(stderr, "scene '%s' has no body mesh: shells/mesh modes unavailable, using strands\n", scene.name.c_str());
         fs.mode = FurMode::Strands;
@@ -522,18 +528,66 @@ int main(int argc, char** argv) {
             std::snprintf(name, sizeof name, "/frame_%05d.png", frameIdx++);
             savePNG(tg.ldrTex, rw, rh, dir + name);
         }
+        if (headless && frameCounter >= headlessFrames && !exportDir.empty()) requestPbrt = true;
         if (requestPbrt) {
-            std::string dir = furPath("results/pbrt/" + timestamp());
+            std::string dir = !exportDir.empty() ? exportDir : furPath("results/pbrt/" + timestamp());
             PbrtExport e;
             e.eye = cam.eye(); e.target = cam.lookTarget(); e.fovyDeg = cam.fovy(); e.width = rw; e.height = rh;
             e.verts = &model.skinned(); e.indices = &model.indices();
             e.points = groom.readPoints(); e.segments = groom.segments;
+            e.sceneName = scene.name;
+            e.envName = std::filesystem::path(scene.env).filename().string();
+            e.exposure = exposure;
+            e.hairColor = fs.tint;
+            {   // per-strand fur colour = body texture at the root (linearised) * tint, as strand.frag does
+                std::vector<StrandInfo> infos(size_t(groom.strandCount));
+                glGetNamedBufferSubData(groom.infos, 0, infos.size() * sizeof(StrandInfo), infos.data());
+                int tw = 0, th = 0;
+                std::vector<unsigned char> tex;
+                if (hasModel && !groom.external) {
+                    glGetTextureLevelParameteriv(model.albedoTex, 0, GL_TEXTURE_WIDTH, &tw);
+                    glGetTextureLevelParameteriv(model.albedoTex, 0, GL_TEXTURE_HEIGHT, &th);
+                    tex.resize(size_t(tw) * th * 4);
+                    glGetTextureImage(model.albedoTex, 0, GL_RGBA, GL_UNSIGNED_BYTE, GLsizei(tex.size()), tex.data());
+                }
+                auto lin = [](unsigned char c) { float x = c / 255.f; return x <= 0.04045f ? x / 12.92f : std::pow((x + 0.055f) / 1.055f, 2.4f); };
+                glm::vec3 sum(0.f);
+                e.strandColors.resize(infos.size());
+                for (size_t s = 0; s < infos.size(); ++s) {
+                    glm::vec3 c(1.f);
+                    if (!tex.empty()) {
+                        glm::vec2 uv = infos[s].rootUV - glm::floor(infos[s].rootUV);
+                        int x = std::min(tw - 1, int(uv.x * tw)), y = std::min(th - 1, int(uv.y * th));
+                        const unsigned char* px = &tex[(size_t(y) * tw + x) * 4];
+                        c = glm::vec3(lin(px[0]), lin(px[1]), lin(px[2]));
+                    }
+                    e.strandColors[s] = c * fs.tint;
+                    sum += e.strandColors[s];
+                }
+                if (!infos.empty()) e.skinColor = sum / float(infos.size()) * fs.rootDarken;
+            }
             e.rootWidth = fs.rootWidth; e.tipWidth = fs.tipWidth;
             e.eumelanin = fs.eumelanin; e.betaM = fs.betaM; e.betaN = fs.betaN; e.alphaDeg = fs.alphaDeg; e.eta = fs.eta;
             e.sunDir = fs.sunDir(); e.sunColor = fs.sunColor; e.sunIntensity = fs.sunIntensity; e.envIntensity = fs.envIntensity;
             exportPbrt(dir, e);
             savePNG(tg.ldrTex, rw, rh, dir + "/realtime.png");
             savePFM(tg.resTex, rw, rh, dir + "/realtime.pfm");
+            {   // mask.png: 255 where the real-time frame has geometry (body or fur), from the depth buffer
+                GLuint dtex, dfbo;
+                glCreateTextures(GL_TEXTURE_2D, 1, &dtex);
+                glTextureStorage2D(dtex, 1, GL_DEPTH_COMPONENT32F, rw, rh);
+                glCreateFramebuffers(1, &dfbo);
+                glNamedFramebufferTexture(dfbo, GL_DEPTH_ATTACHMENT, dtex, 0);
+                glBlitNamedFramebuffer(tg.msFbo, dfbo, 0, 0, rw, rh, 0, 0, rw, rh, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+                std::vector<float> depth(size_t(rw) * rh);
+                glGetTextureImage(dtex, 0, GL_DEPTH_COMPONENT, GL_FLOAT, GLsizei(depth.size() * 4), depth.data());
+                std::vector<unsigned char> mask(depth.size());
+                for (int y = 0; y < rh; ++y)
+                    for (int x = 0; x < rw; ++x) mask[size_t(rh - 1 - y) * rw + x] = depth[size_t(y) * rw + x] < 1.f ? 255 : 0;
+                stbi_write_png((dir + "/mask.png").c_str(), rw, rh, 1, mask.data(), rw);
+                glDeleteFramebuffers(1, &dfbo);
+                glDeleteTextures(1, &dtex);
+            }
             status = "pbrt scene + matching real-time frame in " + dir;
             requestPbrt = false;
         }

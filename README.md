@@ -126,22 +126,31 @@ working unchanged.
 | P3 | shading B1–B5, shadows (deep opacity maps), OIT | `hair_shading.glsl` (`shadeMarschnerKaris`, `shadePbrtHair`), `shadowFactor` in `common.glsl`, `strand.frag` |
 | P4 | pbrt reference, FLIP / timing harness, plots, Manim | `eval/pbrt_export.cpp`, `tools/eval/flip_eval.py` |
 
-## Evaluation workflow
+## Evaluation workflow (real-time vs path-traced reference)
 
-1. Frame a shot. Press **Export pbrt scene**. This writes `results/pbrt/<time>/` with
-   `scene.pbrt`, `fur.pbrt`, `body.pbrt` and the matching `realtime.png/.pfm`.
-2. Render the reference: `pbrt scene.pbrt` writes `ref.pfm`. Use a teammate's PC or Kaggle
-   (CPU build; ask before using Kaggle GPU time). Set `maxdepth 1` for a direct-lighting-only
-   reference.
-3. Compare: `python tools/eval/flip_eval.py results/pbrt/<time>/ref.pfm results/pbrt/<time>/realtime.pfm`
-4. Timings: turn vsync off, set a fixed resolution, then use **Log timings to CSV** for each
-   configuration. The output is `results/timings.csv`, one row per pass.
+```bat
+python tools\bench\export_refs.py --upload        :: 1. export every scene for pbrt, upload as a private Kaggle dataset
+                                                 ::    (needs KAGGLE_CONFIG_DIR pointing at your kaggle.json folder)
+py -3.11 -m kaggle kernels push -p tools\kaggle_pbrt\render     :: 2. render the references on Kaggle
+py -3.11 -m kaggle kernels output naufalzafranfadil/cg-fur-pbrt-refs -p results\refs\<run>   :: 3. download
+python tools\eval\flip_eval.py --batch results\refs\<run>        :: 4. FLIP / PSNR / SSIM table + error maps
+```
 
-Known gaps for P4 to check:
-- The pbrt scene uses a uniform sky instead of the HDRI; see the comment in `scene.pbrt`.
-- FLIP is computed over the whole image; a fur mask is still TODO.
-- Verify the `flip_evaluator` API on first use.
+1. `export_refs.py` runs fur_app headlessly per scene with `--export-pbrt` (ground catcher off): the pbrt
+   scene of exactly the strands on screen (per-strand colour from the body texture, our sun and HDRI),
+   the matching `realtime.pfm/.png`, a geometry `mask.png` and `meta.json` (exposure, env).
+2. `tools/kaggle_pbrt/build/` builds pbrt-v4 once on Kaggle (GPU/OptiX if the container allows it,
+   else CPU; `build_cpu/` is the CPU-only variant) and keeps the binary as the kernel output.
+   `tools/kaggle_pbrt/render/render_refs.py` converts each HDRI to pbrt's equal-area map with our
+   lookup convention (orientation calibrated against the real-time background), then renders
+   `ref_direct.pfm` (max depth 1) and `ref.pfm` (full path tracing) per scene.
+3. `flip_eval.py --batch` tonemaps both with the app's tonemapper and writes `metrics.csv/.md`, FLIP maps
+   and side-by-sides (left real-time, right reference). FLIP is reported over the whole frame and over
+   the fur/body mask.
 
+Known differences to keep in mind when reading the numbers: the real-time fur darkens towards the root
+(pigment) while the pbrt hair material has one colour per strand; the real-time ground shadow is off for
+these comparisons; B3/B4 shading are not implemented yet (they fall back to B2).
 ## Third-party code and assets (must also be listed in the report)
 
 **Code:**

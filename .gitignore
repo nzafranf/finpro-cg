@@ -17,3 +17,7 @@ results/captures/
 results/smoke*/
 results/bench/
 results/shader_dump_*
+results/kaggle_jobs/
+results/refs/
+results/refs_dataset/
+results/refs_test/
