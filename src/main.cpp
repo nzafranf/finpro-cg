@@ -1,8 +1,11 @@
 // fur_app: real-time fur on animated animals. Shells / strands / hybrid, with GPU timing,
 // captures, camera paths and pbrt export for evaluation. See README.md and PLAN.md.
 //
-// Usage: fur_app [--model file.glb] [--env file.hdr] [--mode mesh|shells|strands|hybrid]
+// Usage: fur_app [--scene name] [--model file.glb] [--env file.hdr] [--mode mesh|shells|strands|hybrid]
+//                [--shading kk|scheuermann|marschner|pbrt] [--strands N] [--segments N] [--shells N] [--msaa 1|2|4|8]
 //                [--size WxH] [--frames N --shot out.png]     (headless capture, then exit)
+//                [--timings file.csv] [--tag name]            (headless: append per-pass GPU ms)
+// Scenes live in scenes/<name>.scene (see scenes/fox.scene); tools/bench/run_bench.py drives them.
 #include "core/camera.hpp"
 #include "core/gl.hpp"
 #include "core/gpu_timer.hpp"
@@ -13,6 +16,7 @@
 #include "fur/groom.hpp"
 #include "scene/environment.hpp"
 #include "scene/model.hpp"
+#include "scene/scene_desc.hpp"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -108,17 +112,26 @@ static const char* kModeNames[] = {"Mesh only", "Shells", "Strands", "Hybrid"};
 static const char* kShadingNames[] = {"B1 Kajiya-Kay", "B2 Scheuermann", "B3 Marschner (Karis) TODO", "B4 pbrt hair TODO"};
 
 int main(int argc, char** argv) {
-    std::string modelPath = furPath("assets/Fox.glb");
-    std::string envPath = furPath("assets/snowy_forest_path_01_2k.hdr");
-    std::string shotPath;
-    int headlessFrames = 0, fixedW = 0, fixedH = 0;
+    std::string sceneName = "fox", modelArg, envArg, shotPath, timingsPath, runTag;
+    int headlessFrames = 0, fixedW = 0, fixedH = 0, argStrands = 0, argSegments = 0, argMsaa = 0, argShading = -1;
     FurSettings fs;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
-        if (a == "--model") modelPath = next();
-        else if (a == "--env") envPath = next();
+        if (a == "--scene") sceneName = next();
+        else if (a == "--model") modelArg = next();
+        else if (a == "--env") envArg = next();
         else if (a == "--shot") shotPath = next();
+        else if (a == "--timings") timingsPath = next();
+        else if (a == "--tag") runTag = next();
+        else if (a == "--strands") argStrands = std::atoi(next().c_str());
+        else if (a == "--segments") argSegments = std::atoi(next().c_str());
+        else if (a == "--shells") fs.shellCount = std::max(1, std::atoi(next().c_str()));
+        else if (a == "--msaa") argMsaa = std::atoi(next().c_str());
+        else if (a == "--shading") {
+            std::string s = next();
+            argShading = s == "kk" ? 0 : s == "scheuermann" ? 1 : s == "marschner" ? 2 : s == "pbrt" ? 3 : -1;
+        }
         else if (a == "--frames") headlessFrames = std::atoi(next().c_str());
         else if (a == "--size") { std::string s = next(); std::sscanf(s.c_str(), "%dx%d", &fixedW, &fixedH); }
         else if (a == "--mode") {
@@ -171,18 +184,82 @@ int main(int argc, char** argv) {
     for (auto& p : progs)
         if (!p.s->load(p.files)) { std::fprintf(stderr, "shader load failed\n"); return 1; }
 
+    // ------------------------------------------------------------------ scene
+    SceneDesc scene;
+    if (!loadSceneDesc(sceneName, scene)) return 1;
+    if (!modelArg.empty()) scene.model = modelArg;
+    if (!envArg.empty()) scene.env = envArg;
+    auto resolve = [](const std::string& p) { return std::filesystem::path(p).is_absolute() ? p : furPath(p); };
+
     Model model;
-    if (!model.load(modelPath)) return 1;
+    const bool hasModel = !scene.model.empty() && scene.model != "none";
+    if (hasModel && !model.load(resolve(scene.model))) return 1;
     Environment env;
-    env.load(envPath);
-    fs.scaleTo(model.diag());
+    env.load(resolve(scene.env));
+    if (scene.strands > 0) fs.strandCount = scene.strands;
+    if (scene.segments > 0) fs.segments = scene.segments;
+    if (argStrands > 0) fs.strandCount = argStrands;
+    if (argSegments > 0) fs.segments = argSegments;
+    if (argShading >= 0) fs.shading = ShadingModel(argShading);
+
     Groom groom;
-    groom.build(model, fs.strandCount, fs.segments);
+    if (!scene.hair.empty()) {
+        if (!groom.loadHair(resolve(scene.hair), fs.segments, scene.upZ)) return 1;
+    } else if (hasModel) {
+        groom.build(model, fs.strandCount, fs.segments);
+    } else {
+        std::fprintf(stderr, "scene '%s' has neither a model nor a hair file\n", scene.name.c_str());
+        return 1;
+    }
+    // Scene bounds: model rest pose and/or external groom.
+    glm::vec3 sceneMin(1e30f), sceneMax(-1e30f);
+    if (hasModel) { sceneMin = glm::min(sceneMin, model.bmin); sceneMax = glm::max(sceneMax, model.bmax); }
+    if (groom.external) { sceneMin = glm::min(sceneMin, groom.bmin); sceneMax = glm::max(sceneMax, groom.bmax); }
+    const float sceneDiag = glm::length(sceneMax - sceneMin);
+    const glm::vec3 sceneCenter = 0.5f * (sceneMin + sceneMax);
+
+    fs.scaleTo(sceneDiag);
+    if (groom.external) {
+        fs.length = groom.meanLength;
+        fs.rootWidth = 0.0006f * sceneDiag;  // external grooms are thin hair, not fur
+        fs.tipWidth = 0.0003f * sceneDiag;
+    }
+    if (scene.rootWidth > 0.f) { fs.rootWidth = scene.rootWidth; fs.tipWidth = scene.tipWidth; }
+    if (scene.hasHairColor) fs.tint = scene.hairColor;
+    if (scene.eumelanin >= 0.f) fs.eumelanin = scene.eumelanin;
+    fs.sunAzimuthDeg = scene.sunAzimuth;
+    fs.sunElevationDeg = scene.sunElevation;
+    fs.sunIntensity = scene.sunIntensity;
+    fs.envIntensity = scene.envIntensity;
+    fs.ground = scene.ground && hasModel;
+    if (!hasModel && (fs.mode == FurMode::Shells || fs.mode == FurMode::Hybrid || fs.mode == FurMode::MeshOnly)) {
+        std::fprintf(stderr, "scene '%s' has no body mesh: shells/mesh modes unavailable, using strands\n", scene.name.c_str());
+        fs.mode = FurMode::Strands;
+    }
 
     Camera cam;
-    cam.target = model.center();
-    cam.distance = model.diag() * 1.1f;
+    cam.target = sceneCenter;
+    cam.distance = sceneDiag * 1.1f;
     cam.pitch = 0.08f;  // near eye level: low cameras make animals look grounded and large
+    if (scene.hasCamera) {
+        const glm::vec3 d = scene.camEye - scene.camTarget;
+        cam.target = scene.camTarget;
+        cam.distance = glm::length(d);
+        cam.pitch = std::asin(glm::clamp(d.y / cam.distance, -1.f, 1.f));
+        cam.yaw = std::atan2(d.x, d.z);
+    }
+    cam.fovyDeg = scene.fovy;
+
+    // Plain white albedo when there is no model texture (hair-only scenes).
+    GLuint whiteTex;
+    {
+        const unsigned char white[4] = {255, 255, 255, 255};
+        glCreateTextures(GL_TEXTURE_2D, 1, &whiteTex);
+        glTextureStorage2D(whiteTex, 1, GL_RGBA8, 1, 1);
+        glTextureSubImage2D(whiteTex, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, white);
+    }
+    // External grooms are coloured by the tint only, not by the body texture at rootUV = 0.
+    const GLuint furAlbedoTex = (hasModel && !groom.external) ? model.albedoTex : whiteTex;
 
     GLuint vao;
     glCreateVertexArrays(1, &vao);
@@ -201,10 +278,11 @@ int main(int argc, char** argv) {
     GpuTimers timers;
 
     // ------------------------------------------------------------------ app state
-    float animTime = 0.f, animSpeed = 1.f, exposure = 1.f;
+    float animTime = scene.animTime >= 0.f ? scene.animTime : 0.f, animSpeed = 1.f, exposure = scene.exposure;
     bool animPlaying = true, vsync = true, recording = false;
     bool fixedRes = fixedW > 0;
     int resW = fixedRes ? fixedW : 1920, resH = fixedRes ? fixedH : 1080, msaaIdx = 2;
+    if (argMsaa > 0) msaaIdx = argMsaa >= 8 ? 3 : argMsaa >= 4 ? 2 : argMsaa >= 2 ? 1 : 0;
     const int msaaOpts[] = {1, 2, 4, 8};
     int pendingStrands = fs.strandCount, pendingSegments = fs.segments, frameIdx = 0, frameCounter = 0;
     std::string status = "F5 reload shaders | F12 screenshot | K add camera key | P play path | Space pause";
@@ -212,7 +290,8 @@ int main(int argc, char** argv) {
     double last = glfwGetTime();
     bool requestShot = false, requestPbrt = false, requestLog = false;
 
-    model.clip = std::min(1, model.clipCount() - 1);  // Fox: clip 1 = Walk
+    model.clip = std::min(scene.clip, model.clipCount() - 1);  // Fox: clip 1 = Walk
+    if (scene.animTime >= 0.f) animPlaying = false;            // frozen pose for benchmarks
 
     while (!glfwWindowShouldClose(win)) {
         glfwPollEvents();
@@ -242,8 +321,10 @@ int main(int argc, char** argv) {
         if (recording && !cam.playing) { recording = false; status = "recorded " + std::to_string(frameIdx) + " frames"; }
 
         if (animPlaying) animTime += dt * animSpeed;
-        model.update(animTime);
-        model.upload();
+        if (hasModel) {
+            model.update(animTime);
+            model.upload();
+        }
 
         int ww, wh;
         glfwGetFramebufferSize(win, &ww, &wh);
@@ -264,12 +345,13 @@ int main(int argc, char** argv) {
         // not where the walking feet are); footprint for the contact shadow = current pose.
         glm::vec3 poseMin(1e30f), poseMax(-1e30f);
         for (const auto& v : model.skinned()) { poseMin = glm::min(poseMin, glm::vec3(v.pos)); poseMax = glm::max(poseMax, glm::vec3(v.pos)); }
+        if (!hasModel) { poseMin = sceneMin; poseMax = sceneMax; }
         groundY = std::min(groundY, poseMin.y);
 
         // Sun shadow map: orthographic box around the model, looking along the sun direction.
         shadowMap.ensure(fs.shadowRes);
-        const float R = model.diag();
-        const glm::vec3 sunL = fs.sunDir(), sc = model.center();
+        const float R = sceneDiag;
+        const glm::vec3 sunL = fs.sunDir(), sc = sceneCenter;
         const glm::vec3 lightEye = sc + sunL * (2.f * R);
         const glm::vec3 lightUp = std::abs(sunL.y) > 0.99f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
         const glm::mat4 lightView = glm::lookAt(lightEye, sc, lightUp);
@@ -288,8 +370,8 @@ int main(int argc, char** argv) {
         glNamedBufferSubData(lightFrameUBO, 0, sizeof lf, &lf);
 
         // Hybrid LOD (A5, owner P2): shells fade in and strands thin out with distance.
-        float camDist = glm::length(cam.eye() - model.center());
-        float lodT = glm::smoothstep(fs.lodNear * model.diag(), fs.lodFar * model.diag(), camDist);
+        float camDist = glm::length(cam.eye() - sceneCenter);
+        float lodT = glm::smoothstep(fs.lodNear * sceneDiag, fs.lodFar * sceneDiag, camDist);
         float shellOpacity = fs.mode == FurMode::Shells ? 1.f : fs.mode == FurMode::Hybrid ? lodT : 0.f;
         float keep = fs.mode == FurMode::Hybrid ? glm::mix(1.f, fs.minKeep, lodT) : 1.f;
 
@@ -302,17 +384,17 @@ int main(int argc, char** argv) {
         p.light = glm::vec4(fs.sunDir(), fs.sunIntensity);
         p.light2 = glm::vec4(fs.sunColor, fs.envIntensity);
         p.mode = glm::ivec4(int(fs.shading), groom.segments, fs.shellCount, groom.strandCount);
-        p.lod = glm::vec4(fs.lodNear * model.diag(), fs.lodFar * model.diag(), shellOpacity, keep);
+        p.lod = glm::vec4(fs.lodNear * sceneDiag, fs.lodFar * sceneDiag, shellOpacity, keep);
         p.misc = glm::vec4(env.maxMip, exposure, animTime, fs.eumelanin);
         p.occl = glm::vec4(fs.furDensity, fs.rootAO, 0.f, 0.f);
         glNamedBufferSubData(furUBO, 0, sizeof p, &p);
 
         glBindBufferBase(GL_UNIFORM_BUFFER, 0, frameUBO);
         glBindBufferBase(GL_UNIFORM_BUFFER, 1, furUBO);
-        model.bind();
+        if (hasModel) model.bind();
         groom.bind();
         glBindTextureUnit(0, env.tex);
-        glBindTextureUnit(1, model.albedoTex);
+        glBindTextureUnit(1, furAlbedoTex);
         glBindVertexArray(vao);
 
         const bool drawShells = shellOpacity > 0.001f;
@@ -320,7 +402,7 @@ int main(int argc, char** argv) {
         const GLsizei nIdx = GLsizei(model.indices().size());
 
         // ---------------------------------------------------------- passes
-        if (drawStrands || requestPbrt) {
+        if ((drawStrands || requestPbrt) && !groom.external) {
             timers.begin("strand_gen");
             groom.generate(sGen);
             timers.end();
@@ -338,8 +420,10 @@ int main(int argc, char** argv) {
             glEnable(GL_POLYGON_OFFSET_FILL);
             glPolygonOffset(1.5f, 3.f);
             glBindBufferBase(GL_UNIFORM_BUFFER, 0, lightFrameUBO);
-            sShadowMesh.use();
-            glDrawElements(GL_TRIANGLES, nIdx, GL_UNSIGNED_INT, nullptr);
+            if (hasModel) {
+                sShadowMesh.use();
+                glDrawElements(GL_TRIANGLES, nIdx, GL_UNSIGNED_INT, nullptr);
+            }
             if (drawStrands) {
                 sShadowStrand.use();
                 glDrawArrays(GL_TRIANGLES, 0, GLsizei(groom.strandCount) * groom.segments * 6);
@@ -382,14 +466,18 @@ int main(int argc, char** argv) {
             timers.end();
         }
 
+        if (hasModel) {
         timers.begin("mesh");
+        glBindTextureUnit(1, model.albedoTex);
         sMesh.use();
         sMesh.set("u_skinDarken", fs.mode == FurMode::MeshOnly ? 1.f : fs.rootDarken);
         sMesh.set("u_underFur", fs.mode == FurMode::MeshOnly ? 0.f : 1.f);
         glDrawElements(GL_TRIANGLES, nIdx, GL_UNSIGNED_INT, nullptr);
         timers.end();
+        glBindTextureUnit(1, furAlbedoTex);
+        }
 
-        if (drawShells) {
+        if (drawShells && hasModel) {
             timers.begin("shells");
             sShell.use();
             sShell.set("u_opacity", shellOpacity);
@@ -399,9 +487,8 @@ int main(int argc, char** argv) {
         if (drawStrands) {
             timers.begin("strands");
             sStrand.use();
-            glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);  // sub-pixel coverage + tip fade (needs MSAA)
+            // sub-pixel coverage + tip fade via a stochastic gl_SampleMask in strand.frag
             glDrawArrays(GL_TRIANGLES, 0, GLsizei(groom.strandCount) * groom.segments * 6);
-            glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
             timers.end();
         }
 
@@ -466,7 +553,23 @@ int main(int argc, char** argv) {
             status = "timings appended to results/timings.csv";
             requestLog = false;
         }
-        if (headless && frameCounter >= headlessFrames) { ImGui::EndFrame(); break; }
+        if (headless && frameCounter >= headlessFrames) {
+            if (!timingsPath.empty()) {  // benchmark row(s): smoothed GPU ms per pass at the end of the run
+                std::filesystem::path tp(timingsPath);
+                if (tp.has_parent_path()) std::filesystem::create_directories(tp.parent_path());
+                const bool fresh = !std::filesystem::exists(tp);
+                std::ofstream o(tp, std::ios::app);
+                if (fresh) o << "tag,scene,gpu,mode,shading,strands,segments,shells,width,height,msaa,frames,pass,ms\n";
+                auto rows = timers.results();
+                rows.push_back({"total", timers.totalMs()});
+                for (const auto& r : rows)
+                    o << (runTag.empty() ? scene.name : runTag) << "," << scene.name << ",\"" << glRenderer << "\"," << kModeNames[int(fs.mode)] << "," << int(fs.shading) << ","
+                      << groom.strandCount << "," << groom.segments << "," << fs.shellCount << "," << rw << "," << rh << ","
+                      << msaaOpts[msaaIdx] << "," << headlessFrames << "," << r.name << "," << r.ms << "\n";
+            }
+            ImGui::EndFrame();
+            break;
+        }
         if (headless) { ImGui::EndFrame(); timers.newFrame(); continue; }
 
         // ---------------------------------------------------------- present (letterboxed)
@@ -498,7 +601,7 @@ int main(int argc, char** argv) {
             fs.shading = ShadingModel(sh);
             ImGui::InputInt("strands", &pendingStrands, 10000, 100000);
             ImGui::SliderInt("segments", &pendingSegments, 2, 16);
-            if (pendingStrands != groom.strandCount || pendingSegments != groom.segments) {
+            if (!groom.external && (pendingStrands != groom.strandCount || pendingSegments != groom.segments)) {
                 if (ImGui::Button("Rebuild groom")) {
                     pendingStrands = std::clamp(pendingStrands, 1000, 4000000);
                     fs.strandCount = pendingStrands;
@@ -506,7 +609,7 @@ int main(int argc, char** argv) {
                     groom.build(model, fs.strandCount, fs.segments);
                 }
             }
-            float d = model.diag();
+            float d = sceneDiag;
             ImGui::SliderFloat("length", &fs.length, 0.002f * d, 0.15f * d, "%.4f");
             ImGui::SliderFloat("root width", &fs.rootWidth, 0.f, 0.01f * d, "%.5f");
             ImGui::SliderFloat("tip width", &fs.tipWidth, 0.f, 0.01f * d, "%.5f");

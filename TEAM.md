@@ -24,7 +24,8 @@ its numbers. The agents write code; people check it.
 
 Working: animated Fox in an HDRI, shells, 120k strands, strand LOD, basic hybrid fade,
 Kajiya–Kay + Scheuermann shading, sun shadow map, approximate fur self-shadowing, ground
-shadow, strand alpha-to-coverage, GPU timers + CSV, PNG/PFM capture, camera paths, pbrt export.
+shadow, stochastic strand coverage (MSAA sample mask), GPU timers + CSV, PNG/PFM capture, camera paths,
+pbrt export, scene files + benchmark runner (5 scenes: Fox, pbrt bunny-fur, 3 Yuksel hair models).
 Not tested yet: pbrt export end to end, `tools/eval/flip_eval.py`.
 See the README screenshots for what it looks like now.
 
@@ -50,7 +51,7 @@ headlessly without GL errors, and a before/after image (or numbers) in the pull 
 |---|---|---|---|
 | P3.1 | **B3 Marschner (Karis 2016)** in `shadeMarschnerKaris`: R / TT / TRT, absorption from eumelanin | Sun 20 | Matches Karis' plots qualitatively; selectable in the UI; screenshot vs B2 |
 | P3.2 | **Deep opacity maps** (Yuksel & Keyser 2008, 3–4 layers) replacing the fur bias + `furTransmittance` approximation | Mon 21 | Toggle DOM vs current approximation; ms logged; visible self-shadow detail |
-| P3.3 | **Weighted blended OIT** (McGuire & Bavoil 2013) for strands, replacing alpha-to-coverage | Mon 21 | Toggle A2C vs WBOIT; no stippling on tips |
+| P3.3 | **Weighted blended OIT** (McGuire & Bavoil 2013) for strands, as an alternative to the current stochastic MSAA coverage in `strand.frag` | Mon 21 | Toggle stochastic coverage vs WBOIT; less noise on fine hair (Yuksel scenes, bunny) |
 | P3.4 | **B4: port pbrt-v4 `HairBxDF`** (d'Eon M_p, Chiang logistic N_p) | Tue 22 | With P4: FLIP vs pbrt reference lower than B3 on the close-up |
 | P3.5 | **Shading ablation** images + numbers for B1–B4 | Wed 23 | One figure + one table for the report |
 | P3.6 | *(stretch)* B5 approximate multiple scattering | Wed 23 | Visible softening of light fur; FLIP change reported |
@@ -62,7 +63,7 @@ headlessly without GL errors, and a before/after image (or numbers) in the pull 
 | P4.1 | **Build pbrt-v4** (local or Kaggle; Kaggle GPU runs need Fadil's OK first) and render `pbrt-v4-scenes/bunny-fur` | Sat 19–Sun 20 | Image renders |
 | P4.2 | **Validate our pbrt export**: "Export pbrt" button → render → overlays the real-time frame pixel-for-pixel (same camera, strands, sun) | Sun 20 | Overlay/difference image shows geometry lines up |
 | P4.3 | **Make `flip_eval.py` work** (check the `flip-evaluator` API), with a fur mask | Sun 20 | Produces FLIP map + PSNR/SSIM CSV for one pair |
-| P4.4 | **Experiment scripts**: one command per figure (ms vs strand count, ms vs shell count, FLIP vs ms per rung, FLIP vs distance, per-pass breakdown) using the headless `--shot` mode + timings CSV | Mon 21–Tue 22 | `results/<experiment>/` filled by one command each, listed in README |
+| P4.4 | **Experiment scripts**: `tools/bench/run_bench.py` already runs the scenes / strand sweep / shell sweep / shading suites and writes timings + images. Add: plots from its `timings.csv`, FLIP vs reference per configuration, FLIP vs distance, a Blender EEVEE/Cycles baseline if time allows | Mon 21–Tue 22 | Every report figure comes from one command, listed in README |
 | P4.5 | **Report skeleton** on Overleaf (ACM), Related Work + Method outline from `research/` | Sun 20 | Template compiles; section headings and figure placeholders in |
 | P4.6 | **Plots, tables, Manim explainer scenes** for the video | Wed 23–Thu 24 | All figures generated from scripts, not by hand |
 

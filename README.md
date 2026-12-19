@@ -33,12 +33,39 @@ OpenGL 4.6 drivers. macOS won't work (it stops at OpenGL 4.1, with no compute sh
 ## Run
 
 ```
-fur_app [--model file.glb] [--env file.hdr] [--mode mesh|shells|strands|hybrid]
-        [--size WxH] [--frames N --shot out.png]
+fur_app [--scene name] [--model file.glb] [--env file.hdr] [--mode mesh|shells|strands|hybrid]
+        [--shading kk|scheuermann|marschner|pbrt] [--strands N] [--segments N] [--shells N] [--msaa N]
+        [--size WxH] [--frames N --shot out.png] [--timings file.csv] [--tag name]
 ```
 
-`--frames N --shot out.png` renders N frames hidden (fixed 60 fps animation step), saves
-`out.png` (tonemapped) and `out.pfm` (linear HDR), then exits. Use it in scripts and benchmarks.
+- `--scene name` loads `scenes/<name>.scene` (default `fox`). [scenes/fox.scene](scenes/fox.scene) lists every key.
+- `--frames N --shot out.png` renders N frames hidden (fixed 60 fps animation step), saves
+  `out.png` (tonemapped) and `out.pfm` (linear HDR), then exits.
+- `--timings file.csv` (headless) appends the smoothed GPU milliseconds of every pass.
+
+## Benchmarks
+
+```bat
+python tools\fetch_assets.py --bench          :: benchmark assets (~150 MB) + conversion
+python tools\bench\run_bench.py               :: every suite; or --suite scenes|strands|shells|shading
+```
+
+Each run writes `results/bench/<suite>_<time>/` with `timings.csv` (one row per configuration
+and pass), `images/` (PNG + linear PFM per configuration) and `run.json` (git commit, GPU,
+exact command lines). Benchmark scenes:
+
+| Scene | What it tests | Source |
+|---|---|---|
+| `fox` | Fur grown on an animated, skinned animal; shells / strands / hybrid | Khronos glTF Fox |
+| `bunny_fur` | Dense short fur on a static body; same camera and HDRI as the pbrt-v4 test scene | pbrt-v4-scenes `bunny-fur` (local only, not redistributed) |
+| `yuksel_straight`, `yuksel_wavy`, `yuksel_curly` | Long human hair, 50k strands, no body | Cem Yuksel's hair models |
+
+| Fox | Straight | Wavy | Curly |
+|---|---|---|---|
+| ![fox](docs/screenshots/bench/fox.png) | ![straight](docs/screenshots/bench/yuksel_straight.png) | ![wavy](docs/screenshots/bench/yuksel_wavy.png) | ![curly](docs/screenshots/bench/yuksel_curly.png) |
+
+*Benchmark scenes, 960×540, AMD Radeon iGPU. Hair models: www.cemyuksel.com/research/hairmodels.
+The hair is hollow because the dataset has no head mesh. bunny-fur renders are not published here (no licence stated).*
 
 | Input | Action |
 |---|---|
@@ -62,7 +89,8 @@ src/eval/     PNG/PFM capture, pbrt-v4 exporter
 src/main.cpp  frame loop, passes, UI
 shaders/      common.glsl ← GLSL side of the shared layout; hair_shading.glsl (B1–B4);
               strand_gen.comp (groom → points); strand.*, shell.*, mesh.*, env.frag, tonemap.frag
-tools/        fetch_assets.py, eval/flip_eval.py, kaggle_smoke/
+scenes/       benchmark scene descriptions (*.scene)
+tools/        fetch_assets.py, bench/ (run_bench.py, convert_assets.py), eval/flip_eval.py, kaggle_smoke/
 results/      captures, timings.csv, pbrt exports, frames (generated)
 ```
 
@@ -80,7 +108,7 @@ Each pass is timed with GPU timer queries, shown live, and logged with "Log timi
 
 | Contract | C++ | GLSL |
 |---|---|---|
-| SSBO 0–4: skinned verts, indices, strand roots, strand points, strand info | `src/fur/groom.hpp`, `src/scene/model.hpp` | `shaders/common.glsl` |
+| SSBO 0–5: skinned verts, indices, strand roots, strand points, strand info, root normals | `src/fur/groom.hpp`, `src/scene/model.hpp` | `shaders/common.glsl` |
 | UBO 0 `Frame`, UBO 1 `FurParams` | `FrameUBO` in `main.cpp`, `FurParamsGPU` in `fur_params.hpp` | `shaders/common.glsl` |
 | Texture units | 0 env, 1 albedo, 2 HDR (tonemap) | same |
 | Tonemapper | `shaders/tonemap.frag` | `tools/eval/flip_eval.py` |
@@ -126,7 +154,9 @@ Known gaps for P4 to check:
 
 **Assets:**
 - **Fox**: Khronos glTF-Sample-Assets. Model by PixelMannen (CC0). Rigging and animation by tomkranis (CC-BY 4.0). glTF conversion by AsoboStudio and scurest (CC-BY 4.0).
-- **HDRIs**: Poly Haven (CC0): snowy_forest_path_01, rosendal_park_sunset, studio_small_09.
+- **HDRIs**: Poly Haven (CC0): snowy_forest_path_01, rosendal_park_sunset, studio_small_09, abandoned_tank_farm_03.
+- **Hair models** (benchmark): Cem Yuksel, www.cemyuksel.com/research/hairmodels. Free for personal and research use; public material made with them must link that page.
+- **bunny-fur** (benchmark): pbrt-v4-scenes by Matt Pharr (Stanford bunny with fur). No licence is stated, so it is used locally only and never committed or redistributed.
 
 AI assistance (Claude) was used for scaffolding and research. Disclose it in the report as the
 brief requires.

@@ -10,8 +10,10 @@ assets/*.glb
 assets/*.gltf
 assets/*.hdr
 assets/*.bin
+assets/bench/
 results/frames/
 results/pbrt/
 results/captures/
 results/smoke*/
+results/bench/
 results/shader_dump_*

@@ -2,6 +2,7 @@
 #include "core/gl.hpp"
 
 #include <glm/glm.hpp>
+#include <string>
 #include <vector>
 
 class Model;
@@ -17,8 +18,11 @@ class Shader;
 //  SSBO 3  vec4 points[strandCount*(segments+1)]          strand polylines, root first;
 //                                                         xyz = world pos, w = t in [0,1]
 //  SSBO 4  StrandInfo infos[strandCount]   (Groom)        per-strand data written with points
+//  SSBO 5  vec4 rootNormals[strandCount]   (Groom)        xyz = surface normal at the root (shading),
+//                                                         w unused; written with points
 //
-//  Producers of `points`: shaders/strand_gen.comp (static groom following the skin).
+//  Producers of `points`: shaders/strand_gen.comp (static groom following the skin), or
+//  Groom::loadHair (external benchmark grooms: static, uploaded once, no mesh needed).
 //  Dynamics (stretch goal) replaces/extends that pass but must keep this layout, so the
 //  renderer and the pbrt exporter keep working unchanged.
 // ============================================================================================
@@ -38,12 +42,18 @@ class Groom {
 public:
     // Area-weighted random roots on the rest-pose mesh. Deterministic for a given seed.
     void build(const Model& model, int strandCount, int segments, uint32_t seed = 1234u);
+    // External groom from a Cem Yuksel .hair file, resampled to segments per strand by arc
+    // length. Static (no strand_gen pass). upZ rotates Z-up files to our Y-up.
+    bool loadHair(const std::string& path, int segments, bool upZ, uint32_t seed = 1234u);
     void generate(Shader& genShader) const;  // dispatch strand_gen.comp (Model must be bound)
-    void bind() const;                       // SSBO 2, 3, 4
+    void bind() const;                       // SSBO 2, 3, 4, 5
     std::vector<glm::vec4> readPoints() const;
     void release();
     ~Groom() { release(); }
 
     int strandCount = 0, segments = 0;
-    GLuint roots = 0, points = 0, infos = 0;
+    GLuint roots = 0, points = 0, infos = 0, normals = 0;
+    bool external = false;                    // loaded from a file: skip strand_gen
+    glm::vec3 bmin{0.f}, bmax{0.f};           // bounds (external grooms only)
+    float meanLength = 0.f;                   // external grooms only
 };

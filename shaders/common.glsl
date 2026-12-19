@@ -35,6 +35,7 @@ layout(std430, binding = 1) buffer Indices { uint indices[]; };
 layout(std430, binding = 2) buffer Roots { StrandRoot roots[]; };
 layout(std430, binding = 3) buffer Points { vec4 points[]; };  // xyz pos, w = t along strand
 layout(std430, binding = 4) buffer Infos { StrandInfo infos[]; };
+layout(std430, binding = 5) buffer RootNormals { vec4 rootNormals[]; };  // xyz surface normal at the root
 
 layout(binding = 0) uniform sampler2D u_envTex;     // equirectangular HDRI
 layout(binding = 1) uniform sampler2D u_albedoTex;  // model base colour (sRGB)

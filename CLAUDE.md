@@ -15,7 +15,7 @@ computer-graphics final project. Plan: PLAN.md. Who owns what and the task list:
 ## Shared contracts: do not change without the user's explicit OK
 
 These are mirrored between C++ and GLSL and used by all four team members:
-- `shaders/common.glsl`: `Frame` UBO (binding 0), `FurParams` UBO (binding 1), SSBO bindings 0–4, sampler bindings.
+- `shaders/common.glsl`: `Frame` UBO (binding 0), `FurParams` UBO (binding 1), SSBO bindings 0–5, sampler bindings.
 - `src/fur/fur_params.hpp` (`FurParamsGPU` mirrors `FurParams`), `FrameUBO` in `src/main.cpp`.
 - `src/fur/groom.hpp` (strand buffer layout).
 If a change is approved, change the C++ struct and its GLSL twin in the same commit, keep std140

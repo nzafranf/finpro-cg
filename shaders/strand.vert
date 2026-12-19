@@ -45,11 +45,9 @@ void main() {
     float sgn = side == 0 ? -1.0 : 1.0;
     P += sideV * (0.5 * wDraw * sgn);
 
-    // Surface normal at the root (smooth, from the skinned triangle): drives shading. The ribbon
-    // normal would make diffuse and ambient depend on the view direction.
-    StrandRoot r = roots[strand];
-    uint i0 = indices[3u * r.tri], i1 = indices[3u * r.tri + 1u], i2 = indices[3u * r.tri + 2u];
-    vec3 Ns = (1.0 - r.b1 - r.b2) * verts[i0].nrm.xyz + r.b1 * verts[i1].nrm.xyz + r.b2 * verts[i2].nrm.xyz;
+    // Surface normal at the root (written by strand_gen or the groom loader): drives shading.
+    // The ribbon normal would make diffuse and ambient depend on the view direction.
+    vec3 Ns = rootNormals[strand].xyz;
 
     vPos = P;
     vT = T;

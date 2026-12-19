@@ -33,6 +33,8 @@ bool exportPbrt(const std::string& dir, const PbrtExport& e) {
     {
         std::ofstream o(dir + "/body.pbrt");
         if (!o) return false;
+        if (!e.verts || e.verts->empty()) { o << "# no body mesh (hair-only scene)\n"; }
+        else {
         o << "AttributeBegin\nMaterial \"diffuse\" \"rgb reflectance\" [ ";
         v3(o, e.skinColor);
         o << "]\nShape \"trianglemesh\" \"point3 P\" [ ";
@@ -42,6 +44,7 @@ bool exportPbrt(const std::string& dir, const PbrtExport& e) {
         o << "]\n  \"integer indices\" [ ";
         for (uint32_t i : *e.indices) o << i << " ";
         o << "]\nAttributeEnd\n";
+        }
     }
     // ---- scene.pbrt
     {

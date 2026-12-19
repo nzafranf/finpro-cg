@@ -1,0 +1,13 @@
+# pbrt-v4-scenes "bunny-fur" (Stanford bunny with fur, by Matt Pharr) converted by
+# tools/bench/convert_assets.py. Same camera and environment as bunny-fur.pbrt; x is mirrored
+# into our right-handed world, so the camera's x is negated too.
+# Not redistributable (no licence stated in the pbrt-v4-scenes repo): local benchmark only.
+model assets/bench/bunny-fur/bunny.glb
+hair assets/bench/bunny-fur/bunny-fur.hair
+env assets/abandoned_tank_farm_03_2k.hdr
+clip -1
+camera -0 2 5 -0.02 0.47 0 18
+segments 4
+width 0.00056 0.000049
+hair_color 0.5 0.5 0.5
+sun 40 45 1.5

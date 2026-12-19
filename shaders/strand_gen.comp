@@ -40,4 +40,5 @@ void main() {
     infos[s].rootUV = uv;
     infos[s].len = len;
     infos[s].lodRank = rand01(h ^ 0x9e3779b9u);
+    rootNormals[s] = vec4(N, 0.0);
 }

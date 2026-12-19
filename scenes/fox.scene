@@ -1,0 +1,25 @@
+# Hero scene: Khronos glTF Fox walking in snow, fur grown on the skinned mesh.
+# Every key is optional; this file lists them all. Paths are relative to the repo root.
+#
+#   model <file.glb|none>       body mesh (skinned or static); none = hair only
+#   hair <file.hair>            external groom (Cem Yuksel HAIR format); omit = grow fur on the model
+#   up <y|z>                    up axis of the hair file
+#   env <file.hdr>              equirectangular HDRI
+#   ground <0|1>                ground shadow catcher under the model
+#   clip <n>                    animation clip (-1 = rest pose)
+#   anim_time <seconds>         freeze the animation at this time (reproducible benchmarks)
+#   camera ex ey ez tx ty tz fovy   fixed camera (else automatic three-quarter view)
+#   sun <azimuth> <elevation> <intensity>
+#   env_intensity <x>  exposure <x>
+#   strands <n>  segments <n>   groom density / resolution
+#   hair_color r g b            fibre tint
+#   width <root> <tip>          fibre width in world units
+#   eumelanin <x>               pigment for the physically based shading models
+
+model assets/Fox.glb
+env assets/snowy_forest_path_01_2k.hdr
+clip 1
+anim_time 0.5
+sun 40 35 2.5
+strands 120000
+segments 6
