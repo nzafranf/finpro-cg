@@ -4,6 +4,7 @@ Real-time fur on animated animals: shells, strands and a strand↔shell hybrid, 
 against a path-traced pbrt-v4 reference of the exact same strands.
 
 - Project plan, schedule and owners: [PLAN.md](PLAN.md)
+- Work split, tasks and agent workflow: [TEAM.md](TEAM.md) (agent rules: [CLAUDE.md](CLAUDE.md))
 - Background research with citations: [research/](research/)
 
 | Mesh only | Shells (32 layers) | Strands (120k, Scheuermann) |
