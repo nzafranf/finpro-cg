@@ -6,6 +6,13 @@ against a path-traced pbrt-v4 reference of the exact same strands.
 - Project plan, schedule and owners: [PLAN.md](PLAN.md)
 - Background research with citations: [research/](research/)
 
+| Mesh only | Shells (32 layers) | Strands (120k, Scheuermann) |
+|---|---|---|
+| ![mesh](docs/screenshots/mesh.png) | ![shells](docs/screenshots/shells.png) | ![strands](docs/screenshots/strands.png) |
+
+*Early skeleton renders: the animated Khronos Fox in the Poly Haven `snowy_forest_path_01` HDRI,
+960×540, AMD Radeon integrated GPU. No shadows yet.*
+
 ## Build (Windows)
 
 You need Visual Studio 2022 with the "Desktop development with C++" workload. Its MSVC, CMake
