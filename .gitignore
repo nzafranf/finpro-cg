@@ -1,0 +1,17 @@
+build/
+out/
+.vs/
+.vscode/
+*.exe
+*.pdb
+__pycache__/
+# downloaded assets (fetch with tools/fetch_assets.py) and generated results
+assets/*.glb
+assets/*.gltf
+assets/*.hdr
+assets/*.bin
+results/frames/
+results/pbrt/
+results/captures/
+results/smoke/
+results/shader_dump_*

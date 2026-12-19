@@ -1,0 +1,43 @@
+#version 460 core
+#include "common.glsl"
+// Static groom: grows every strand from its root on the CURRENT skinned mesh, so fur follows
+// the animation. Writes points[] and infos[] (layout in common.glsl). Owner: P2.
+// Dynamics (stretch goal) will replace this pass with a simulated one, keeping the layout.
+layout(local_size_x = 64) in;
+
+void main() {
+    uint s = gl_GlobalInvocationID.x;
+    if (s >= uint(u_mode.w)) return;
+    StrandRoot r = roots[s];
+    uint i0 = indices[3u * r.tri], i1 = indices[3u * r.tri + 1u], i2 = indices[3u * r.tri + 2u];
+    float b0 = 1.0 - r.b1 - r.b2;
+    vec3 P = b0 * verts[i0].pos.xyz + r.b1 * verts[i1].pos.xyz + r.b2 * verts[i2].pos.xyz;
+    vec3 N = normalize(b0 * verts[i0].nrm.xyz + r.b1 * verts[i1].nrm.xyz + r.b2 * verts[i2].nrm.xyz);
+    vec2 uv = b0 * verts[i0].uv.xy + r.b1 * verts[i1].uv.xy + r.b2 * verts[i2].uv.xy;
+
+    uint h = pcg(r.seed);
+    float len = u_geom.x * mix(1.0 - u_geom2.y, 1.0, rand01(h));
+
+    // Direction: normal, laid down along gravity projected on the surface, plus jitter.
+    // TODO(P2): replace with a groom direction field (combing) once grooming exists.
+    vec3 g = vec3(0.0, -1.0, 0.0);
+    vec3 gt = g - dot(g, N) * N;
+    vec3 lie = length(gt) > 1e-4 ? normalize(gt) : vec3(0.0);
+    vec3 jit = vec3(rand01(h + 1u), rand01(h + 2u), rand01(h + 3u)) * 2.0 - 1.0;
+    jit -= dot(jit, N) * N;
+    vec3 dir = normalize(N + u_geom2.x * lie + 0.35 * jit);
+
+    int S = u_mode.y;
+    uint base = s * uint(S + 1);
+    vec3 p = P;
+    points[base] = vec4(p, 0.0);
+    for (int k = 1; k <= S; ++k) {
+        float t = float(k) / float(S);
+        vec3 d = normalize(dir + u_geom.w * t * g);
+        p += d * (len / float(S));
+        points[base + uint(k)] = vec4(p, t);
+    }
+    infos[s].rootUV = uv;
+    infos[s].len = len;
+    infos[s].lodRank = rand01(h ^ 0x9e3779b9u);
+}
