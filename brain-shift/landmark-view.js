@@ -4,7 +4,7 @@ function landmarkViewer(){
   const by=id=>document.getElementById(id);
   const display=by('matchCanvas'), status=by('lmLoading');
   const stage=by('stage'), contrast=by('contrast'), mag=by('mag'), clip=by('clip'), marks=by('marks');
-  let program,gl,ready,initialized=false,pair=0,cut=false,animation=null,amount=1,started=0;
+  let program,gl,ready,initialized=false,occupancyMs=0,undeformedMap=false,gain=1,pair=0,cut=false,animation=null,amount=1,started=0;
   let yaw=0,pitch=0,dragging=false;
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -17,7 +17,7 @@ function landmarkViewer(){
   const block=()=>RESECT[stage.value];
   const measurements=()=>block().points.map(p=>Math.hypot(...sub(p.slice(3),p.slice(0,3))));
   const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
-  const atlases={};
+  const atlases={},volumes={};
   async function texture(name,src,n){
     const img=new Image();
     await new Promise((resolve,reject)=>{
@@ -40,6 +40,30 @@ function landmarkViewer(){
     gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,n,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
     atlases[name]=t;
+    return bytes;
+  }
+  function buildMaps(){
+    const sums=occupancySums(volumes.mri,RESECT.n);
+    brickTexture('restBricks',buildOccupancy(sums,RESECT.n,null));
+    for(const s of ['after','before']){
+      const data=RESECT[s];
+      brickTexture(s+'Bricks',buildOccupancy(sums,RESECT.n,{field:volumes[s],grid:RESECT.grid,unit:gain*data.unit,
+        extent:RESECT.grid*data.spacing,center:data.center,mriCenter:RESECT.center}));
+    }
+  }
+  // Integer textures cannot be filtered. Each brick is read exactly.
+  function brickTexture(name,bytes){
+    const n=Math.round(Math.cbrt(bytes.length)),t=gl.createTexture();
+    gl.deleteTexture(atlases[name]||null);
+    gl.bindTexture(gl.TEXTURE_3D,t);
+    for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])
+      gl.texParameteri(gl.TEXTURE_3D,param,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    gl.texImage3D(gl.TEXTURE_3D,0,gl.R8UI,n,n,n,0,gl.RED_INTEGER,gl.UNSIGNED_BYTE,bytes);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+    atlases[name]=t;
   }
   async function init(){
     gl=display.getContext('webgl2',{antialias:false});
@@ -58,13 +82,18 @@ function landmarkViewer(){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     gl.disable(gl.DITHER);
-    set('mri',0);set('field',1);set('ultrasound',2);set('regions',3);set('tissues',4);
+    set('mri',0);set('field',1);set('ultrasound',2);set('regions',3);set('tissues',4);set('occupancy',5);
     vec('mriCenter',RESECT.center);
-    const loads=[texture('tissue',anatomyAtlas,RESECT.n),texture('mri',RESECT.mri,RESECT.n)];
+    const loads=[texture('tissue',anatomyAtlas,RESECT.n),texture('mri',RESECT.mri,RESECT.n).then(b=>{volumes.mri=b})];
     for(const s of ['after','before']){
-      loads.push(texture(s+'Bands',zones[s],RESECT.grid),texture(s,RESECT[s].field,RESECT.grid),texture(s+'US',RESECT[s].ultrasound,RESECT.usN));
+      loads.push(texture(s+'Bands',zones[s],RESECT.grid),texture(s,RESECT[s].field,RESECT.grid).then(b=>{volumes[s]=b}),texture(s+'US',RESECT[s].ultrasound,RESECT.usN));
     }
     await Promise.all(loads);
+    const began=performance.now();
+    buildMaps();
+    occupancyMs=performance.now()-began;
+    // Only the check needs to rebuild the maps. Otherwise free about 50 MB.
+    if(location.hash!=='#benchmark')for(const name in volumes)delete volumes[name];
     if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload failed');
     initialized=true;
     status.hidden=true;
@@ -78,7 +107,7 @@ function landmarkViewer(){
     vec('dataCenter',data.center);
     scalar('extent',RESECT.grid*data.spacing);
     scalar('usExtent',RESECT.usN*data.usSpacing);
-    scalar('scale',data.unit);
+    scalar('scale',gain*data.unit);
   }
   function focus(i){
     stop();
@@ -118,7 +147,7 @@ function landmarkViewer(){
     by('real').classList.toggle('cut',cut);
     by('cutView').setAttribute('aria-pressed',String(cut));
     by('planeView').setAttribute('aria-pressed',String(!cut));
-    by('clipControl').hidden=!cut;
+    by('clipControl').hidden=by('skipControl').hidden=!cut;
     by('clipValue').value=clip.value;
     const mode=by('bands').value, overlay=mode!=='off';
     marks.disabled=(cut && +clip.value!==0)||overlay||amount!==1||animation!==null;
@@ -148,11 +177,15 @@ function landmarkViewer(){
     scalar('widthMM',(cut?168:48)*100/mag.value);
     scalar('resolution',res);
     scalar('cutMM',+clip.value);
+    set('skipEmpty',by('skip').checked);
     set('cut',cut);set('flair',contrast.selectedIndex===0);set('marks',marks.checked&&!marks.disabled);
     for(let panel=0;panel<n;panel++){
       gl.viewport(panel*res,0,res,res);
       set('panel',panel);
-      set('warped',panel===1&&amount>0);
+      const warped=panel===1&&amount>0;
+      set('warped',warped);
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_3D,atlases[warped&&!undeformedMap?stage.value+'Bricks':'restBricks']);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
   }
@@ -189,13 +222,17 @@ function landmarkViewer(){
       await ready;
       cut=dragging=false;
       stage.value=location.hash==='#pre-resection'?'before':'after';contrast.selectedIndex=0;
-      marks.checked=true;mag.value=100;
+      marks.checked=true;by('skip').checked=false;mag.value=100;
       by('bands').value=['#landmark-test','#slices','#cutaway'].includes(location.hash)?'off':location.hash==='#motion'?'motion':'tissue';
       selectStage();
       if(!['#landmark-test','#slices','#pre-resection'].includes(location.hash))view(true);
       if(location.hash==='#benchmark'){
         marks.checked=false;
-        window.benchCase={gl,display,draw(mode,t,size){
+        window.benchCase={gl,display,set,occupancyMs,orbit(a,b){yaw=a;pitch=b},
+          // Deliberately wrong under deformation. Only a control for check-skipping.mjs.
+          useUndeformedMap(on){undeformedMap=on},
+          // Exaggerate the warp for the same check. The result is not anatomical.
+          exaggerate(k){gain=k;buildMaps();bind()},draw(mode,t,size){
           if(by('bands').value!==mode)by('bands').value=mode;
           amount=t;
           render(size);
@@ -213,7 +250,7 @@ function landmarkViewer(){
     }
   }
   stage.onchange=()=>{if(initialized)selectStage()};
-  contrast.onchange=marks.onchange=clip.oninput=mag.oninput=render;
+  contrast.onchange=marks.onchange=by('skip').onchange=clip.oninput=mag.oninput=render;
   by('cutView').onclick=()=>view(true);
   by('planeView').onclick=()=>view(false);
   by('blink').onclick=toggle;
