@@ -65,13 +65,13 @@ function landmarkViewer(){
     gl.useProgram(program);
     gl.disable(gl.DITHER);
     set('mri',0);set('field',1);set('ultrasound',2);set('regions',3);set('tissues',4);
-    set('sensitivityMap',6);
-    scalar('sensScale',255*sensitivityData.unit);
     vec('mriCenter',RESECT.center);
     const loads=[texture('tissue',anatomyAtlas,RESECT.n),texture('mri',RESECT.mri,RESECT.n)];
     for(const s of ['after','before']){
       loads.push(texture(s+'Bands',zones[s],RESECT.grid),texture(s,RESECT[s].field,RESECT.grid),texture(s+'US',RESECT[s].ultrasound,RESECT.usN));
     }
+    set('sensitivityMap',6);
+    scalar('sensScale',255*sensitivityData.unit);
     for(const s of ['before','after']){
       const data=sensitivityData[s];
       if(data.effect.length!==RESECT[s].points.length)throw Error('Sensitivity pair count');

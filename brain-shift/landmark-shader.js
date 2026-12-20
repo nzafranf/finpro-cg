@@ -3,11 +3,11 @@ const landmarkFragment = `#version 300 es
 precision highp float;
 precision highp int;
 uniform highp sampler3D mri, field, ultrasound, regions, tissues;
+uniform float amount;
+uniform bool bands, anatomy;
 uniform highp sampler3D sensitivityMap;
 uniform bool showSensitivity;
 uniform float sensScale;
-uniform float amount;
-uniform bool bands, anatomy;
 uniform vec3 mriCenter, dataCenter, src, dst, right, up, eye, normal;
 uniform float extent, scale, widthMM, cutMM, resolution, usExtent;
 uniform bool cut, flair, marks, warped;
