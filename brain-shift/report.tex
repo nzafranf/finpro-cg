@@ -242,14 +242,12 @@ A midpoint sampler with a half-cell maximum step missed 6, 5 and 5 rays in three
 \subsection{What the cutaway makes visible}
 Figure~\ref{fig:pair} shows why a nearly stationary exterior is a poor guide to motion inside the volume. On the cut, motion colors identify where the fitted displacement is large. Tissue colors instead follow the appearance of the MRI across a wider area. The gap between a moving color boundary and a fixed dash depends on the section orientation. Motion through the plane can replace one cross-section with another. Measuring the gap as a three-dimensional displacement would be misleading.
 
-The choice of resolution had a larger effect on synchronized draw time than switching overlays in the matched experiment. This supports reducing resolution during interaction on the tested system. The three modes also share the same field texture, so switching color encodings cannot improve spatial prediction. The largest illustrated offset is precisely where leaving out a point gave the largest prediction error.
+In the matched benchmark, resolution affected synchronized draw time more than overlay choice. This supports reducing resolution during interaction on the tested system. All three modes use the same field, so changing the colors cannot improve spatial prediction.
 
-The controlled example explains one way motion disappears. Translating an occupied row along the viewing ray leaves its projected footprint unchanged. Rotating the camera reveals the lateral separation. Even the union covers only the five prescribed cases and discards their depth ordering.
+The controlled example isolates one way motion disappears. Translating a row along the viewing ray preserves its footprint. Rotating the camera reveals the lateral separation. Even the union covers only the five prescribed cases and discards depth ordering.
 
 \subsection{Practical limits and next experiments}
-The benchmark covers one cutaway on one device. Testing interactive orbit, other cases and visible browser sessions would clarify how well the timing results generalize.
-
-The tissue classes need independently reviewed labels before their anatomical accuracy can be assessed. The field cannot represent tissue removal. Testing other cases, independently annotated points and observer performance would address different questions about generalization, prediction and readability. This single-case demonstration makes no clinical safety or calibrated uncertainty claim.
+The three-mode benchmark covers one cutaway on one device. Interactive orbit and visible browser sessions remain untested for timing. Assessing tissue accuracy requires independently reviewed labels. Assessing prediction and readability requires more cases, withheld annotations and observer studies. The warp cannot represent tissue removal. No clinical safety or calibrated uncertainty claim follows from this example.
 
 \section{Conclusion}
 A linked pair of cutaways lets the viewer inspect a local change without losing the shaded exterior. In this example, switching overlays changed which parts of the image were emphasized at a small measured cost. The strongest caution comes from the same landmark used in the demonstration. Its conspicuous motion makes it easy to illustrate the warp, yet the other points predicted it poorly. Showing the observed ultrasound and the held-out error alongside the animation gives viewers a way to check that distinction.
