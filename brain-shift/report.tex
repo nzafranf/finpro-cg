@@ -208,26 +208,27 @@ As a second baseline we added the mean MRI-minus-US offset of the training pairs
 We rendered a reference with 0.05 mm steps and eight bisections. Halving that step again moved the hit by more than 1 mm in only 0.027\% of surface pixels. Table~\ref{tab:steps} compares larger steps over 12 views: both stages, three orbits and two cut depths at full warp. Large steps jump over thin folds and vessels (Figure~\ref{fig:steps}).
 
 \begin{table}[h]
-\caption{Error against the 0.05 mm reference over 904,377 surface pixels. Visible means a difference of at least eight levels. Far means a hit more than 1 mm away. Samples are per pixel in the main march, without and with empty-space skipping.}
+\caption{Error against the 0.05 mm reference over 904,377 surface pixels. Visible means a difference of at least eight levels. Far means a hit more than 1 mm away. Both are percentages. Steps are in mm. Samples are per pixel in the main march, taking all samples or skipping empty space. Times are median synchronized times for both $640^2$ panes on an AMD Radeon laptop.}
 \label{tab:steps}
 \centering\small
-\begin{tabular}{rrrrr}
+\begin{tabular}{rrrrrrr}
 \toprule
-Step (mm) & Visible (\%) & Far (\%) & Samples & Skipping\\
+ & & & \multicolumn{2}{c}{Samples} & \multicolumn{2}{c}{Time (ms)}\\
+Step & Visible & Far & all & skip & all & skip\\
 \midrule
-6 & 16.97 & 12.48 & 14.7 & 1.2\\
-3 & 6.14 & 4.99 & 28.4 & 1.8\\
-1.5 & 2.15 & 1.82 & 55.7 & 3.2\\
-0.75 & 0.95 & 0.80 & 110.5 & 6.0\\
-0.375 & 0.43 & 0.36 & 220.1 & 11.6\\
-0.1875 & 0.19 & 0.16 & 439.3 & 22.9\\
+6 & 16.97 & 12.48 & 14.7 & 1.2 & 15.9 & 12.5\\
+3 & 6.14 & 4.99 & 28.4 & 1.8 & 23.4 & 13.9\\
+1.5 & 2.15 & 1.82 & 55.7 & 3.2 & 36.5 & 17.0\\
+0.75 & 0.95 & 0.80 & 110.5 & 6.0 & 58.3 & 23.7\\
+0.375 & 0.43 & 0.36 & 220.1 & 11.6 & 100.4 & 33.7\\
+0.1875 & 0.19 & 0.16 & 439.3 & 22.9 & 184.1 & 51.6\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Skipping gave identical images at every step. With it, 0.1875 mm steps took 22.9 samples per pixel, fewer than the 110.5 that the standard step took without it. These are sample counts, not frame times.
+Skipping gave identical images at every step. With it, 0.1875 mm steps took 51.6 ms, less than the 58.3 ms of the standard step without it, and left about a fifth of the visible error. The finer setting was faster in all six timing rounds. Timing used one view on one laptop.
 
-For shadows we compared against 181 samples over the same 9 mm range. The standard six samples visibly changed 4.5\% of surface pixels and twelve changed 0.5\%. To test normals we stored a bumpy sphere with a known formula in the same 1 mm, 8-bit grid. Mean angular error at 0.85 mm spacing was 1.0$^\circ$ for central differences, 2.8$^\circ$ for forward, 3.7$^\circ$ for tetrahedral and 1.7$^\circ$ for Sobel. Adding Gaussian noise with a standard deviation of four levels changed these to 4.7, 7.5, 6.5 and 3.2$^\circ$. Central differences suit clean data, while the 26-sample Sobel filter suits noisy data. All image errors here were measured with software rendering.
+For shadows we compared against 181 samples over the same 9 mm range. The standard six samples visibly changed 4.5\% of surface pixels and twelve changed 0.5\%, at 23.4 and 29.4 ms with skipping. To test normals we stored a bumpy sphere with a known formula in the same 1 mm, 8-bit grid. Mean angular error at 0.85 mm spacing was 1.0$^\circ$ for central differences, 2.8$^\circ$ for forward, 3.7$^\circ$ for tetrahedral and 1.7$^\circ$ for Sobel. Adding Gaussian noise with a standard deviation of four levels changed these to 4.7, 7.5, 6.5 and 3.2$^\circ$. Central differences suit clean data, while the 26-sample Sobel filter suits noisy data. All image errors here were measured with software rendering, separately from the timings.
 
 \section{Controlled validation of the renderer}
 A real landmark file cannot tell us all the voxels a viewing ray should encounter. We therefore use two independent controls. A procedural target tests projection of discrete cells. A prescribed deformation of the EASY-RESECT crop tests interpolation of continuous intensities. Neither supplies a displacement prior for the Case 1 fit.
