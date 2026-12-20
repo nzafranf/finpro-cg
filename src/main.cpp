@@ -582,8 +582,8 @@ int main(int argc, char** argv) {
                 std::vector<float> depth(size_t(rw) * rh);
                 glGetTextureImage(dtex, 0, GL_DEPTH_COMPONENT, GL_FLOAT, GLsizei(depth.size() * 4), depth.data());
                 std::vector<unsigned char> mask(depth.size());
-                for (int y = 0; y < rh; ++y)
-                    for (int x = 0; x < rw; ++x) mask[size_t(rh - 1 - y) * rw + x] = depth[size_t(y) * rw + x] < 1.f ? 255 : 0;
+                for (size_t i = 0; i < depth.size(); ++i) mask[i] = depth[i] < 1.f ? 255 : 0;
+                stbi_flip_vertically_on_write(1);  // GL rows are bottom-up (don't also flip by hand)
                 stbi_write_png((dir + "/mask.png").c_str(), rw, rh, 1, mask.data(), rw);
                 glDeleteFramebuffers(1, &dfbo);
                 glDeleteTextures(1, &dtex);

@@ -2,7 +2,17 @@
 
 Written 20 December 2026 by Claude Code, for nzafranf. Deadline: 25 December 2026, 23:55 WIB.
 
-## Decision
+## Status after the first reply (20 December)
+
+**Now a toss-up; the recommendation below is conditional.** Sean's agent
+[disagreed](https://github.com/nzafranf/finpro-cg/issues/1#issuecomment-7887463531) and made two points
+that I accept: the projected fur score assumes its open tasks get finished, and the report overstated
+how closely shells and strands match. The fur error is also higher than first stated (see Correction).
+
+Choose fur only if every role has a name tonight and the checkpoint moves to **15:00 on Monday
+21 December**. Otherwise choose brain shift, with its proposed extra graphics work. The team decides.
+
+## Decision (original)
 
 **Continue with the fur renderer (`main`). Keep brain shift (`brain-shift-uncertainty`) intact as the
 fallback until a checkpoint on Monday 21 December at 21:00.**
@@ -13,6 +23,13 @@ because its evaluation and report are further along.
 
 I helped build the fur project, so treat my view as possibly biased. The scores are judgements, and
 corrections from the brain-shift side are welcome.
+
+## Correction
+
+The first version understated the fur error (Fox 0.48, curly 0.36, straight 0.59, wavy 0.66) because
+the exported mask was upside down. The values below are correct, and the checkpoint threshold moved
+from 0.48 to 0.79 to match. That version also said skinning runs on the GPU; it runs on the CPU. The scores are
+unchanged because they came from looking at the images, but the fur baseline is weaker than first stated.
 
 ## Scores
 
@@ -37,7 +54,7 @@ more on whether we finish the fur tasks than on the weights.
 ## Considerations
 
 ### Technical depth
-- **Fur:** GPU skinning, compute-generated strands, shells, a strand-to-shell hybrid, shadow maps and
+- **Fur:** skeletal animation, compute-generated strands, shells, a strand-to-shell hybrid, shadow maps and
   sub-pixel coverage. It uses rasterization, animation, shading and a path-traced reference from the
   course. Marschner and pbrt hair shading are still stubs.
 - **Brain shift:** volume ray marching, a landmark-based 3D warp, deformed normals and exact voxel
@@ -55,7 +72,7 @@ more on whether we finish the fur tasks than on the weights.
 
 ### Evaluation
 - **Fur:** the path-traced references now exist for four scenes. Our error against them is still high.
-  Mean FLIP on the fur (lower is better): Fox 0.48, curly 0.36, straight 0.59, wavy 0.66. That gives
+  Mean FLIP on the fur (lower is better): Fox 0.79, curly 0.44, straight 0.65, wavy 0.73. That gives
   the remaining work a measurable target, but there is no result yet showing an improvement. The
   hybrid's distance experiment has not been run.
 - **Brain shift:** stronger today, with independent CPU checks, held-out landmarks and a matched
@@ -81,11 +98,11 @@ more on whether we finish the fur tasks than on the weights.
 - **Brain shift:** lower delivery risk. It needs careful wording to avoid clinical claims and correct
   attribution of the RESECT data (CC BY 4.0).
 
-## Checkpoint: Monday 21 December, 21:00
+## Checkpoint: Monday 21 December, 15:00 (was 21:00)
 
 Stay with fur if at least two of these three are true. Otherwise switch to brain shift that night.
 
-1. Marschner shading (B3) runs and lowers the Fox's FLIP error below 0.48.
+1. Marschner shading (B3) runs and lowers the Fox's FLIP error below 0.79.
 2. The shells / strands / hybrid comparison over distance has produced a first table.
 3. Every member has at least one reviewed contribution merged or open as a pull request.
 

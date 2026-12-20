@@ -33,7 +33,7 @@ hundreds of thousands of fibres that are thinner than a pixel, partly transparen
 each other, and must follow a deforming body. Games handle it with one of two
 representations, stacked textured \emph{shells} or explicit \emph{strands}, but the two are
 rarely compared with each other, and almost never against a physically based reference. We
-present an OpenGL~4.6 renderer that grows a single groom on an animated, skinned animal and
+present an OpenGL~4.6 renderer that grows fur on an animated, skinned animal and
 draws it as shells, as strands, or as a \emph{hybrid} that cross-fades from strands to
 shells with camera distance. Strands are generated every frame by a compute shader from
 barycentric roots on the skinned mesh and drawn as camera-facing ribbons pulled from storage
@@ -44,8 +44,7 @@ approximation of fur self-shadowing and an image-based environment. To measure q
 renderer exports the exact strands, camera, lights and environment to pbrt-v4, whose hair
 material serves as ground truth, and we compare with \textsc{FLIP}, PSNR and SSIM on a fur
 mask. On public scenes (the Khronos Fox, Cem Yuksel's hair models and the pbrt-v4 fur bunny)
-we report per-pass GPU timings, strand-count scaling and \todo{image error per method and
-distance}. On an integrated AMD GPU, 120k animated strands render in 31~ms at 720p with
+we report per-pass GPU timings, strand-count scaling and image error against path tracing; \todo{error per method and distance}. On an integrated AMD GPU, 120k animated strands render in 31~ms at 720p with
 4$\times$MSAA, and cost grows linearly at about 36~ns per segment.
 \end{abstract}
 
@@ -56,7 +55,7 @@ distance}. On an integrated AMD GPU, 120k animated strands render in 31~ms at 72
   \begin{subfigure}{0.325\textwidth}\includegraphics[width=\linewidth]{figures/mesh.jpg}\caption{Skinned mesh only}\end{subfigure}\hfill
   \begin{subfigure}{0.325\textwidth}\includegraphics[width=\linewidth]{figures/shells.jpg}\caption{Shells (32 layers)}\end{subfigure}\hfill
   \begin{subfigure}{0.325\textwidth}\includegraphics[width=\linewidth]{figures/strands.jpg}\caption{Strands (120k, 6 segments)}\end{subfigure}
-  \caption{The animated Khronos Fox in our renderer, with the same groom drawn as shells and as
+  \caption{The animated Khronos Fox in our renderer, with its fur drawn as shells and as
   strands, under an HDRI environment with a filtered sun shadow and a ground shadow catcher.}
   \label{fig:teaser}
 \end{teaserfigure}
@@ -80,7 +79,7 @@ success''~\cite{ijgc2025}: their dogs still use cards.
 This project asks how far each representation can go on an \emph{animated animal in a lit
 environment}, and whether combining them helps. We make three contributions:
 \begin{enumerate}
-  \item A real-time renderer in which one groom on a skinned glTF animal drives shells, strands
+  \item A real-time renderer in which one skinned glTF animal and one set of fur parameters drive shells, strands
         and a hybrid strand-to-shell level of detail (LOD) that cross-fades by distance.
         We found no published cross-representation fur LOD of this kind.
   \item A reproducible evaluation pipeline that exports the \emph{same strands}, camera, sun and
@@ -90,7 +89,7 @@ environment}, and whether combining them helps. We make three contributions:
         with per-pass GPU timings, so each technique's cost and benefit can be read separately.
 \end{enumerate}
 The project builds directly on course material: the rasterization pipeline and coordinate
-transforms (strand ribbons, shadow maps), skeletal animation (GPU skinning of the glTF rig),
+transforms (strand ribbons, shadow maps), skeletal animation (linear blend skinning of the glTF rig),
 path tracing (the pbrt reference) and light and colour (fibre scattering, tone mapping).
 
 %--------------------------------------------------------------------------------------------
@@ -125,13 +124,15 @@ weighted blended OIT~\cite{mcguire2013} or stochastic transparency~\cite{enderto
 %--------------------------------------------------------------------------------------------
 \section{Method}
 
-\subsection{One groom, three representations}
-The animal is a skinned triangle mesh; a compute pass applies linear blend skinning each frame
-and writes world-space positions and normals into a storage buffer. A groom is a set of
+\subsection{One animal, three representations}
+The animal is a skinned triangle mesh; the CPU applies linear blend skinning each frame
+and uploads world-space positions and normals to a storage buffer. A groom is a set of
 $N$ roots, each a triangle index and barycentric coordinates $(b_1, b_2)$ sampled
 area-uniformly over the mesh, plus a random seed. All three representations read the same
 skinned vertices and the same fur parameters (length $\ell$, root and tip width $w_r, w_t$,
-droop $\delta$, colour), so they show the same coat.
+droop $\delta$, colour). The hairs themselves differ: shells
+do not use the roots but draw their own random pattern in UV space, and they ignore the strands' tilt
+along the surface. The two therefore match in length, colour and body motion, not hair by hair.
 
 \paragraph{Strands.}
 Every frame, one compute thread per strand evaluates its root on the deformed mesh,
@@ -252,7 +253,7 @@ Table~\ref{tab:own} separates our code from borrowed parts.
     \toprule
     \textbf{Our own work} & \textbf{Borrowed} \\
     \midrule
-    GPU skinning, groom sampling, strand generation (compute), ribbon vertex pulling, stochastic
+    Skinning, groom sampling, strand generation (compute), ribbon vertex pulling, stochastic
     coverage, shells, hybrid LOD, shading ladder, shadow map + PCF, fur occlusion, ground catcher,
     HDRI lighting, GPU timers, scene files, \texttt{.hair} loader, pbrt exporter, Kaggle reference
     jobs, FLIP/PSNR/SSIM scripts, benchmark runner
@@ -265,7 +266,7 @@ Table~\ref{tab:own} separates our code from borrowed parts.
 \end{table}
 
 \paragraph{Frame structure.}
-Each frame runs: skinning (compute) $\rightarrow$ strand generation (compute) $\rightarrow$ sun
+Each frame runs: skinning (CPU) $\rightarrow$ strand generation (compute) $\rightarrow$ sun
 shadow pass (body and strands) $\rightarrow$ environment $\rightarrow$ ground $\rightarrow$ body
 $\rightarrow$ shells and/or strands into a 4$\times$MSAA HDR target $\rightarrow$ resolve and ACES
 tone mapping. Every pass is wrapped in a GPU timer query. Strand data lives in six storage buffers
@@ -296,7 +297,7 @@ Unless stated otherwise, timings are means over 60 frames at $1280\times720$ wit
 \paragraph{Scenes.}
 Figure~\ref{fig:scenes} shows the benchmark scenes and Table~\ref{tab:passes} the per-pass cost.
 The strand pass dominates every strand scene; shadowing the strands into the sun map is the
-second largest cost (16--20\% of the frame). Shells at 32 layers cost 12.3~ms on the Fox, about
+second largest cost (10--17\% of the frame). Shells at 32 layers cost 12.3~ms on the Fox, about
 two thirds of 120k strands (19.4~ms), but show visible layering at silhouettes
 (Fig.~\ref{fig:teaser}b).
 
@@ -336,7 +337,8 @@ two thirds of 120k strands (19.4~ms), but show visible layering at silhouettes
 Figure~\ref{fig:scaling} sweeps the strand count on the Fox. Both the strand pass and the frame
 grow linearly; a least-squares fit gives 0.21~ms per thousand strands (six segments), about
 36~ns per segment. The pbrt bunny, a very different groom with 6.0M segments, costs 38~ns per
-segment, so segment count, not scene, predicts cost on this GPU. 60k strands keep the Fox above
+segment, close to the Fox. The Yuksel models
+range from 27 to 80~ns, so screen coverage matters as well as segment count. 60k strands keep the Fox above
 45~fps at 720p on an integrated GPU.
 
 \begin{figure}[t]
@@ -358,14 +360,54 @@ segment, so segment count, not scene, predicts cost on this GPU. 60k strands kee
     \end{axis}
   \end{tikzpicture}
   \caption{Cost versus strand count on the animated Fox ($1280\times720$, 4$\times$MSAA, AMD
-  Radeon iGPU). All passes scale linearly with segment count.}
+  Radeon iGPU). Each pass grows roughly linearly.}
   \label{fig:scaling}
 \end{figure}
 
 \paragraph{Error against the path-traced reference.}
-\todo{Table: mean \textsc{FLIP} (masked), PSNR and SSIM per scene, real-time vs.\
-\texttt{ref\_direct} and vs.\ \texttt{ref}; references are rendering on Kaggle at the time of
-writing. Figure: side-by-side and \textsc{FLIP} error maps for the Fox and one Yuksel model.}
+Table~\ref{tab:error} compares our strand mode (Scheuermann shading) with pbrt renders of the same
+strands, and Fig.~\ref{fig:foxerror} shows the Fox. Silhouettes, pose and background line up, so the
+error comes from appearance rather than geometry. It is large: mean \textsc{FLIP} on the animal or
+hair is 0.44--0.79 against full path tracing. Inside the mask our mean linear luminance is
+2.6--3.0$\times$ the reference for the Fox and the curly hair, and about 7$\times$ for the straight and
+wavy hair. The colour also differs: pbrt's Fox is red-brown where ours is yellow-orange.
+
+We have not yet separated the causes. Candidates are the empirical specular lobes of the Scheuermann
+model, which are not energy conserving; the analytic fur occlusion, which stands in for
+strand-to-strand shadowing; and our mapping from albedo to absorption, which fixes one light path
+through a fibre rather than the final colour of the coat. Against the direct-only reference the error is
+slightly higher in all four scenes. That reference has only 42--81\% of the luminance of the full one,
+so multiple scattering contributes visibly to these coats. These numbers are the baseline for the
+remaining shading rungs. \todo{Repeat with B3 and B4.}
+
+\begin{table}[t]
+  \caption{Error of the real-time strand mode against pbrt-v4 at $960\times540$. \textsc{FLIP} is the mean
+  over the animal or hair (lower is better). PSNR and SSIM cover the whole frame, so the matching background
+  raises them. Direct: \texttt{maxdepth}~1, 64~spp. Full: \texttt{maxdepth}~64, 1024~spp.}
+  \label{tab:error}
+  \small
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textsc{FLIP} $\downarrow$} & \multicolumn{2}{c}{PSNR (dB) $\uparrow$} & \multicolumn{2}{c}{SSIM $\uparrow$} \\
+    Scene & Direct & Full & Direct & Full & Direct & Full \\
+    \midrule
+    Fox             & 0.861 & 0.787 & 13.6 & 16.2 & 0.785 & 0.814 \\
+    Yuksel straight & 0.667 & 0.655 & 15.4 & 16.0 & 0.831 & 0.846 \\
+    Yuksel wavy     & 0.771 & 0.730 & 13.7 & 14.7 & 0.801 & 0.815 \\
+    Yuksel curly    & 0.458 & 0.442 & 23.2 & 23.8 & 0.868 & 0.876 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}{0.325\textwidth}\includegraphics[width=\linewidth]{figures/fox_realtime.jpg}\caption{Ours, real time}\end{subfigure}\hfill
+  \begin{subfigure}{0.325\textwidth}\includegraphics[width=\linewidth]{figures/fox_pbrt.jpg}\caption{pbrt-v4, 1024~spp}\end{subfigure}\hfill
+  \begin{subfigure}{0.325\textwidth}\includegraphics[width=\linewidth]{figures/fox_flip.jpg}\caption{\textsc{FLIP} error (brighter is worse)}\end{subfigure}
+  \caption{The same 120k strands, camera and lighting in our renderer and in pbrt-v4 (cropped). The
+  outline matches closely. Most of the error is in the brightness and colour of the orange coat.}
+  \label{fig:foxerror}
+\end{figure*}
 
 \paragraph{Shading ladder.}
 \todo{B1--B4 images on the same frame, \textsc{FLIP} vs.\ \texttt{ref\_direct} and shading ms per
@@ -389,7 +431,10 @@ with the correct average density. \todo{Side-by-side crop A2C vs.\ stochastic ma
 Our self-shadowing is an analytic approximation, not deep opacity maps, so the coat looks
 correct under a high sun but misses shadows cast between strands at grazing light. Strands are
 opaque at their sample coverage; there is no true transparency blending, so very fine tips can
-shimmer under motion. The groom direction is procedural (normal, gravity, jitter) rather than
+shimmer under motion. Because shells and strands
+place hairs independently, the hybrid fades between two similar coats and may change density or
+direction during the transition; generating the shell pattern from the strand roots would remove this
+mismatch. The groom direction is procedural (normal, gravity, jitter) rather than
 artist-combed, and there is no simulation: fur follows the skin but does not swing. The
 reference matches geometry, camera and lights but not every real-time approximation; for
 example, the real-time root darkening is not reproduced in pbrt, which biases the error near
@@ -419,10 +464,9 @@ constraints~\cite{muller2012dftl,macklin2016xpbd}.
 
 \paragraph{Use of AI tools.}
 As required by the brief, we acknowledge external help. We used Claude Code (Anthropic) as a
-coding and writing assistant: to draft the literature survey (every citation was checked against
-the source), to scaffold the OpenGL application and shaders, to write the asset, benchmark,
-pbrt-export and Kaggle scripts, and to draft this report. Team members directed this work,
-reviewed and tested every change, and are responsible for all results; a log of AI-assisted
+coding and writing assistant: to draft the literature survey \todo{check every citation and DOI against its source}, to scaffold the OpenGL application and shaders, to write the asset, benchmark,
+pbrt-export and Kaggle scripts, and to draft this report. Team members directed this work
+and are responsible for all results \todo{state what each member reviewed and tested}; a log of AI-assisted
 tasks is kept in \texttt{docs/AI\_LOG.md} of the repository.
 
 \bibliographystyle{ACM-Reference-Format}
