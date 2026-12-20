@@ -278,6 +278,29 @@ source = (x − D × w, y, z)
 
 This anchors both X edges and moves the source interval [46,63] by the full row displacement. At zero the mapping is the identity. The discrete target separately rounds the row shift to the nearest integer with symmetric ties. The interpolated MRI and discrete masks can therefore differ by up to half a grid unit within the target. The model does not conserve tissue volume or estimate biomechanical forces. The finite union describes the five target placements only.
 
+## Controlled validation of the renderer
+
+These controls isolate two rendering errors that sparse landmarks cannot measure. The procedural grid tests whether projection preserves a discrete target. The separate EASY-RESECT crop tests trilinear resampling under the known taper above. Neither control determines the clinical case's warp.
+
+### Geometry and sampling
+
+- The phantom occupies [0,96)³ with a fixed rippled ellipsoid, internal voids and a separate target. For integer indices (x,y,z), set (a,b,c) = (x,y,z) − (47.5,47.5,47.5). A target cell satisfies ((a−7)/8)² + ((b−8)/10)² + ((c−2)/7)² ≤ 1.
+- For each probe (py,pz) and peak s in {−12,−6,0,6,12}, use w = exp(−((y−py)²+(z−pz)²)/648) and shift d = sign(s) floor(|s|w+0.5). Each X row translates intact. Original X indices 47 through 62 stay in bounds. Inverse lookup at (x−d,y,z) sets one bit per scenario. The reference pushes each original cell forward instead.
+- For intensity I, density ρ and midpoint segment length Δ ≤ 0.5, scalar opacity is α = 1−exp(−0.12ρI²Δ). Starting at transmittance T = 1, accumulate Tα times sample color and update T to T(1−α). A separate traversal combines scenario bits by OR over positive-length intersections. The selected bit takes color priority. This discards order and multiplicity.
+- Along a unit direction v, successive boundary crossings on axis k are separated by 1/|vₖ|. Simultaneous crossings contribute no zero-length cells. The [32,80)³ bound permits 48 crossings per axis plus entry, hence 145 iterations. Near-parallel components use a small denominator. Recheck this bound if geometry changes.
+
+### Reading the validation tables
+
+For exhaustive union R, zero-shift mask S, rendered union U and projected context T, omissions count pixels in R missing from each mask. Potential occlusion counts the mask's intersection with T. At (56,50) along Z, the extra 450 pixels include 440 over context and 10 outside it. Along X the shifted rows collapse to the same 224-pixel footprint. The union represents only these five inputs.
+
+The oblique reference casts rays one grid unit apart on a centered 96² plane. It intersects occupied unit boxes using the overlap of three axis intervals. A grazing ray can cross a corner between sample positions, even with quarter-cell steps. The reference uses the already checked packed volume to separate projection errors from errors in the field.
+
+| Orbit, elevation (degrees) | Box hits | Misses at 1 | At 0.5 | At 0.25 | GPU traversal count |
+|---|---:|---:|---:|---:|---:|
+| 18, 12 | 712 | 24 | 6 | 1 | 712 |
+| 43, 27 | 590 | 16 | 5 | 3 | 590 |
+| 74, −33 | 438 | 10 | 5 | 4 | 438 |
+
 ## Reproduce offline
 
 From this directory, using Node.js 25.9.0 as tested (requires modern Set methods), run
