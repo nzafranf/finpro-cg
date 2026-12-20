@@ -48,6 +48,7 @@
   <div class="lm-context">
     <span id="orient"></span>
     <label class="check"><input id="marks" type="checkbox" checked>Show landmarks</label>
+    <label class="check" id="skipControl" title="Skips empty parts of the volume. The image is unchanged." hidden><input id="skip" type="checkbox">Skip empty space</label>
     <label>Zoom<input id="mag" type="range" min="60" max="230" value="100"></label>
     <label id="clipControl" hidden>Cut (mm)<input id="clip" type="range" min="-25" max="85" value="0"><output id="clipValue"></output></label>
   </div>
@@ -125,6 +126,7 @@
 <script src="sensitivity-data.js"></script>
 <script src="anatomy.js"></script>
 <script src="motion-regions.js"></script>
+<script src="occupancy.js"></script>
 <script src="landmark-shader.js"></script>
 <script src="landmark-test.js"></script>
 <script src="landmark-view.js"></script>

@@ -36,6 +36,49 @@ FPS = 108 divided by total seconds between animation callbacks per row. The sepa
 
 Observed check output was `PASS: 18 runs, 648 intervals, 648 synchronized draws and three distinct captures`. Relative to MRI only, 10,027 motion pixels and 104,597 tissue pixels changed by ≥8 in any RGB channel in the 640² warped pane. This measures overlay extent, including dashed outlines. Visibility and segmentation accuracy require separate evaluation.
 
+## Empty-space skipping
+
+In the 3D cutaway, tick **Skip empty space** to march only through parts of the MRI that may contain the surface. It is off by default, and the image is the same either way.
+
+**How it works.** [occupancy.js](occupancy.js) divides the 192 mm MRI cube into 48³ bricks of 4 mm. Each brick stores its distance, in bricks, to the nearest brick that may contain the surface. A ray in empty space jumps to the edge of the known empty box, then continues on the original 0.75 mm sample positions. Distance maps for volume skipping follow [Deakin and Knackstedt (2019)](https://doi.org/10.1145/3355088.3365164).
+
+**Deformation.** The warped pane reads the MRI at `p + amount × offset(p)`. For each brick, we bound the offsets its samples can read and test the whole region reached for any amount from 0 to 1. The map therefore stays valid during playback. The fixed pane uses a simpler map without the warp.
+
+```sh
+node test-occupancy.js      # map only, no browser
+node check-skipping.mjs     # images, sample counts and timing in installed Chrome
+```
+
+The browser check has been run on Windows and, in an earlier version, on an Apple M1 by Aldo's agent. It takes about a minute and writes [skipping.json](skipping.json).
+
+| Check, 320² per pane, all four overlay modes | Result |
+|---|---|
+| Images with and without skipping | Identical RGB in all 896 views |
+| Control that ignores the warp, estimated warp | Also identical in all 512 warped views |
+| Control that ignores the warp, 4× exaggerated warp | 16 of 128 views lose pixels, at most 22 |
+
+The second row matters. In the Case 1 views tested here, ignoring the warp made no visible difference, so the deformation-aware map is a safeguard and not a measured improvement. The exaggerated warp is not anatomical. It only shows that the check can detect a wrong map.
+
+| Full warp, both panes | MRI samples per pixel | With skipping | Brick reads |
+|---|---:|---:|---:|
+|Before resection, cut 0|104.8|4.2|9.7|
+|Before resection, cut 85|153.1|7.4|15.4|
+|After resection, cut 0|90.2|3.0|7.6|
+|After resection, cut 85|145.7|7.3|14.9|
+
+These count samples in the main march only, not refinement, shading or shadows.
+
+| Pane | Cut (mm) | Radeon laptop, original → skipping (ms) | Speedup | Apple M1, original → skipping (ms) | Speedup |
+|---|---:|---:|---:|---:|---:|
+|432²|0|20.75 → 13.20|1.57|9.90 → 5.15|1.92|
+|432²|85|16.20 → 11.20|1.45|10.85 → 7.50|1.45|
+|640²|0|17.65 → 10.10|1.75|11.40 → 7.15|1.59|
+|640²|85|25.60 → 13.30|1.92|20.00 → 9.75|2.05|
+
+Timings are preliminary: one run per machine, in Chrome 159. The laptop has integrated AMD Radeon graphics and ran Windows 10 on battery. The M1 values were [reported in review](https://github.com/nzafranf/finpro-cg/pull/2#issuecomment-7888146013) for commit 4e20445. Each value is the median synchronized time of 48 frames for both panes, post-resection, MRI only, with the two settings alternating. They include readback and use a different method from the benchmark table above. The laptop's original being slower at 432² than at 640² for cut 0 suggests its clock speed changed during the run. Time falls less than the sample count because shading, shadows and fixed costs remain.
+
+The maps are built the first time skipping is switched on, which pauses the viewer for about 1.6 s on the laptop.
+
 ## Case 1 landmark comparison
 
 [Play tissue animation](index.html#tissues) · [Side-by-side endpoint](resect-after-tissue.png)

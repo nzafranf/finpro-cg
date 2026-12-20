@@ -3,6 +3,8 @@ const landmarkFragment = `#version 300 es
 precision highp float;
 precision highp int;
 uniform highp sampler3D mri, field, ultrasound, regions, tissues;
+uniform highp usampler3D occupancy;
+uniform bool skipEmpty;
 uniform float amount;
 uniform bool bands, anatomy;
 uniform highp sampler3D sensitivityMap;
@@ -127,6 +129,26 @@ vec3 paint(vec3 base,vec3 p){
   }
   return rgb;
 }
+// Diagnostic counts for this pixel, shown only when checkPoint==2.
+int marchSamples=0, brickReads=0;
+// How many .75 mm steps can be skipped from p without passing a brick that may
+// contain the surface. Zero means p itself must be sampled. See occupancy.js.
+int emptySteps(vec3 p){
+  ivec3 size=textureSize(occupancy,0);
+  float brick=192./float(size.x);
+  vec3 q=p-mriCenter+96.;
+  ivec3 b=clamp(ivec3(floor(q/brick)),ivec3(0),size-1);
+  int d=int(texelFetch(occupancy,b,0).r);
+  brickReads++;
+  if(d==0)return 0;
+  // Distance along -eye until the ray leaves the empty box around this brick.
+  vec3 low=vec3(b-d+1)*brick, high=vec3(b+d)*brick;
+  vec3 dir=mix(eye,vec3(1e-6),lessThan(abs(eye),vec3(1e-6)));
+  vec3 leave=mix((q-high)/dir,(q-low)/dir,greaterThan(dir,vec3(0)));
+  float s=min(min(leave.x,leave.y),leave.z);
+  // Stay on the original sample positions. The map is padded for this margin.
+  return max(1,int(ceil((s-.01)/.75)));
+}
 vec3 volume(vec3 origin,vec3 mid) {
   // The viewing hemisphere is constrained to the exposed side of the cut.
   float cap=(cutMM-dot(origin-mid,normal))/dot(eye,normal);
@@ -143,6 +165,11 @@ vec3 volume(vec3 origin,vec3 mid) {
   for(int i=0;i<448;i++){
     float t=start-.75*float(i);
     if(t<lo)break;
+    if(skipEmpty){
+      int steps=emptySteps(origin+t*eye);
+      if(steps>0){i+=steps-1;continue;}
+    }
+    marchSamples++;
     if(mr(origin+t*eye).g<.49)continue;
     float next=min(start,t+.75);
     for(int j=0;j<5;j++){
@@ -198,6 +225,10 @@ void main(){
   if(cut) rgb=volume(p,mid);
   else if(panel==2) rgb=echo(p);
   else rgb=paint(gray(mr(p)),p);
+  if(checkPoint==2){
+    color=vec4(vec3(marchSamples/256,marchSamples%256,brickReads)/255.,1.);
+    return;
+  }
   if(marks && (!cut || cutMM==0.)){
     vec2 end=.5*resolution/widthMM*vec2(dot(dst-src,right),dot(dst-src,up));
     vec2 projected=vec2(dot(mid-origin,right),dot(mid-origin,up))*resolution/widthMM;
