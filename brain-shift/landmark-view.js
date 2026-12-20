@@ -139,8 +139,6 @@ function landmarkViewer(){
     marks.disabled=(cut && +clip.value!==0)||overlay||amount!==1||animation!==null;
     const sensitive=mode==='sensitivity';
     set('showSensitivity',sensitive);
-    gl.activeTexture(gl.TEXTURE6);
-    gl.bindTexture(gl.TEXTURE_3D,atlases['sens-'+stage.value+'-'+(singleEffect?pair+1:0)]);
     by('sensitivityPanel').hidden=!sensitive;
     by('tissueNote').hidden=mode!=='tissue';
     if(sensitive){
@@ -180,6 +178,9 @@ function landmarkViewer(){
     scalar('cutMM',+clip.value);
     set('cut',cut);set('flair',contrast.selectedIndex===0);set('marks',marks.checked&&!marks.disabled);
     for(let panel=0;panel<n;panel++){
+      // Bind after optional lazy uploads (e.g. Task B builds maps on first use).
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_3D,atlases['sens-'+stage.value+'-'+(singleEffect?pair+1:0)]);
       gl.viewport(panel*res,0,res,res);
       set('panel',panel);
       set('warped',panel===1&&amount>0);

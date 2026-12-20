@@ -46,6 +46,12 @@ async function exercise(){
       const spread=read(1);
       check(!same(base,spread)&&same(fixed,read(0)),'Missing spread or changed reference');
       if(us)check(same(us,read(2)),'US changed');
+      if(by('skip')&&!us){
+        by('skip').checked=true;
+        draw('sensitivity',1,320);
+        check(same(spread,read(1))&&same(fixed,read(0)),'Skipping changed spread');
+        by('skip').checked=false;
+      }
       by('effect').click();
       draw('sensitivity',1,320);
       const effect=read(1);
