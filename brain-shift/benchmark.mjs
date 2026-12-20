@@ -56,8 +56,9 @@ async function measure(){
   return {renderer,runs,images};
 }
 
+const sensitivity=process.argv.includes('--sensitivity');
 const profile=mkdtempSync('bench-profile-');
-const chrome=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+const chrome=spawn(process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ['--headless=new','--no-first-run','--disable-background-networking','--remote-debugging-pipe',
    '--window-size=1280,1100','--user-data-dir='+process.cwd()+'/'+profile,'about:blank'],
   {stdio:['ignore','ignore','inherit','pipe','pipe']});
@@ -89,6 +90,10 @@ try{
   const evaluate=expression=>call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
   while(!(await evaluate('location.hash==="#benchmark" && document.readyState==="complete"')).result.value)
     await new Promise(resolve=>setTimeout(resolve,100));
+  if(sensitivity){
+    const {checkSensitivity}=await import('./check-sensitivity.mjs');
+    await checkSensitivity(evaluate,method=>call(method,{},sessionId));
+  }else{
   const {result,exceptionDetails}=await evaluate('('+measure.toString()+')()');
   if(exceptionDetails)throw Error(exceptionDetails.exception.description);
   const {renderer,runs,images}=result.value;
@@ -107,6 +112,7 @@ try{
   console.log(product,system,renderer);console.table(summary);
   writeFileSync('benchmark.json',JSON.stringify({product,system,renderer,summary,runs},null,2)+'\n');
   for(const [mode,data] of Object.entries(images))writeFileSync('bench-'+mode+'.png',Buffer.from(data,'base64'));
+  }
 }finally{
   clearTimeout(timeout);
   if(chrome.exitCode===null&&!chrome.signalCode){await call('Browser.close').catch(()=>{});await exited}

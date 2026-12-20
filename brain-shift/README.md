@@ -2,6 +2,12 @@
 
 Open [index.html](index.html) directly in Chrome with WebGL2 enabled. The viewer runs offline with the files in this directory. No build or server is required.
 
+## Task A · Landmark sensitivity
+
+Open [the sensitivity preset](index.html#sensitivity) or choose **Landmark sensitivity** in the MRI overlay selector. Toggle **All refits** and **Omit pair 9**, then drag Warp to zero. Select another bar to change the omitted pair and the plane through the endpoints. Color on the right measures variation in sampling position in mm. The image underneath always uses the full fit. No confidence or probability is inferred. The original three-mode timing table excludes this option.
+
+[Method, validation and walkthrough](SENSITIVITY.md) · [All refits](sensitivity-spread.png) · [Omit pair 9](sensitivity-effect.png) · [Per-pair results](sensitivity-results.json)
+
 ## Graphics question
 
 How does the display affect what a viewer can see of a 3D deformation? Start with the phantom and rotate along the shift axis to show how projection can hide changes. Then use the Case 1 cutaway to compare MRI only, tissue estimates and motion regions at identical camera and warp settings. The phantom tests projected coverage. The real case tests interpolation at withheld points. Neither experiment measures human detection accuracy.

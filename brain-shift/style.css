@@ -136,3 +136,11 @@ p{margin:3px 0;color:#91a3b4;font-size:13px}
 #tissueKey{flex-wrap:wrap}
 #tissueKey i:nth-child(2){background:#ffbd52}
 #tissueKey i:nth-child(3){background:#aa89ee}
+
+#sensitivityPanel{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap;background:#141c2a;padding:12px 20px;border-top:1px solid var(--line)}
+#sensDescription{flex:1;min-width:240px}
+#sensDescription span{display:block;color:var(--low);font-size:12px;margin-top:2px}
+#sensMetric{font-weight:570;font-variant-numeric:tabular-nums}
+#sensRamp{width:255px;max-width:100%;display:grid;grid-template-columns:repeat(4,1fr) auto;font:11px ui-monospace,monospace;color:#dfdfec}
+#sensRamp div{grid-column:1/-1;border-radius:4px;height:8px;margin:0 16px 6px 3px;background:linear-gradient(90deg,#636675,#653ea4 22%,#d44091 50%,#ffde4a)}
+#sensRamp span:not(:nth-child(2),:last-child){transform:translateX(-.7em)}
