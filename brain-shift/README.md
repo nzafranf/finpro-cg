@@ -1,0 +1,254 @@
+# Brain shift / Study 01
+
+Open [index.html](index.html) directly in Chrome with WebGL2 enabled. The viewer runs offline with the files in this directory. No build or server is required.
+
+## Graphics question
+
+How does the display affect what a viewer can see of a 3D deformation? Start with the phantom and rotate along the shift axis to show how projection can hide changes. Then use the Case 1 cutaway to compare MRI only, tissue estimates and motion regions at identical camera and warp settings. The phantom tests projected coverage. The real case tests interpolation at withheld points. Neither experiment measures human detection accuracy.
+
+## Matched 3D benchmark
+
+Run from this folder on macOS with Node (tested v25.9.0), installed Google Chrome, Python, NumPy and Pillow. The first command replaces the three benchmark screenshots and [raw measurements](benchmark.json) using an isolated headless Chrome profile. The second independently checks the saved results without launching Chrome. Report numbers describe the recorded run.
+
+```sh
+node benchmark.mjs
+python3 -B check_benchmark.py
+```
+
+Chrome 159.0.8154.112, macOS 26.2, Apple M1 via ANGLE Metal. Same Case 1 post-resection pair 9, FLAIR, default orientation, 100% zoom, cut 0, markers off, both panes. The 1280 × 1100 browser window contains two square drawing regions. Each mode uses the same cosine warp cycle with 36 equally spaced phases, uncoupled from elapsed time. At each size the order rotates from MRI/motion/tissue to motion/tissue/MRI to tissue/MRI/motion. Each run starts with 12 warm-up frames. Screenshots use full warp after timing at 640 per pane.
+
+| Pane | Mode and screenshot | Pooled FPS | Three runs (FPS) | Mean interval ms | Sync mean / p95 ms |
+|---|---|---:|---|---:|---:|
+|432²|MRI only|60.05|60.01 / 60.10 / 60.03|16.65|8.32 / 9.8|
+|432²|Motion|60.02|60.00 / 60.00 / 60.06|16.66|8.81 / 9.6|
+|432²|Tissue|59.99|59.99 / 60.01 / 59.98|16.67|8.54 / 9.8|
+|640²|[MRI only](bench-off.png)|60.03|60.02 / 60.07 / 60.01|16.66|14.40 / 20.4|
+|640²|[Motion](bench-motion.png)|56.34|50.18 / 60.04 / 60.00|17.75|14.27 / 19.4|
+|640²|[Tissue](bench-tissue.png)|59.37|60.07 / 58.05 / 60.03|16.84|14.59 / 19.8|
+
+FPS = 108 divided by total seconds between animation callbacks per row. The separate sync pass uses performance.now around the two-pane draw and a blocking 1-pixel readPixels, including UI updates, submission, GPU wait and readback. P95 uses nearest rank. Chrome logged CVDisplayLink creation failures. Headless callback rate does not measure physical display refresh. One slower motion run dominates the pooled 640 result. The stronger pattern is the increase in synchronized time at higher resolution. Loading, screenshot encoding and initial compilation are outside both timing windows.
+
+Observed check output was `PASS: 18 runs, 648 intervals, 648 synchronized draws and three distinct captures`. Relative to MRI only, 10,027 motion pixels and 104,597 tissue pixels changed by ≥8 in any RGB channel in the 640² warped pane. This measures overlay extent, including dashed outlines. Visibility and segmentation accuracy require separate evaluation.
+
+## Case 1 landmark comparison
+
+[Play tissue animation](index.html#tissues) · [Side-by-side endpoint](resect-after-tissue.png)
+
+![Animated estimated MRI tissue classes](resect-tissue.webp)
+
+**Tissue estimates** is the default. Gold indicates white-like signal, violet gray-like signal and cyan a candidate ventricular fluid region. White dashes in the moving pane mark original white and fluid boundaries on the section. Change cut depth to inspect the 3D masks. Select **MRI only** to inspect the raw contrast. The same source masks move with the MRI for both stages. These are approximate intensity classes, with no reviewed labels, tumor delineation or post-op segmentation. Abnormal tissue, vessels, shading and partial volume can fool the classifier. The ventricular estimate omits smaller components and inferior portions.
+
+Run `python3 -B anatomy.py` to reproduce and check the atlas or append `--build` to regenerate it. On the 192³ MRI grid the largest central dark component (T1 < 76, FLAIR < 57, z ≥ 105 in the ellipsoid in anatomy.py) is closed once. The largest connected support above 55 with T1 < 195 and FLAIR > 25 excludes that fluid. Inside, T1 above local mean + 0.23 standard deviations is white-like. The remainder is gray-like. Gaussian-weighted moments use σ = 10 mm. Fluid, white and inclusive brain masks are softened at σ = 0.85 mm and stored as RGB. Thresholding at byte 128 yielded 5,576 fluid, 457,220 white-like and 702,432 gray-like voxels. Connectivity, nesting and XYZ round trip passed. Thresholds were selected for this case.
+
+`python3 -B browser-test.py --tissue` passed both stages and exports the 80-frame WebP at 158% zoom. At default zoom, zero to full warp changed red by ≥8 in 8,957/409,600 pixels before resection and 6,409/409,600 after, with dashes enabled at both endpoints. The fixed pane was byte-identical between endpoint and midpoint. These are image checks, sensitive to color choice.
+
+
+The default 3D cutaway uses [RESECT](https://doi.org/10.11582/2017.00004) Case 1 in world coordinates. In **Matched slices**, **left** is the preoperative MRI. **Middle** is the same MRI warped to match one set of ultrasound landmarks. **Right** is the actual ultrasound from that stage. There is no postoperative MRI in this comparison. The estimated field uses all pairs in the selected set and never reads the synthetic probe or peak controls.
+
+![Animated 3D warp at 158 percent zoom, post-resection pair 9](resect-motion.webp)
+
+**Play shift** cycles from the original to the fitted endpoint and back in 5.6 seconds. Pause or drag **Warp** to inspect intermediate positions. The left pane stays fixed. The renderer samples the MRI at `p + t D(p)` where `D` is the saved inverse offset, and `t` eases from 0 to 1. These are illustrative blends of 3D coordinates. Intermediate fields have no timing, biomechanics or injectivity validation.
+
+**Motion regions** groups estimated endpoint magnitudes by color. The display leaves values below 1 mm untinted, uses cyan for 1–3 mm, amber for 3–6 mm and pink at 6 mm or more. White dashes trace the original thresholds. The colors follow the MRI as it moves. They describe total fitted movement, independent of slider position. They have no tissue or tumor labels. Select **MRI only** at 100% to restore the landmark circles.
+
+`motion_regions.py` deposits each destination magnitude onto the pre-op grid at its inverse-mapped location using trilinear weights. It smooths weighted sums and weights separately (Gaussian σ=0.8 texel), divides them and rounds to 0.05 mm. These display bands can smooth small features and have values above the maximum measured landmark distance. Dashes are sampled on visible sections and surfaces, so occlusion and thin contours can interrupt them. The MRI fit remains unchanged.
+
+![Chrome rendering of the MRI pair and actual post-resection ultrasound](resect-view.png)
+
+- **US after resection** starts at the largest offset (pair 9 of 12, 9.65 mm) to make the motion visible. Select any bar to recenter on that pair. The bars are 3D distances, with a shared scale across stages. Pair 9 is a difficult example. Omitting it gives a 10.15 mm prediction error.
+- **US before resection** uses its own 15 pairs. Each stage starts from the same preoperative image. Point numbers are row indices within a file. They do not establish a trajectory across stages.
+- **Matched slices** reslices all three volumes on the same oblique plane through both endpoints. The plane rotates with the pair. Screen right runs from MRI to ultrasound. The yellow ring is the original MRI point, teal is the US point and the dashed ring retains the start where space permits. The signed Δ RAS values give US minus MRI in right, anterior and superior millimetres. The scale bar is 5 mm.
+- Hide the motion regions and markers to check the underlying intensity change. Black regions beyond the ultrasound sweep have no acquired signal. Different modalities have different contrast.
+- [3D cutaway](resect-cutaway.png) links two ray-marched views. Drag to orbit, scroll to zoom and change the cut depth to explore the T1-derived surface. Switch between FLAIR and T1 on the section. At zero cut the projected endpoints lie in the cutting plane. The 10 mm scale bar is in the image plane. Foreshortening changes the projected separation. The outer surface may hardly change for a local warp. Append `#tissues` for tissue autoplay, `#motion` for motion autoplay, `#slices` for matched slices or `#pre-resection` to the local URL to open those presets.
+
+### What the data support
+
+| US stage | Pairs | Mean initial distance | Range | Mean held-out error | Worst held-out error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before resection | 15 | 1.820 mm | 0.561–3.842 mm | 1.421 mm | 2.692 mm |
+| After resection | 12 | 3.559 mm | 1.066–9.652 mm | 3.600 mm | 10.155 mm |
+
+Leaving a point out means removing its entire pair, fitting again including recalculating the support radius, mapping its US position back into MRI space and measuring Euclidean distance to its actual MRI point. The unwarped baseline is the initial distance. The pre-resection mean improves. **Post-resection held-out error is slightly worse than the identity baseline.** Fitting the provided points closely does not demonstrate accuracy elsewhere. The sparse offsets can include motion, registration error and annotation variability. The field cannot simulate tissue removal, establish material correspondence throughout the brain, quantify calibrated uncertainty or support clinical decisions.
+
+### Source and reproducibility
+
+Yiming Xiao, Maryse Fortin, Geirmund Unsgård, Hassan Rivaz and Ingerid Reinertsen (2017), [RESECT, NIRD RDA](https://archive.sigma2.no/dataset/5D6BFC33-F58D-4F56-88E8-C40AF269D6F2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Xiao et al., Medical Physics](https://doi.org/10.1002/mp.12268) describe the FLAIR annotations and rigid T1 alignment. The counts and rounded distances agree with [Table II, patient 1](https://users.encs.concordia.ca/~hrivaz/Xiao_Database_MedPhys.pdf#page=9). The [authors’ guide](https://www.healthx-lab.ca/databases.html) specifies the two world-coordinate triplets in each row.
+
+The NIRD object server timed out here. The four unmasked scans and two tag files came from [MedOtter's RESECT mirror at revision e86fb37](https://huggingface.co/datasets/MedOtter/RESECT-SEG/tree/e86fb37dd93f7a9c64e48952f71410af59b04b9b). Its [dataset card](https://huggingface.co/datasets/MedOtter/RESECT-SEG/blob/e86fb37dd93f7a9c64e48952f71410af59b04b9b/README.md) distinguishes the original CC BY 4.0 data and the separate CC BY-NC-SA 4.0 masks of [Behboodi et al.](https://doi.org/10.1002/mp.17317). No external segmentation masks or challenge test data were used. All four compressed SHA-256 values matched the mirror's LFS records. The pre-resection tag file also matched [this public copy](https://github.com/mrdkucher/eecs556_MMIR/tree/HEAD/RESECT/preprocessed/valid/landmarks) by Git blob ID `f5625b8668e214711bd751512caac49a3a582797`. No byte comparison with the NIRD server was possible.
+
+The two original tables are in [resect/](resect/). To recreate the packed asset from the four source images, place the [Case1-T1, Case1-FLAIR, Case1-US-before and Case1-US-after NIfTI files](https://huggingface.co/datasets/MedOtter/RESECT-SEG/tree/e86fb37dd93f7a9c64e48952f71410af59b04b9b/dataset/Case1) with original filenames outside Git. Run the first command to check a rebuild, or add `--build` to intentionally write `resect-case1.js`. The other tests run offline from the included files.
+
+```sh
+python3 -B prepare_landmarks.py /path/to/Case1
+python3 -B motion_regions.py
+python3 -B browser-test.py --motion
+python3 -B test_landmarks.py --frames
+```
+
+[prepare_landmarks.py](prepare_landmarks.py) pins all six SHA-256 digests, checks finite data, nonempty landmark samples, millimetre units and sform round trips. All four qform codes are 0 and sform codes are 1. T1 and FLAIR share a 192 × 256 × 256 grid, 1 mm steps and the same affine. US before is 348 × 313 × 275 at 0.216352 mm and US after is 316 × 315 × 301 at 0.212390 mm. Each sform maps zero-based voxel centers to RAS+ millimetres. We neither infer a transformation from the older cropped demo nor apply an extra left-right flip. Original sforms and scaling are in `RESECT.meta`. Verification covers array orientation and coordinates, without independent patient laterality review.
+
+- After NIfTI intensity scaling, we resample trilinearly to axis-aligned grids. MRI is 192³ at 1 mm centered on (0, −17, 9) mm. For each stage, ultrasound is 128³ at 0.5 mm centered on the bounding box of both sets of endpoints. Gaussian prefiltering precedes ultrasound reduction. T1, FLAIR and US display windows are [90,655], [35,157] and [5,120]. Clipping, scaling and rounding produce 8-bit textures. The T1 surface uses the soft support described below on (T1 + 150) × 255/1850, multiplied after clipping by a shorter-scale T1 response and smoothed at 0.58 mm. This intensity filter can hide or introduce apparent features.
+- Let `m` be the MRI coordinates and `u` the US coordinates. We build an inverse sampling map from US to MRI in 16 steps. At step `j`, solve a vector-valued radial basis interpolation problem at `u + j(m−u)/16` with updates `(m−u)/16`. The [Wendland C² kernel](https://doi.org/10.1007/BF02123482) is `max(1−r,0)⁴(1+4r)` where distance is divided by the maximum pairwise separation among the MRI landmarks in that fit. This is a local interpolation choice. The measured endpoints set directions and magnitudes. The steps are numerical subdivisions with no timing interpretation.
+- Bound each displacement derivative by `135/(64 × radius)` times the sum of coefficient norms. The full-fit bounds are below one, making the unquantized steps injective. A 144³ texture stores signed XYZ offsets around byte 128 with one scale per stage. The outer faces encode zero. The renderer interpolates this texture at every MRI sample. No global injectivity guarantee extends to the sampled texture. Central differences at the interior grid nodes gave positive determinants in these two cases.
+
+### Observed Case 1 checks
+
+All four commands exited 0 on this Mac. Add `--build` to the second to regenerate the bands. The third uses webpmux to save 80 frames from Chrome at 70 ms per frame. Use `--landmarks` instead for tests without animation export. The first compared the regenerated asset to the saved version byte for byte. Chrome sampled the actual inverse texture at each US point with residual components rounded to 0.01 mm. With markers off, the changed counts compare red values differing by at least 8 levels at pair 9. The independent CPU frame comparison checks off-marker samples in left, center and right panel order. It uses the decoded textures and a separately constructed plane. The count excludes out-of-grid ultrasound samples.
+
+```text
+PASS: 6 digests, 4 NIfTI headers, both tag tables and packed Case 1 fields
+before maximum display magnitude 4.975 mm
+after maximum display magnitude 11.178 mm
+PASS: both motion atlases
+PASS · before 15 pairs, max readback 0.022 mm, changed ≥8: 122815/262144 slice, 11906/409600 3D · after 12 pairs, max readback 0.067 mm, changed ≥8: 90522/262144 slice, 8089/409600 3D · select, zero, midpoint, endpoint, bands, T1, cut
+before: n=15, mean=1.820, range=0.561..3.842 mm, LOO mean=1.421, max=2.692 mm, cache max at pairs=0.024, random=0.019 mm, step bound=0.332, sampled det=0.575..1.564
+before frame counts 1840 1840 1840 max gray errors 0.68 0.62 0.58
+after: n=12, mean=3.559, range=1.066..9.652 mm, LOO mean=3.600, max=10.155 mm, cache max at pairs=0.068, random=0.043 mm, step bound=0.890, sampled det=0.328..3.723
+after frame counts 1840 1840 1799 max gray errors 0.69 0.72 0.61
+PASS: RESECT Case 1 pairs, table, inverse mapping, leave-one-out, textures and sampled Jacobians
+```
+
+## Separate synthetic demonstration
+
+Select **EASY-RESECT · Synthetic shift** in the header to reproduce the manually prescribed simulation. The original tests and images below apply to this mode and the phantom only.
+
+**The left pane holds the original anatomy fixed. The right pane deforms the same scan.** Click **Play shift**, drag either side to rotate both, and scroll to zoom. In **3D volume**, set **Cutaway depth** to 34 to expose the interior. Switch to **Z slice** to check the same motion in the unmasked, windowed T1 data.
+
+![3D comparison of Case 1 at zero shift on the left and a simulated peak of +12 on the right](mri-pair.png)
+
+[Watch the 4.2-second loop](mri-motion.webp) · [Inspect the cutaway](mri-cut.png) · [Compare the grayscale slices](mri-slices.png) · [View the displacement map](mri-map.png)
+
+This nonclinical graphics experiment uses a cropped MRI and an invented deformation. All distances in the scenario controls are in display grid units. The scan supplies no measured shift, patient orientation or calibrated probability. The intensity filter can remove anatomy, leave holes and expose flat crop edges. Its surface is a visual aid with no validated anatomical labels.
+
+### Bundled EASY-RESECT image and verification
+
+Yiming Xiao, Maryse Fortin, Geirmund Unsgård, Hassan Rivaz and Ingerid Reinertsen (2020), [EASY-RESECT](https://doi.org/10.11582/2020.00025), NIRD RDA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The user obtained the [UCL-CANDI training fixed image](https://github.com/ucl-candi/dataset_resect/blob/master/paired_mr_us_brain/train/fixed_images/Case1.nii.gz) with help from sykdive. [DeepReg preprocessing](https://github.com/DeepRegNet/DeepReg/blob/main/demos/paired_mrus_brain/demo_data.py) assigns T1 to fixed images and ultrasound to moving images. This processed demo is distinct from the original NIRD volume, whose transfer timed out.
+
+The local 51,252,071-byte file matched Git blob `61c28facff58d25036e39f87110f15b555a308a9`. Its compressed SHA-256 is `d7c59c143145a0d4bd97f07d103755e11ef1e10e9e794890331a5feb0f976c48`. This simulation reads its MRI from case1.js. To regenerate it if absent or compare it byte-for-byte if present, run
+
+```sh
+python3 -B prepare_demo.py ~/Downloads/Case1.nii.gz
+```
+
+Observed output was `PASS: Case 1 SHA-256, gzip, header, finite values, 4 index checks and 144³ RGB round trip`. Use `--rebuild` after the filename to replace the bundled asset intentionally.
+
+Both qform and sform codes and the unit code are zero. The converter preserves X-fastest order and pads the 256 × 256 × 288 float array by 16 zeros on each X and Y edge. It averages 2 × 2 × 2 blocks to 144³ texels spanning the 96³ display grid. X increases rightward and Y upward in the Z slice. Patient laterality, physical spacing and scanner orientation cannot be recovered from this header.
+
+The bundled PNG stores three linear byte channels. The converter checks four asymmetric source block averages and an exact PNG round trip.
+
+- **R** stores windowed T1 intensities from 35 to 100, clipped, scaled to 0–255 and rounded. Z slices use this channel directly.
+- **G** stores a Case 1 display field. At native resolution, smooth with a Gaussian of σ=1, retain values strictly between 52 and 89, apply a 9-wide minimum filter, select the largest 6-connected component and dilate with a 15-wide maximum filter. Fold the smoothed value `v` to `min(v,158−v)`, clip to [34,79] and smooth at σ=1. Restrict values above 59 to the first region, then repeat the minimum, component and maximum operations with widths 5 and 7. Subtract 45 from the folded smoothed signal, clip to [0,34], mask it with the second region and smooth at σ=1.5. Pool and window over [0,34].
+- **B** stores a shading cue. For the pooled surface signal `g` before byte conversion, smooth `clamp((g−15)/6,0,1)` with σ=3.5 texels. This channel darkens recesses.
+
+### Try the synthetic comparison
+
+1. **Compare** defaults to Case 1 with **Anatomy only**, a fixed zero-shift left pane and a +12 right pane. Choose any peak from −12, −6, 0, +6 and +12. **Before** and **After** show a single pane. **Play shift** smoothly interpolates to the selected nonzero peak in 2.1 seconds and back in 2.1 seconds. **Stop** returns to the selected peak. Target masks are hidden during playback because the intermediate frames have no discrete scenario bit.
+2. Adjust **Surface threshold** to see which features depend on intensity. **Cutaway depth** removes material from the +Z side. **Z slice** fixes the camera to X right and Y up. Reset restores the current source's defaults. Case 1 uses orbit 27°, elevation −3°, roll −17°, zoom 91%, threshold 56%, probe (Y,Z) = (54,59) and slice 59.
+3. Choose **Displacement map** to color the visible sample by absolute X displacement, from blue at zero through teal to amber at 12. The map loses the sign. Adjust **Probe Y** or **Probe Z** under **Camera, probe and target measurements** to move the region of greatest displacement. The optional magenta shaft shows the probe axis.
+4. Choose **Procedural phantom** for the original experiments. Its blue tissue stays fixed. Choose **Single target** to see the amber selection. **Union of 5 targets** adds the teal footprint reached by other cases. This invented overlay is projected through the retained depth, so a label can appear over nearer tissue. Set **+X** to look along the shifts and hide the probe. The additional footprint disappears. Compare **+Y** and **+Z**.
+5. **Count target pixels** compares the active single mask and union at 640 × 640 before tint and probe drawing, even when hidden. It uses the right pane in Compare. Zoom, slice and clipping affect these counts. The report's coverage tables use separate 96 × 96 diagnostic grids and the phantom.
+
+![Procedural phantom and five-target union](union.png)
+
+### How the synthetic MRI moves
+
+The fragment shader resamples the 3D texture in display coordinates for every ray, surface normal and slice. At position `(x,y,z)`, let `D = peak × exp(−((y−py−0.5)² + (z−pz−0.5)²)/648)`. With GLSL's smoothstep function, the source position is
+
+```text
+w = smoothstep(5.5, 46+D, x) × (1 − smoothstep(63+D, 90.5, x))
+source = (x − D × w, y, z)
+```
+
+This anchors both X edges and moves the source interval [46,63] by the full row displacement. At zero the mapping is the identity. The discrete target separately rounds the row shift to the nearest integer with symmetric ties. The interpolated MRI and discrete masks can therefore differ by up to half a grid unit within the target. The model does not conserve tissue volume or estimate biomechanical forces. The finite union describes the five target placements only.
+
+## Reproduce offline
+
+From this directory, using Node.js 25.9.0 as tested (requires modern Set methods), run
+
+```sh
+for file in app.js model.js gpu-test.js render.js case1.js test.js oblique.js; do node --check "$file" || break; done
+node test.js
+```
+
+All seven legacy syntax checks exited 0 with no output. The test exited 0 with this output.
+
+```
+probe axis reference missedSingle missedUnion tissue overlapSingle overlapUnion
+56,50 Z 698 450 0 4492 239 679
+56,50 Y 506 330 0 5022 176 506
+56,50 X 224 0 0 4313 224 224
+40,64 Z 504 256 0 4492 239 486
+40,64 Y 362 186 0 5022 176 362
+40,64 X 224 0 0 4313 224 224
+16,80 Z 260 12 0 4492 239 251
+16,80 Y 184 8 0 5022 176 184
+16,80 X 224 0 0 4313 224 224
+PASS: 3 probes, 5 cases each, 9 projections
+PASS: synthetic payload round trip and 5 invalid assets
+```
+
+The test regenerates each volume twice, checks all 96³ packed voxels against independent forward enumeration of all five cases, checks target size preservation and projects along X, Y and Z on a 96 × 96 grid. The reference implements the target equation separately with integer arithmetic. It shares the displacement specification and uses the app's tissue for the overlap denominator. It does not validate the anatomy generator independently.
+
+Probe pairs are Y,Z. Reference counts unique pixels in the exhaustive union. Misses count reference pixels absent from the zero-shift or union mask. Tissue counts rays crossing any positive tissue density. Overlap counts tissue pixels under each overlay before probe drawing, a proxy for partial occlusion at positive density. The 72% tint leaves some context visible. These counts do not measure readability, depth ordering or framebuffer coverage.
+
+## Rendering and additional checks
+
+MRI rays step by 0.4 display units and refine the first detected threshold crossing by five bisections. Central differences on the warped field turn the normals with the anatomy. Diffuse, specular and rim lighting, local occupancy and seven samples toward the light give depth cues. The cut plane shows the windowed T1 within the filtered support. Separately imported MRI uses the raw intensity channel as its surface field. During manipulation or playback each pane renders at 384², returning to 640² at rest.
+
+The phantom uses trilinear interpolation and distance-corrected exponential attenuation. Label traversal walks cell boundaries following [Amanatides and Woo, Eurographics 1987](https://diglib.eg.org/collections/ce7b470e-6b6a-472c-9702-afbe7ce326b1). The conservative [32,80) cube must be reviewed if the target or shifts change.
+
+Run the following from brain-shift. These commands exited 0 here. Python 3.14.3, NumPy 2.4.2, SciPy 1.17.0, Pillow 12.1.1 and macOS Chrome 159.0.8154.112 were already installed.
+
+```sh
+node oblique.js
+python3 -B test_prepare.py
+python3 browser-test.py --loop
+```
+
+Observed output in order
+
+```
+yaw pitch reference missed1 missed0.5 missed0.25
+18 12 712 24 6 1
+43 27 590 16 5 3
+74 -33 438 10 5 4
+PASS: synthetic NIfTI reflection, permutation, scaling and 3 invalid headers
+PASS · 7 changes, reset, 3 axis masks, 3 oblique counts, MRI 10 slices max errors 1,1,1,1,1,1,1,1,1,1 · changed red ≥8 of 409600: volume 144333, slice 105305 · zero, map, playback, restore
+```
+
+The oblique test uses probe (56,50), positive-length intersections with occupied unit boxes and midpoint integration as a comparison. The last three columns count omitted union rays at each maximum step length in grid units. The GPU traversal matched **counts** 712, 590 and 438, which cannot exclude compensating pixel errors. Principal views check every selected and union pixel against CPU output for the default probe. Neither test verifies perceived readability.
+
+The browser script runs installed Google Chrome headlessly with a temporary profile and regenerates 16 PNGs. The optional `--loop` uses the installed `webpmux` to assemble 84 frames at 50 ms per frame in `mri-motion.webp`. Omit that flag for the same tests without the animation export. To inspect the checks in the browser, append `#test` to the local index.html URL.
+
+The MRI test compares a separate CPU trilinear sampler with GPU red values on a 96² diagnostic grid. It checks all five peaks for each (probe Y, probe Z, slice Z) triple (54,59,59) and (40,64,50). All 92,160 values agreed within one 8-bit level, with an allowed tolerance of two. Both implementations use the same decoded texture. At normal 640² resolution, switching from zero to +12 with overlays hidden changed red intensity by at least eight levels for 144,333 volume pixels and 105,305 slice pixels. These counts show an image change, without measuring anatomical accuracy. Zero restored the baseline byte-for-byte. The harness also checked playback at 0, 2.1 and 4.2 seconds, map activation and restoring the phantom.
+
+The seven phantom changes cover single target, scenario, probe, orbit, density, slice and hidden overlays. Reset checks byte equality. Baseline and union use 18°/12°, zero roll, 100% zoom and density, 72% tint, zero shift and (56,50). The slice uses Z=50. Axis images hide the shaft. Far uses +Z with (16,80). The live Chrome check covered comparison, playback and switching between 3D and Z slice. Separate JSON file input, phantom timing, cross-browser behavior, arbitrary oblique pixel agreement and accuracy of the filtered surface remain untested.
+
+## Separate optional import for an original MRI with valid orientation
+
+Intended source [RESECT, NIRD RDA](https://doi.org/10.11582/2017.00004), Yiming Xiao, Maryse Fortin, Geirmund Unsgård, Hassan Rivaz and Ingerid Reinertsen (2017), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The attempted [Case 1 T1 path](https://data.archive.sigma2.no/dataset/5686d8fa-2003-4837-8e66-8e887fabe21e/download/RESECT/NIFTI/Case1/MRI/Case1-T1.nii.gz) redirected but file identity and contents could not be verified. Confirm the archive manifest and sequence before use. Do not distribute an unverified asset.
+
+For a verified local preoperative file outside the repository, the intended command is
+
+```sh
+python3 -B prepare.py /path/outside/repo/Case1-T1.nii.gz Case1-T1 Case1-T1.json
+```
+
+In the phantom or synthetic mode, select the resulting file under Import MRI JSON. The context menu allows switching back to the phantom. This path requires little-endian single-file 3D NIfTI-1 with millimetre units and a valid sform. The converter trusts sform, applies intensity scaling, centers a world-aligned bounding cube on the source, prefilters before reduction, resamples linearly onto an isotropic 96³ grid, clips at zero and the positive 99.5th percentile, rounds to 8 bits and encodes X-fastest bytes. Increasing XYZ point right, anterior and superior (RAS+). The +Z view puts patient right on screen right. Rendering coordinates are local to the cube. No registration to the synthetic object is performed.
+
+Keep the source outside Git. Record the case ID, input SHA-256, shape, affine, spacing, window, attribution, license and modifications with any derived file. Verify qform/sform consistency and inspect laterality and corresponding slices independently. Test fixtures are invented arrays only. A local file's identifier is supplied by the operator and cannot establish provenance. Sparse landmarks cannot supply dense calibrated uncertainty.
+
+## Course deliverables and responsibility
+
+[report.tex](report.tex) uses the existing ACM TOG class options. The desktop editor compiled the source successfully. The earlier standalone cached Tectonic installation lacked acmart.cls. Check final pagination (6–8 pages), figure placement, member names, NPMs, contributions and citations before exporting report.pdf. The report discusses [Geshvadi et al.](https://pubmed.ncbi.nlm.nih.gov/40360961/), [Frisken et al.](https://doi.org/10.1109/TMRB.2021.3122357), RESECT and [ReMIND](https://www.cancerimagingarchive.net/collection/remind/).
+
+OpenAI Codex produced the initial and revised project-specific code, experiments, browser captures and documentation under the owner's direction. WebGL2 provides graphics primitives, NumPy, SciPy and Pillow support conversion, and the traversal idea is attributed above. The team must review and substantively implement its own graphics work, disclose assistance and record actual contributions. No completed student contributions are claimed.
+
+Suggested future roles only, subject to agreement
+
+- Ganesh could profile ray marching and verify rendering behavior on the presentation Mac.
+- Zafran could verify RESECT provenance, orientation and preprocessing.
+- Sean could extend the oblique checks to per-pixel comparisons and evaluate overlay readability.
+- The project owner could coordinate integration, review references and finalize the report.
+
+All members must participate in the 10–15 minute video. Show how a held-out pair can disagree with the warp. Demonstrate single versus union, the X projection ambiguity, Z slice and the measured comparisons. Include implementation, required assets, report.pdf and video in the group ZIP for SCeLE. The assignment deadline is 25 December 2026 at 23.55 WIB.

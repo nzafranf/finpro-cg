@@ -1,0 +1,234 @@
+'use strict';
+// Independent of the synthetic probe, camera and target bit masks.
+function landmarkViewer(){
+  const by=id=>document.getElementById(id);
+  const display=by('matchCanvas'), status=by('lmLoading');
+  const stage=by('stage'), contrast=by('contrast'), mag=by('mag'), clip=by('clip'), marks=by('marks');
+  let program,gl,ready,initialized=false,pair=0,cut=false,animation=null,amount=1,started=0;
+  let yaw=0,pitch=0,dragging=false;
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit=a=>a.map(x=>x/Math.hypot(...a));
+  const combine=(a,b,theta)=>a.map((x,i)=>x*Math.cos(theta)+b[i]*Math.sin(theta));
+  const loc=name=>gl.getUniformLocation(program,name);
+  const set=(name,value)=>gl.uniform1i(loc(name),+value);
+  const scalar=(name,value)=>gl.uniform1f(loc(name),value);
+  const vec=(name,value)=>gl.uniform3fv(loc(name),value);
+  const block=()=>RESECT[stage.value];
+  const measurements=()=>block().points.map(p=>Math.hypot(...sub(p.slice(3),p.slice(0,3))));
+  const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+  const atlases={};
+  async function texture(name,src,n){
+    const img=new Image();
+    await new Promise((resolve,reject)=>{
+      img.onload=resolve;
+      img.onerror=()=>reject(Error('Cannot decode '+name));
+      img.src=src;
+    });
+    if(img.width*img.height!==n**3) throw Error('Unexpected volume dimensions');
+    const c=document.createElement('canvas');
+    c.width=img.width;c.height=img.height;
+    const ctx=c.getContext('2d');
+    ctx.drawImage(img,0,0);
+    const bytes=new Uint8Array(ctx.getImageData(0,0,c.width,c.height).data.buffer);
+    c.width=c.height=0;
+    const t=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D,t);
+    for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])
+      gl.texParameteri(gl.TEXTURE_3D,param,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,n,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+    atlases[name]=t;
+  }
+  async function init(){
+    gl=display.getContext('webgl2',{antialias:false});
+    if(!gl)throw Error('WebGL2 is unavailable');
+    program=gl.createProgram();
+    function attach(type,source){
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,source);
+      gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program,shader);
+    }
+    attach(gl.VERTEX_SHADER,'#version 300 es\nout vec2 uv;void main(){uv=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(uv,0.,1.);}');
+    attach(gl.FRAGMENT_SHADER,landmarkFragment);
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.disable(gl.DITHER);
+    set('mri',0);set('field',1);set('ultrasound',2);set('regions',3);set('tissues',4);
+    vec('mriCenter',RESECT.center);
+    const loads=[texture('tissue',anatomyAtlas,RESECT.n),texture('mri',RESECT.mri,RESECT.n)];
+    for(const s of ['after','before']){
+      loads.push(texture(s+'Bands',zones[s],RESECT.grid),texture(s,RESECT[s].field,RESECT.grid),texture(s+'US',RESECT[s].ultrasound,RESECT.usN));
+    }
+    await Promise.all(loads);
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload failed');
+    initialized=true;
+    status.hidden=true;
+  }
+  function bind(){
+    const data=block();
+    ['mri',stage.value,stage.value+'US',stage.value+'Bands','tissue'].forEach((key,i)=>{
+      gl.activeTexture(gl.TEXTURE0+i);
+      gl.bindTexture(gl.TEXTURE_3D,atlases[key]);
+    });
+    vec('dataCenter',data.center);
+    scalar('extent',RESECT.grid*data.spacing);
+    scalar('usExtent',RESECT.usN*data.usSpacing);
+    scalar('scale',data.unit);
+  }
+  function focus(i){
+    stop();
+    pair=i;
+    yaw=0; pitch=0; clip.value=0;
+    const p=block().points[i],d=measurements();
+    const delta=sub(p.slice(3),p.slice(0,3));
+    by('heldPair').textContent='With pair '+(i+1)+' left out, the fit misses its MRI point by '+block().held[i].toFixed(2)+' mm.';
+    by('which').textContent='Pair '+(i+1)+(d[i]===Math.max(...d)?' · largest offset':' of '+d.length);
+    by('length').textContent=d[i].toFixed(2)+' mm';
+    by('delta').textContent='Δ RAS '+delta.map(x=>(x>=0?'+':'')+x.toFixed(2)).join('  ');
+    [...by('pairs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    render();
+  }
+  function selectStage(){
+    bind();
+    const d=measurements();
+    by('pairs').replaceChildren(...d.map((mm,i)=>{
+      const btn=document.createElement('button');
+      btn.innerHTML='<i style="height:'+Math.max(3,Math.round(mm*5))+'px"></i>'+(i+1);
+      btn.title='Pair '+(i+1)+' · '+mm.toFixed(2)+' mm';
+      btn.setAttribute('aria-label',btn.title);
+      btn.onclick=()=>focus(i);
+      return btn;
+    }));
+    by('study').innerHTML=d.length+' pairs · mean offset<br>'+mean(d).toFixed(2)+' mm<br>Held-out mean '+mean(block().held).toFixed(2)+' mm';
+    by('observed').textContent='RESECT Case 1 · MRI to '+(stage.value==='after'?'post':'pre')+'-resection ultrasound · Select a bar to inspect a pair. All '+d.length+' pairs drive the warp.';
+    focus(d.indexOf(Math.max(...d)));
+  }
+  function render(benchmarkSize){
+    if(!initialized || by('real').hidden)return;
+    const p=block().points[pair],src=p.slice(0,3),dst=p.slice(3);
+    const n=cut?2:3, res=typeof benchmarkSize==="number"?benchmarkSize:dragging?320:animation!==null?432:cut?640:512;
+    if(display.width!==res*n||display.height!==res){
+      display.width=res*n;display.height=res;
+    }
+    by('real').classList.toggle('cut',cut);
+    by('cutView').setAttribute('aria-pressed',String(cut));
+    by('planeView').setAttribute('aria-pressed',String(!cut));
+    by('clipControl').hidden=!cut;
+    by('clipValue').value=clip.value;
+    const mode=by('bands').value, overlay=mode!=='off';
+    marks.disabled=(cut && +clip.value!==0)||overlay||amount!==1||animation!==null;
+    by('bandKey').hidden=mode!=='motion';
+    by('tissueKey').hidden=mode!=='tissue';
+    by('progress').value=Math.round(amount*100);
+    by('percent').value=by('progress').value+'%';
+    by('fitTitle').textContent=amount===0?'Pre-op MRI':amount===1?'Warped MRI · estimate':'Interpolated MRI';
+    scalar('amount',amount);
+    set('bands',mode==='motion');set('anatomy',mode==='tissue');
+    by('orient').textContent=cut?
+      'Drag to orbit both · 10 mm bars'+(mode==='tissue'?' · Estimated tissues on section':overlay?' · Estimated movement':marks.disabled?'':' · Points projected'):
+      'Oblique plane · MRI to US points right · 5 mm bars';
+    // The chosen landmark pair is in plane, with the US point on the right.
+    // Rotate the camera in 3D only. Never rotate the data relative to each other.
+    let u=unit(sub(dst,src));
+    let normal=unit(cross(u,Math.abs(u[2])<.94?[0,0,1]:[0,1,0]));
+    if(cut && normal[0]<0) normal=normal.map(x=>-x);
+    let v=cross(normal,u);
+    const front=combine(normal,u,cut?yaw-.84:0);
+    let right=unit(cross(v,front));
+    const eye=combine(front,v,cut?pitch-.32:0);
+    // Keep superior toward screen up on the initial cutaway.
+    if(cut && v[2]<0) right=right.map(x=>-x);
+    vec('src',src);vec('dst',dst);vec('normal',normal);
+    vec('right',right);vec('up',unit(cross(eye,right)));vec('eye',eye);
+    scalar('widthMM',(cut?168:48)*100/mag.value);
+    scalar('resolution',res);
+    scalar('cutMM',+clip.value);
+    set('cut',cut);set('flair',contrast.selectedIndex===0);set('marks',marks.checked&&!marks.disabled);
+    for(let panel=0;panel<n;panel++){
+      gl.viewport(panel*res,0,res,res);
+      set('panel',panel);
+      set('warped',panel===1&&amount>0);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    }
+  }
+  function pause(){
+    cancelAnimationFrame(animation);
+    animation=null;
+    by('blink').textContent='Play shift';
+    by('blink').setAttribute('aria-pressed','false');
+  }
+  function stop(){pause();amount=1}
+  function seek(value){amount=value;render()}
+  function frame(now){
+    animation=requestAnimationFrame(frame);
+    seek(.5-.5*Math.cos(Math.max(0,now-started)*Math.PI/2800));
+  }
+  function toggle(){
+    if(animation!==null){pause();render();return}
+    by('blink').textContent='Pause';
+    by('blink').setAttribute('aria-pressed','true');
+    started=performance.now()-(amount===1?0:Math.acos(1-2*amount)*2800/Math.PI);
+    animation=requestAnimationFrame(frame);
+    if(amount===1)seek(0);
+  }
+  by('progress').oninput=e=>{pause();seek(+e.target.value/100)};
+  by('bands').onchange=render;
+  function view(to3d){
+    cut=to3d;
+    mag.value=100;clip.value=0;pitch=yaw=0;
+    stop();render();
+  }
+  async function reset(){
+    try{
+      ready ||= init();
+      await ready;
+      cut=dragging=false;
+      stage.value=location.hash==='#pre-resection'?'before':'after';contrast.selectedIndex=0;
+      marks.checked=true;mag.value=100;
+      by('bands').value=['#landmark-test','#slices','#cutaway'].includes(location.hash)?'off':location.hash==='#motion'?'motion':'tissue';
+      selectStage();
+      if(!['#landmark-test','#slices','#pre-resection'].includes(location.hash))view(true);
+      if(location.hash==='#benchmark'){
+        marks.checked=false;
+        window.benchCase={gl,display,draw(mode,t,size){
+          if(by('bands').value!==mode)by('bands').value=mode;
+          amount=t;
+          render(size);
+        }};
+      }
+      if(location.hash==='#motion')toggle();
+      if(location.hash==='#tissues'){mag.value=132;toggle()}
+      if(location.hash==='#landmark-test'){
+        checkLandmarkFrames({gl,display,render,set,vec,bind,by,status,view,selectStage,stop,toggle,seek});
+      }
+    }catch(err){
+      status.hidden=false;
+      status.textContent='Case 1 unavailable · '+err.message;
+      console.error(err);
+    }
+  }
+  stage.onchange=()=>{if(initialized)selectStage()};
+  contrast.onchange=marks.onchange=clip.oninput=mag.oninput=render;
+  by('cutView').onclick=()=>view(true);
+  by('planeView').onclick=()=>view(false);
+  by('blink').onclick=toggle;
+  display.onwheel=e=>{
+    e.preventDefault();mag.value=+mag.value-5*Math.sign(e.deltaY);render();
+  };
+  display.onpointerdown=e=>{
+    if(cut){display.setPointerCapture(e.pointerId);dragging=true}
+  };
+  display.onpointermove=e=>{
+    if(!dragging||!display.hasPointerCapture(e.pointerId)) return;
+    yaw=Math.max(-.51,Math.min(2.19,yaw+e.movementX*.007));
+    pitch=Math.max(-1.03,Math.min(1.67,pitch+e.movementY*.007));
+    render();
+  };
+  display.onlostpointercapture=()=>{dragging=false;render()};
+  return {reset,stop};
+}

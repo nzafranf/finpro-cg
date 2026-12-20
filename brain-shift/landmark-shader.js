@@ -1,0 +1,190 @@
+// Each viewport uses the same physical camera. World coordinates are RAS mm.
+const landmarkFragment = `#version 300 es
+precision highp float;
+precision highp int;
+uniform highp sampler3D mri, field, ultrasound, regions, tissues;
+uniform float amount;
+uniform bool bands, anatomy;
+uniform vec3 mriCenter, dataCenter, src, dst, right, up, eye, normal;
+uniform float extent, scale, widthMM, cutMM, resolution, usExtent;
+uniform bool cut, flair, marks, warped;
+uniform int panel, checkPoint;
+in vec2 uv;
+out vec4 color;
+
+vec3 offsetAt(vec3 p) {
+  vec3 q=.5+(p-dataCenter)/extent;
+  // Code 128 encodes exact zero. The outside faces are checked at conversion.
+  return (textureLod(field,q,0.).rgb*255.-128.)*scale;
+}
+vec3 mr(vec3 p) {
+  if(warped) p+=amount*offsetAt(p);
+  vec3 tc=.5+(p-mriCenter)/vec3(textureSize(mri,0));
+  if(any(lessThan(tc,vec3(0)))||any(greaterThan(tc,vec3(1)))) return vec3(0);
+  return textureLod(mri,tc,0.).rgb;
+}
+vec3 gray(vec3 sampleValue) {
+  return vec3(flair?sampleValue.b:sampleValue.r);
+}
+vec3 echo(vec3 p) {
+  vec3 q=.5+(p-dataCenter)/usExtent;
+  if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1)))) return vec3(.024,.04,.061);
+  return vec3(textureLod(ultrasound,q,0.).r);
+}
+vec3 surface(vec3 p) {
+  vec3 h=vec3(.85,0,0);
+  vec3 g=vec3(mr(p-h.xyy).g-mr(p+h.xyy).g,
+              mr(p-h.yxy).g-mr(p+h.yxy).g,
+              mr(p-h.yyx).g-mr(p+h.yyx).g);
+  vec3 n=g/max(length(g),1e-6);
+  vec3 light=normalize(eye-.6*right+.86*up);
+  float diffuse=max(dot(n,light),0.);
+  float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+  float spec=pow(max(0.,dot(n,normalize(light+eye))),21.);
+  float shadow=0.;
+  for(int j=0;j<6;j++){
+    float dist=1.6+float(j)*1.8;
+    vec3 q=p+.6*n+dist*light;
+    if(dot(q-(src+dst)*.5,normal)>cutMM) break;
+    shadow=max(shadow,(1.-dist*.048)*smoothstep(.34,.59,mr(q).g));
+  }
+  vec3 tint=mix(vec3(.59,.32,.28),vec3(1.,.76,.64),mr(p).r);
+  return (tint*(.43+.55*diffuse)+vec3(.11,.125,.17)+.1*spec)*(1.-.74*shadow)
+         +vec3(.09,.18,.26)*rim;
+}
+// Motion bands are stored on the preoperative grid. Track their material
+// coordinates with precisely the same pullback as the grayscale image.
+float movement(vec3 p){
+  return textureLod(regions,.5+(p-dataCenter)/extent,0.).r*12.75;
+}
+float contour(float d,float w){
+  return 1.-smoothstep(.6*w,1.5*w,min(abs(d-1.),min(abs(d-3.),abs(d-6.))));
+}
+// Smoothed fluid, white matter and inclusive tissue masks share MRI coordinates.
+vec3 labels(vec3 p){
+  vec3 tc=.5+(p-mriCenter)/vec3(textureSize(mri,0));
+  if(any(lessThan(tc,vec3(0)))||any(greaterThan(tc,vec3(1))))return vec3(0);
+  return textureLod(tissues,tc,0.).rgb;
+}
+vec3 section(vec3 base,vec3 p){
+  vec3 original=labels(p);
+  vec3 mask=smoothstep(vec3(.42),vec3(.58),warped?labels(p+amount*offsetAt(p)):original);
+  vec3 ink=mix(vec3(.67,.54,.94),vec3(1.,.74,.32),mask.g);
+  ink=mix(ink,vec3(.10,.77,.96),mask.r);
+  vec3 rgb=mix(base,ink*(.58+.64*base.r),max(.69*mask.b,.94*mask.r));
+  // Draw the fixed reference only over the moving section.
+  if(panel==1){
+    float h=widthMM/resolution;
+    vec3 dx=h*(cut?right-eye*dot(right,normal)/dot(eye,normal):right);
+    vec3 dy=h*(cut?up-eye*dot(up,normal)/dot(eye,normal):up);
+    vec2 gx=.5*(labels(p+dx).rg-labels(p-dx).rg);
+    vec2 gy=.5*(labels(p+dy).rg-labels(p-dy).rg);
+    vec2 dist=abs(original.rg-.5)/max(sqrt(gx*gx+gy*gy),vec2(.001));
+    int k=dist.x<dist.y?0:1;
+    float dash=abs(gx[k])>abs(gy[k])?uv.y:uv.x;
+    if(mod(dash*resolution*.5,15.)<9.){
+      rgb=mix(rgb,vec3(.04,.06,.10),.9*(1.-smoothstep(1.,2.1,dist[k])));
+      rgb=mix(rgb,vec3(1.),1.-smoothstep(.58,1.18,dist[k]));
+    }
+  }
+  return rgb;
+}
+vec3 paint(vec3 base,vec3 p){
+  if(anatomy)return section(base,p);
+  if(!bands)return base;
+  float start=movement(p);
+  float now=warped?movement(p+amount*offsetAt(p)):start;
+  vec3 ink=now<3.?vec3(.10,.77,.96):now<6.?vec3(1.,.65,.12):vec3(1.,.19,.44);
+  float lum=dot(base,vec3(.3,.6,.1));
+  vec3 rgb=mix(base,ink*(.34+.84*lum),.75*smoothstep(.94,1.06,now));
+  // Finite differences work in non-uniform ray-march branches.
+  if(start>.55){
+    float h=widthMM/resolution;
+    vec2 g=vec2(movement(p+h*right)-movement(p-h*right),
+                movement(p+h*up)-movement(p-h*up))*.5;
+    float w=max(.018,length(g));
+    vec2 xy=uv*resolution*.5;
+    float dash=abs(g.x)>abs(g.y)?xy.y:xy.x;
+    if(mod(dash,14.)<8.){
+      rgb=mix(rgb,vec3(.02,.04,.09),.85*contour(start,w*1.85));
+      rgb=mix(rgb,vec3(1.),contour(start,w*.88));
+    }
+  }
+  return rgb;
+}
+vec3 volume(vec3 origin,vec3 mid) {
+  // The viewing hemisphere is constrained to the exposed side of the cut.
+  float cap=(cutMM-dot(origin-mid,normal))/dot(eye,normal);
+  vec3 safe=mix(eye,vec3(1e-6),lessThan(abs(eye),vec3(1e-6)));
+  vec3 a=(mriCenter-origin-96.)/safe,b=(mriCenter-origin+96.)/safe;
+  vec3 low=min(a,b), high=max(a,b);
+  float lo=max(max(low.x,low.y),low.z), hi=min(min(high.x,high.y),high.z);
+  if(cap<=hi && cap>lo){
+    vec3 sampleValue=mr(origin+cap*eye);
+    if(sampleValue.g>.115 || (anatomy && labels(warped?origin+cap*eye+amount*offsetAt(origin+cap*eye):origin+cap*eye).r>.30))
+      return paint(mix(vec3(.026,.045,.07),vec3(.97,.976,1.),gray(sampleValue)),origin+cap*eye);
+  }
+  float start=min(hi,cap);
+  for(int i=0;i<448;i++){
+    float t=start-.75*float(i);
+    if(t<lo)break;
+    if(mr(origin+t*eye).g<.49)continue;
+    float next=min(start,t+.75);
+    for(int j=0;j<5;j++){
+      float m=(t+next)*.5;
+      if(mr(origin+m*eye).g<.49) next=m; else t=m;
+    }
+    return anatomy?surface(origin+t*eye):paint(surface(origin+t*eye),origin+t*eye);
+  }
+  return vec3(.026,.041,.065);
+}
+float ring(vec2 p,float radius) {
+  return 1.-smoothstep(1.,2.5,abs(length(p)-radius));
+}
+vec3 guide(vec3 rgb,vec2 p,vec2 end) {
+  vec3 gold=vec3(1.,.78,.31),teal=vec3(.26,1.,.88);
+  bool moved=warped||panel==2;
+  vec2 center=moved?end:-end;
+  float radius=clamp(.50*length(end),5.,15.);
+  if(warped && length(end)>10.){
+    vec2 v=p+end;
+    float dash=step(0.,sin(10.*atan(v.y,v.x)));
+    rgb=mix(rgb,vec3(.05),ring(v,radius+1.6)*dash*.6);
+    rgb=mix(rgb,gold,ring(v,radius)*dash);
+    float segment=length(end)*2.;
+    vec2 unit=end/max(length(end),.0001);
+    float along=dot(v,unit),across=abs(dot(v,vec2(-unit.y,unit.x)));
+    float gap=segment-radius-4.-along;
+    if(along>radius+2. && gap>0.){
+      if(across<2.4 || (gap<9. && across<gap*.64+1.4)) rgb*=.46;
+      if(across<1.2 || (gap<8. && across<gap*.64)) rgb=teal;
+    }
+  }
+  vec2 q=p-center;
+  rgb=mix(rgb,vec3(.02),.65*(ring(q,radius+1.7)+ring(q,radius-1.7)));
+  return mix(rgb,moved?teal:gold,ring(q,radius));
+}
+void main(){
+  if(checkPoint==1){
+    // Read the actual texture lookup at a US landmark, in signed hundredths of a mm.
+    color=vec4((vec3(128.)+100.*(dst+offsetAt(dst)-src))/255.,1.);
+    return;
+  }
+  vec3 mid=(src+dst)*.5;
+  vec3 origin=cut?mix(mid,mriCenter,.58):mid;
+  vec3 p=origin+widthMM*.5*(uv.x*right+uv.y*up);
+  vec3 rgb;
+  if(cut) rgb=volume(p,mid);
+  else if(panel==2) rgb=echo(p);
+  else rgb=paint(gray(mr(p)),p);
+  if(marks && (!cut || cutMM==0.)){
+    vec2 end=.5*resolution/widthMM*vec2(dot(dst-src,right),dot(dst-src,up));
+    vec2 projected=vec2(dot(mid-origin,right),dot(mid-origin,up))*resolution/widthMM;
+    rgb=guide(rgb,uv*resolution*.5-projected,end);
+  }
+  vec2 px=(uv+1.)*.5*resolution;
+  float bar=resolution*(cut?10.:5.)/widthMM;
+  if(px.x>=18. && px.x<=18.+bar && abs(px.y-20.)<(px.x<21.||px.x>15.+bar?6.:1.7)) rgb=vec3(.99);
+  if(px.x<1.)rgb=vec3(.17,.21,.26);
+  color=vec4(rgb,1.);
+}`;
