@@ -28,12 +28,12 @@ are implemented, a **live demonstration**, results, conclusions, and **all membe
 | 2 | Problem and data | 1:00 | Ganesh | Animation, then matched MRI and ultrasound | We have a detailed old scan and a few matched points. How do we show what may have moved? |
 | 3 | Drawing a volume | 1:00 | Sean | Animation S1 | We walk a ray through the scan until it meets the brain surface |
 | 4 | Warping it | 1:00 | Aldo | Animation S2 | We don't move the brain. We bend where each ray looks it up |
-| 5 | A: how much to trust it | 1:15 | Aldo | S3, then app | Leave a point out, and see where the answer changes |
+| 5 | A: how much does one landmark change the fit? | 1:15 | Aldo | S3, then app: after resection, pair 9, cut 0, full warp; switch between "All refits" and "Omit pair 9", then scrub to zero | Leave a point out, and see where the answer changes |
 | 6 | B: skipping empty space | 1:30 | Zafran | S4, then timing table | Most steps hit nothing. Skip them without changing the picture |
 | 7 | C: light and accuracy | 1:15 | Sean | S5, then matched images | Light gives depth, and small steps cost time |
 | 8 | D: seeing the difference | 1:15 | Ganesh | App recording | Two pictures side by side can hide a change, so draw it directly |
 | 9 | Live demo | 2:00 | All, 30 s each | One unbroken recording | Orbit, cut, play the shift, switch each member's feature on and off |
-| 10 | Results and comparisons | 1:15 | Zafran and Sean | Tables and side-by-side images | What we compared against, and what changed |
+| 10 | Results and comparisons | 1:15 | Zafran and Sean | Tables and side-by-side images | What we compared against, and what changed, including where a simple shift beats our warp |
 | 11 | Limits and conclusion | 0:45 | Ganesh, then all | Cutaway with the observed ultrasound | One patient and an estimated warp. It helps you look, and doesn't diagnose |
 
 At a calm pace of about 130 words a minute, 30 seconds is roughly 65 words.
@@ -44,7 +44,7 @@ At a calm pace of about 130 words a minute, 30 seconds is roughly 65 words.
 |---|---|---|
 | S1 | A ray steps through a grid and stops at the surface, then one ray per pixel builds the picture | Fixed steps of 0.75 mm; the hit is then refined by halving the interval |
 | S2 | A flat grid with arrows. A sample at `p` reads the scan at `p + amount × offset(p)` | The lookup point moves. The image content appears to move the opposite way |
-| S3 | Points with a warp; one point fades out and the warp changes | Each version removes exactly one point. Don't call it probability |
+| S3 | Points with a warp; one point fades out and the warp changes | Each version removes exactly one point. Only the sensitivity colours change; the MRI keeps the full fit. Don't call it probability |
 | S4 | Bricks showing their distance to the nearest possible surface. A ray jumps, then samples normally near the surface | Jumps land on the original sample positions, so the image is identical |
 | S5 | Brightness differences around a point become a normal, then light and shadow appear | Use the final settings from task C |
 

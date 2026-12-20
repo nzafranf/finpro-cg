@@ -37,7 +37,7 @@ Each owner should be able to answer these without notes. If an agent wrote the c
 
 | Task | Owner | Questions |
 |---|---|---|
-| A. Landmark sensitivity | Aldo | How does a few matched points become a full 3D warp? What changes when one point is left out? Why is that not the same as a confidence level? |
+| A. Landmark sensitivity | Aldo | How does a few matched points become a full 3D warp? What changes when one point is left out? Why is that not the same as a confidence level? Why does one fixed shift predict better after resection? |
 | B. Faster ray marching | Zafran | Why are most samples wasted? What does each brick store? Why must the map account for the warp? Why is the image unchanged? |
 | C. Shading and accuracy | Sean | How does a volume without triangles get a surface normal? What does a larger step size lose? How was the reference made? |
 | D. Comparative visualization | Ganesh (not confirmed) | What can a side-by-side view hide? How are arrows hidden correctly behind the surface? What does the difference view measure? |
@@ -55,17 +55,27 @@ modes against each other. Proposed comparisons, each using something we can run 
 | Empty-space skipping | The original fixed-step march; optionally a plain empty/occupied grid without distances | B | First one measured |
 | Image accuracy | A very small step size as the reference | C | To do |
 | Showing the shift | Side-by-side panes and a colour map, the usual simple options | D | To do |
-| Warp accuracy | No warp at all | A | Measured (below) |
+| Warp accuracy | No warp, and sliding the whole scan by one fixed amount | A | Measured (below) |
 
 Papers we only cite belong in a table of features, marked as **not measured by us**. Never copy a speed
 or error from another paper next to ours as if they were run under the same conditions.
 
 ## Claims to be careful with
 
-- **The warp is an estimate.** With one landmark left out, it beats doing nothing before resection
-  (1.42 against 1.82 mm mean error) but is slightly worse after resection (3.60 against 3.56 mm).
-- **Skipping speed is preliminary:** 1.5–2.0 times faster, one run on one laptop on battery.
-- **Skipping under deformation:** for this patient, a simpler map that ignores the warp gives the same
+- **The warp is an estimate, and after resection it is not the best one.** Mean error in mm when each
+  landmark is predicted from the others (from Aldo's agent; Claude recomputed the first two columns and
+  read the third from the stored results):
+
+  | Stage | No warp | One fixed shift | Our 3D warp |
+  |---|---:|---:|---:|
+  | Before resection (15 pairs) | 1.820 | 1.571 | **1.421** |
+  | After resection (12 pairs) | 3.559 | **2.865** | 3.600 |
+
+  These are our own baselines on the same points, not another paper's published results.
+- **Small variation doesn't mean small error.** For pair 9 after resection, the refits without it agree
+  to 0.198 mm, yet they miss it by 10.155 mm. Reported by Aldo's agent; only the 10.155 is checked.
+- **Skipping speed is preliminary:** about 1.5–2.0 times faster, one run each on an AMD laptop and an M1.
+- **Skipping under deformation:** in the views tested, a simpler map that ignores the warp gives the same
   image. Ours is a guarantee here, with no visible improvement.
 - **One patient, no reader study, not for clinical use.** The tissue colours are estimates too.
 
