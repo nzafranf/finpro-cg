@@ -10,6 +10,21 @@ function landmarkViewer(){
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const unit=a=>a.map(x=>x/Math.hypot(...a));
   let singleEffect=false;
+  // Task C. These values reproduce the original renderer exactly.
+  const standard={step:.75,refine:5,taps:6,gradient:0,gradientMM:.85,shading:0};
+  let quality={...standard};
+  function applyQuality(){
+    const q=quality;
+    scalar('stepMM',q.step);
+    // 336 mm is longer than the diagonal of the 192 mm cube.
+    set('maxSteps',Math.ceil(336/q.step));
+    set('refineSteps',q.refine);
+    set('shadowTaps',q.taps);
+    scalar('shadowGap',q.taps>1?9/(q.taps-1):0);
+    set('gradientMode',q.gradient);
+    scalar('gradientMM',q.gradientMM);
+    set('shading',q.shading);
+  }
   const combine=(a,b,theta)=>a.map((x,i)=>x*Math.cos(theta)+b[i]*Math.sin(theta));
   const loc=name=>gl.getUniformLocation(program,name);
   const set=(name,value)=>gl.uniform1i(loc(name),+value);
@@ -164,7 +179,7 @@ function landmarkViewer(){
     by('real').classList.toggle('cut',cut);
     by('cutView').setAttribute('aria-pressed',String(cut));
     by('planeView').setAttribute('aria-pressed',String(!cut));
-    by('clipControl').hidden=by('skipControl').hidden=!cut;
+    by('clipControl').hidden=by('skipControl').hidden=by('accuracyBar').hidden=!cut;
     by('clipValue').value=clip.value;
     const mode=by('bands').value, overlay=mode!=='off';
     marks.disabled=(cut && +clip.value!==0)||overlay||amount!==1||animation!==null;
@@ -210,6 +225,7 @@ function landmarkViewer(){
     const skip=by('skip').checked;
     if(skip&&!atlases.restBricks){buildMaps();bind()}
     set('skipEmpty',skip);
+    applyQuality();
     set('cut',cut);set('flair',contrast.selectedIndex===0);set('marks',marks.checked&&!marks.disabled);
     for(let panel=0;panel<n;panel++){
       // Bind after optional lazy uploads (e.g. Task B builds maps on first use).
@@ -260,12 +276,14 @@ function landmarkViewer(){
       cut=dragging=false;
       stage.value=location.hash==='#pre-resection'?'before':'after';contrast.selectedIndex=0;
       marks.checked=true;by('skip').checked=false;mag.value=100;
+      quality={...standard};by('rayStep').value='0.75';by('shading').value='0';
       by('bands').value=['#landmark-test','#slices','#cutaway'].includes(location.hash)?'off':location.hash==='#motion'?'motion':'tissue';
       selectStage();
       if(!['#landmark-test','#slices','#pre-resection'].includes(location.hash))view(true);
       if(location.hash==='#benchmark'){
         marks.checked=false;
-        window.benchCase={gl,display,set,mapTime:()=>occupancyMs,orbit(a,b){yaw=a;pitch=b},
+        window.benchCase={gl,display,set,atlases,
+          quality(changes){quality={...standard,...changes}},mapTime:()=>occupancyMs,orbit(a,b){yaw=a;pitch=b},
           // Deliberately wrong under deformation. Only a control for check-skipping.mjs.
           useUndeformedMap(on){undeformedMap=on},
           // Exaggerate the warp for the same check. The result is not anatomical.
@@ -289,6 +307,8 @@ function landmarkViewer(){
     }
   }
   stage.onchange=()=>{if(initialized)selectStage()};
+  by('rayStep').onchange=e=>{quality.step=+e.target.value;render()};
+  by('shading').onchange=e=>{quality.shading=+e.target.value;render()};
   contrast.onchange=marks.onchange=by('skip').onchange=clip.oninput=mag.oninput=render;
   by('cutView').onclick=()=>view(true);
   by('planeView').onclick=()=>view(false);
