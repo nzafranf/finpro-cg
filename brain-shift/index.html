@@ -36,11 +36,24 @@
       <div></div><span>0</span><span>0.25</span><span>1</span><span>2.25</span><span>4+ mm</span>
     </div>
   </div>
+  <div id="compareBar" hidden>
+    <label>Compare
+      <select id="compare" aria-label="Third pane"><option value="off">Side by side</option><option value="diff">Image difference</option><option value="hidden">Hidden motion</option></select>
+    </label>
+    <label class="check"><input id="arrows" type="checkbox">Displacement arrows</label>
+    <label class="check" title="Hide the part of an arrow that lies behind the surface drawn at that pixel."><input id="hideBehind" type="checkbox" checked>Hide behind surface</label>
+    <label>Length<input id="arrowScale" type="range" min="1" max="3" step=".5" value="1"><output id="arrowScaleValue">×1</output></label>
+    <span id="diffKey" class="key" hidden>0 <i></i> 48+ of 255 levels</span>
+    <span id="hiddenKey" class="key" hidden><i></i>Moved, image changes <i></i>Moved, image does not <i></i>Image changes, tissue does not</span>
+    <span id="arrowKey" class="key" hidden><em></em>Arrow: before to after · ring: moves along the view</span>
+    <div id="compareStats" hidden></div>
+    <div id="probeInfo" hidden></div>
+  </div>
   <div id="frames">
     <div class="lm-titles">
       <div><b></b>Pre-op MRI</div>
       <div><b></b><span id="fitTitle">Warped MRI · estimate</span></div>
-      <div><b></b>Ultrasound · observed</div>
+      <div><b></b><span id="thirdTitle">Ultrasound · observed</span></div>
     </div>
     <canvas id="matchCanvas" width="1536" height="512" aria-label="Aligned preoperative MRI, estimated MRI and ultrasound"></canvas>
     <div id="lmLoading" role="status">Loading Case 1…</div>
@@ -128,6 +141,8 @@
 <script src="motion-regions.js"></script>
 <script src="occupancy.js"></script>
 <script src="landmark-shader.js"></script>
+<script src="compare-shader.js"></script>
+<script src="compare.js"></script>
 <script src="landmark-test.js"></script>
 <script src="landmark-view.js"></script>
 <script src="app.js"></script>

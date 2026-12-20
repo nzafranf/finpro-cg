@@ -14,8 +14,11 @@ uniform vec3 mriCenter, dataCenter, src, dst, right, up, eye, normal;
 uniform float extent, scale, widthMM, cutMM, resolution, usExtent;
 uniform bool cut, flair, marks, warped;
 uniform int panel, checkPoint;
+// Task D: when set, location 1 receives the depth of the first surface hit.
+uniform bool gbuf;
 in vec2 uv;
-out vec4 color;
+layout(location=0) out vec4 color;
+layout(location=1) out vec4 hitData;
 
 vec3 offsetAt(vec3 p) {
   vec3 q=.5+(p-dataCenter)/extent;
@@ -149,6 +152,9 @@ int emptySteps(vec3 p){
   // Stay on the original sample positions. The map is padded for this margin.
   return max(1,int(ceil((s-.01)/.75)));
 }
+// Depth t of the surface found by volume(), along eye from the view plane.
+bool hasHit=false;
+float hitT=0.;
 vec3 volume(vec3 origin,vec3 mid) {
   // The viewing hemisphere is constrained to the exposed side of the cut.
   float cap=(cutMM-dot(origin-mid,normal))/dot(eye,normal);
@@ -158,8 +164,10 @@ vec3 volume(vec3 origin,vec3 mid) {
   float lo=max(max(low.x,low.y),low.z), hi=min(min(high.x,high.y),high.z);
   if(cap<=hi && cap>lo){
     vec3 sampleValue=mr(origin+cap*eye);
-    if(sampleValue.g>.115 || (anatomy && labels(warped?origin+cap*eye+amount*offsetAt(origin+cap*eye):origin+cap*eye).r>.30))
+    if(sampleValue.g>.115 || (anatomy && labels(warped?origin+cap*eye+amount*offsetAt(origin+cap*eye):origin+cap*eye).r>.30)){
+      hasHit=true;hitT=cap;
       return paint(mix(vec3(.026,.045,.07),vec3(.97,.976,1.),gray(sampleValue)),origin+cap*eye);
+    }
   }
   float start=min(hi,cap);
   for(int i=0;i<448;i++){
@@ -176,6 +184,7 @@ vec3 volume(vec3 origin,vec3 mid) {
       float m=(t+next)*.5;
       if(mr(origin+m*eye).g<.49) next=m; else t=m;
     }
+    hasHit=true;hitT=t;
     return anatomy?surface(origin+t*eye):paint(surface(origin+t*eye),origin+t*eye);
   }
   return vec3(.026,.041,.065);
@@ -207,6 +216,7 @@ vec3 guide(vec3 rgb,vec2 p,vec2 end) {
   return mix(rgb,moved?teal:gold,ring(q,radius));
 }
 void main(){
+  hitData=vec4(0.);
   if(checkPoint==3){
     // Sample the same atlas at the selected US point in hundredths of a mm.
     int code=int(round(100.*sensitivityAt(dst)));
@@ -233,6 +243,11 @@ void main(){
     vec2 end=.5*resolution/widthMM*vec2(dot(dst-src,right),dot(dst-src,up));
     vec2 projected=vec2(dot(mid-origin,right),dot(mid-origin,up))*resolution/widthMM;
     rgb=guide(rgb,uv*resolution*.5-projected,end);
+  }
+  if(gbuf && hasHit){
+    // 24 bits over -256..256 mm is about 0.00003 mm per step.
+    uint q=uint(clamp((hitT+256.)/512.,0.,1.)*16777215.+.5);
+    hitData=vec4(float(q>>16u),float((q>>8u)&255u),float(q&255u),255.)/255.;
   }
   vec2 px=(uv+1.)*.5*resolution;
   float bar=resolution*(cut?10.:5.)/widthMM;

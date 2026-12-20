@@ -79,6 +79,66 @@ Timings are preliminary: one run per machine, in Chrome 159. The laptop has inte
 
 The maps are built the first time skipping is switched on, which pauses the viewer for about 1.6 s on the laptop.
 
+## Task D · Comparative visualization
+
+In the 3D cutaway, **Compare** adds a third pane next to the pre-op and warped MRI, and **Displacement arrows** draws the movement on the warped pane. Both are off by default, and [open the preset](index.html#compare) to start with them on. Moving the pointer over any pane marks the same pixel in all three and reads out how far that tissue moved and how much the picture changed there. Choosing a comparison switches the overlay to MRI only, because the overlays draw lines on the warped pane that would show up as a difference.
+
+![Case 1 after resection: pre-op MRI, warped MRI and a third pane. Top: image difference, with arrows on the warped pane. Bottom: hidden motion.](compare-after-resection.png)
+
+**Image difference** shows `|brightness(warped) − brightness(pre-op)|` per pixel, on a scale of 0–255. It measures how much the rendered picture changed, not how far the tissue moved. A smooth surface sliding sideways, or tissue moving along the line of sight, barely changes the picture. An edge that appears or disappears changes it a lot with almost no movement.
+
+**Hidden motion** puts a number on that gap. The first surface along each ray is stored with the image, so the 3D point behind every pixel is known and the warp field gives its displacement. A pixel is *moved* if that displacement is at least 1 mm and *changed* if its brightness differs by at least 8 of 255 levels (the limit the other viewer checks use). Teal is moved and changed, hatched amber is moved but not changed, and violet is changed without moving. The line under the panes gives the shares for the current view.
+
+**Arrows.** Each arrow runs from where the surface tissue was before to where it is now, with the head on the displayed surface. Seeds sit on a coarse pixel grid. Color goes from amber at the start to teal at the head. A ring means the tissue moved mostly along the view, so an arrow would shrink to a dot. The arrow is a 3D segment, so its far end can lie inside the brain. The part more than 1.5 mm behind the surface drawn at that pixel is hidden, which can be switched off with **Hide behind surface**. **Length** stretches the arrow about its head. Arrows longer than about one and a half grid cells are shortened to fit, so very large movements are drawn below scale.
+
+```sh
+node check-compare.mjs             # checks and measurements in installed Chrome, writes compare.json
+node check-compare.mjs --no-time   # checks only
+```
+
+The check takes under two minutes on a laptop. Its CPU side decodes the MRI and field images itself and shares no code with the shader.
+
+| Check | Result |
+|---|---|
+| Pre-op and warped panes with the third pane on, against the viewer without it | Identical RGB in all 48 views |
+| Image difference at 1487 random pixels, against the two panes read back | Within 0.5 of 255 levels |
+| Displacement at the same pixels, against a CPU lookup of the field | Within 0.025 mm |
+| Stored depth lands on the 0.49 isosurface (or on the cut face) | Within 0.012 of the threshold |
+| Points on arrow centre lines in front of the surface are drawn | 579 of 595 |
+| Points behind the surface are not drawn | 17 of 264 drawn, 247 hidden |
+| Control: the same 264 points with the depth test off | 264 of 264 drawn |
+
+The last two rows use a warp exaggerated four times for some views, to get enough hidden points. That warp is not anatomical. We have not traced the 17 drawn points. Neighbouring arrows and the 1.5 mm margin at steep edges are the likely causes.
+
+**What a side-by-side view hides**, 432² per pane, MRI only, full warp, 8 camera views per row (4 orbits, 2 pairs):
+
+| Case 1 | Surface pixels moved ≥ 1 mm | Of those, image changed | Moved but unchanged | Changed without moving | Share of the shift across the view |
+|---|---:|---:|---:|---:|---:|
+| Before resection, cut 0 | 4.1% | 57% | 43% | 1.4% of surface | 0.82 |
+| After resection, cut 0 | 3.6% | 68% | 32% | 0.5% of surface | 0.82 |
+
+Most of the surface is far from the landmarks and does not move, so only a few percent of pixels count as moved. At cut 30 and 85 the visible surface barely moves after resection, and before resection about half of what moves is hidden. The shares depend on both limits:
+
+| Moved at least | Changed by | Moved but unchanged |
+|---:|---:|---:|
+| 1 mm | 8 | 39% |
+| 0.5 mm | 8 | 54% |
+| 2 mm | 8 | 29% |
+| 1 mm | 4 | 22% |
+| 1 mm | 16 | 60% |
+
+These pool cuts 0 and 30 over both stages. The thresholds are our choice, and no observer was tested, so "hidden" means the rendered pictures differ by less than the limit, not that a person would miss it. The share across the view is the sum of the in-plane displacement over the sum of the 3D displacement, for moved pixels. The depth test removes 16% of arrow pixels in the cut 0 views before resection (648 against 773 per view) and 15% after (483 against 570).
+
+| Time for all panes, after resection, cut 0 | 432² | 640² |
+|---|---:|---:|
+| Viewer without Task D | 10.85 ms | 14.55 ms |
+| Difference | 11.30 (1.04×) | 14.70 (1.01×) |
+| Hidden motion | 10.40 (0.96×) | 14.70 (1.01×) |
+| Arrows | 11.60 (1.07×) | 15.90 (1.09×) |
+| Difference and arrows | 11.35 (1.05×) | 15.85 (1.09×) |
+
+Median synchronized time of 48 frames, four alternating rounds, Intel Iris Xe laptop, Chrome 159 on Windows. The overhead is the extra pass over the pixels, plus 25 field lookups per pixel for arrows. An earlier run of the same check on the same laptop gave up to 1.24× for arrows, so read these as "between 0 and about 25%". The panes are drawn into a texture first when any of this is on, and straight to the canvas otherwise, so the viewer is unchanged with Compare off.
+
 ## Case 1 landmark comparison
 
 [Play tissue animation](index.html#tissues) · [Side-by-side endpoint](resect-after-tissue.png)
