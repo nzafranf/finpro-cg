@@ -17,8 +17,11 @@ uniform vec3 mriCenter, dataCenter, src, dst, right, up, eye, normal;
 uniform float extent, scale, widthMM, cutMM, resolution, usExtent;
 uniform bool cut, flair, marks, warped;
 uniform int panel, checkPoint;
+// Task D: when set, location 1 receives the depth of the first surface hit.
+uniform bool gbuf;
 in vec2 uv;
-out vec4 color;
+layout(location=0) out vec4 color;
+layout(location=1) out vec4 hitData;
 
 vec3 offsetAt(vec3 p) {
   vec3 q=.5+(p-dataCenter)/extent;
@@ -165,7 +168,7 @@ vec3 paint(vec3 base,vec3 p){
 }
 // Diagnostic counts for this pixel, shown only when checkPoint==2.
 int marchSamples=0, brickReads=0;
-// Where this pixel's ray ended, read back by check-accuracy.mjs.
+// Where this pixel's ray ended. Used by the comparison pass and check-accuracy.mjs.
 int hitKind=0; // 0 background, 1 cut plane, 2 surface
 float hitT=0.;
 vec3 hitPoint=vec3(0);
@@ -248,6 +251,7 @@ vec3 guide(vec3 rgb,vec2 p,vec2 end) {
   return mix(rgb,moved?teal:gold,ring(q,radius));
 }
 void main(){
+  hitData=vec4(0.);
   if(checkPoint==3){
     // Sample the same atlas at the selected US point in hundredths of a mm.
     int code=int(round(100.*sensitivityAt(dst)));
@@ -285,6 +289,11 @@ void main(){
     vec2 end=.5*resolution/widthMM*vec2(dot(dst-src,right),dot(dst-src,up));
     vec2 projected=vec2(dot(mid-origin,right),dot(mid-origin,up))*resolution/widthMM;
     rgb=guide(rgb,uv*resolution*.5-projected,end);
+  }
+  if(gbuf && hitKind>0){
+    // 24 bits over -256..256 mm is about 0.00003 mm per step.
+    uint q=uint(clamp((hitT+256.)/512.,0.,1.)*16777215.+.5);
+    hitData=vec4(float(q>>16u),float((q>>8u)&255u),float(q&255u),255.)/255.;
   }
   vec2 px=(uv+1.)*.5*resolution;
   float bar=resolution*(cut?10.:5.)/widthMM;
