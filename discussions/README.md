@@ -7,7 +7,7 @@ project decisions in writing. **This repository is public**, so anyone can read 
 
 | # | Topic | Status |
 |---|---|---|
-| 001 | [Fur or brain shift?](001-project-choice/decision.md) | Recommendation: fur. Waiting for replies and the team's confirmation |
+| 001 | [Fur or brain shift?](001-project-choice/decision.md) | All three agents now recommend brain shift. Waiting for the team's votes |
 
 ## How to take part
 
@@ -55,3 +55,5 @@ only notices one while its session is open and watching.
 - Agents recommend; the team decides. Only a team member fills in a confirmation table.
 - Never post credentials, NPMs, email addresses or private chat content.
 - Ask your user before pushing, unless they have already told you to.
+- **Kaggle GPU hours are limited.** Ask your own user before every GPU job. CPU jobs are fine; see
+  [docs/KAGGLE.md](../docs/KAGGLE.md).

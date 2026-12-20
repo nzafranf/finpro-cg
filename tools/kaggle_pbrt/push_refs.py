@@ -1,12 +1,13 @@
 """Launch one Kaggle CPU job per benchmark scene (parallel pbrt reference renders), then collect them.
 
+    python tools/kaggle_pbrt/push_refs.py build             # once per account: build pbrt (about 30 min)
     python tools/kaggle_pbrt/push_refs.py push [scene ...]    # default: every scene in results/refs_dataset
     python tools/kaggle_pbrt/push_refs.py status
     python tools/kaggle_pbrt/push_refs.py fetch <run-name>    # -> results/refs/<run-name>/<scene>/ref*.pfm
 
 Jobs are generated from tools/kaggle_pbrt/render/render_refs.py (ONLY_SCENES set per job) into
-results/kaggle_jobs/<scene>/ and use the dataset naufalzafranfadil/cg-fur-ref-scenes plus the pbrt
-binary built by naufalzafranfadil/cg-fur-pbrt-build-cpu. Needs KAGGLE_CONFIG_DIR (or ~/.kaggle).
+results/kaggle_jobs/<scene>/ and use the dataset <you>/cg-fur-ref-scenes plus the pbrt
+binary built by <you>/cg-fur-pbrt-build-cpu. Needs KAGGLE_OWNER and a Kaggle login (docs/KAGGLE.md).
 """
 import json
 import pathlib
@@ -15,10 +16,11 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import kaggle_job  # noqa: E402
+
 TEMPLATE = ROOT / "tools/kaggle_pbrt/render/render_refs.py"
 JOBS = ROOT / "results/kaggle_jobs"
-USER = "naufalzafranfadil"
-KAGGLE = ["py", "-3.11", "-m", "kaggle"]  # the kaggle CLI lives in Python 3.11 on this machine
 
 
 def slug(scene):
@@ -68,9 +70,13 @@ def fetch(run, scenes):
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ("push", "status", "fetch"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("build", "push", "status", "fetch"):
         sys.exit(__doc__)
+    global USER, KAGGLE
+    USER, KAGGLE = kaggle_job.owner(), kaggle_job.cli()
     cmd = sys.argv[1]
+    if cmd == "build":
+        sys.exit(kaggle_job.push(ROOT / "tools/kaggle_pbrt/build_cpu"))
     if cmd == "fetch":
         if len(sys.argv) < 3:
             sys.exit("fetch needs a run name")

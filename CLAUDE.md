@@ -35,5 +35,5 @@ rules (vec4/ivec4/mat4 members only), and note it in the PR description.
   report can compare rungs.
 - Cite the paper (author, year) in a comment next to any implemented technique.
 - Do not commit build output, downloaded assets, or `results/` renders (see .gitignore).
-- Do not run anything on Kaggle GPUs without the user's explicit OK.
+- Do not run anything on Kaggle GPUs without the user's explicit OK. CPU jobs and setup: docs/KAGGLE.md.
 - Commit and push only when the user asks.

@@ -129,18 +129,17 @@ working unchanged.
 ## Evaluation workflow (real-time vs path-traced reference)
 
 ```bat
+python tools\kaggle_pbrt\push_refs.py build        :: 0. once per Kaggle account (setup: docs/KAGGLE.md)
 python tools\bench\export_refs.py --upload        :: 1. export every scene for pbrt, upload as a private Kaggle dataset
-                                                 ::    (needs KAGGLE_CONFIG_DIR pointing at your kaggle.json folder)
-py -3.11 -m kaggle kernels push -p tools\kaggle_pbrt\render     :: 2. render the references on Kaggle
-py -3.11 -m kaggle kernels output naufalzafranfadil/cg-fur-pbrt-refs -p results\refs\<run>   :: 3. download
+python tools\kaggle_pbrt\push_refs.py push        :: 2. render the references, one CPU job per scene
+python tools\kaggle_pbrt\push_refs.py fetch <run> :: 3. download
 python tools\eval\flip_eval.py --batch results\refs\<run>        :: 4. FLIP / PSNR / SSIM table + error maps
 ```
 
 1. `export_refs.py` runs fur_app headlessly per scene with `--export-pbrt` (ground catcher off): the pbrt
    scene of exactly the strands on screen (per-strand colour from the body texture, our sun and HDRI),
    the matching `realtime.pfm/.png`, a geometry `mask.png` and `meta.json` (exposure, env).
-2. `tools/kaggle_pbrt/build/` builds pbrt-v4 once on Kaggle (GPU/OptiX if the container allows it,
-   else CPU; `build_cpu/` is the CPU-only variant) and keeps the binary as the kernel output.
+2. `tools/kaggle_pbrt/build_cpu/` builds pbrt-v4 once on Kaggle and keeps the binary as the kernel output.
    `tools/kaggle_pbrt/render/render_refs.py` converts each HDRI to pbrt's equal-area map with our
    lookup convention (orientation calibrated against the real-time background), then renders
    `ref_direct.pfm` (max depth 1) and `ref.pfm` (full path tracing) per scene.

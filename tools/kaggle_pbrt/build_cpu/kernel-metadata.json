@@ -1,5 +1,5 @@
 {
-    "id":  "naufalzafranfadil/cg-fur-pbrt-build-cpu",
+    "id":  "OWNER/cg-fur-pbrt-build-cpu",
     "title":  "cg-fur-pbrt-build-cpu",
     "code_file":  "build_pbrt.py",
     "language":  "python",

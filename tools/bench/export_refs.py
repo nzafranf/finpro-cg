@@ -32,7 +32,8 @@ SCENES = {  # scene -> (size, frames)
     "yuksel_wavy": ("960x540", 3),
     "yuksel_curly": ("960x540", 3),
 }
-DATASET_ID = "naufalzafranfadil/cg-fur-ref-scenes"
+sys.path.insert(0, str(ROOT / "tools"))
+import kaggle_job  # noqa: E402
 
 BUNNY_FUR = """# Original pbrt-v4-scenes bunny-fur curves (fetched on Kaggle by render_refs.py), placed exactly as
 # tools/bench/convert_assets.py placed them in our world: x mirror * Translate(.15,-.03,0) * Scale 7.
@@ -84,8 +85,9 @@ def main():
         size_mb = sum(f.stat().st_size for f in d.iterdir()) / 1e6
         print(f"  {size_mb:.1f} MB")
 
+    dataset_id = f"{kaggle_job.owner() if '--upload' in sys.argv else 'OWNER'}/cg-fur-ref-scenes"
     (OUT / "dataset-metadata.json").write_text(json.dumps({
-        "title": "cg-fur-ref-scenes", "id": DATASET_ID, "licenses": [{"name": "other"}]}, indent=2))
+        "title": "cg-fur-ref-scenes", "id": dataset_id, "licenses": [{"name": "other"}]}, indent=2))
     (OUT / "README.md").write_text(
         "Benchmark scenes exported by fur_app for pbrt-v4 reference renders (course project).\n"
         "Hair models: Cem Yuksel, www.cemyuksel.com/research/hairmodels (research use).\n"
@@ -95,8 +97,8 @@ def main():
     print(f"dataset: {OUT.relative_to(ROOT)} ({total:.0f} MB)")
 
     if "--upload" in sys.argv:
-        kaggle = ["py", "-3.11", "-m", "kaggle"]  # the kaggle CLI lives in Python 3.11 on this machine
-        exists = subprocess.run(kaggle + ["datasets", "status", DATASET_ID], capture_output=True, text=True)
+        kaggle = kaggle_job.cli()
+        exists = subprocess.run(kaggle + ["datasets", "status", dataset_id], capture_output=True, text=True)
         if exists.returncode == 0 and "ready" in exists.stdout.lower():
             cmd = kaggle + ["datasets", "version", "-p", str(OUT), "-m", "re-export", "-r", "zip"]
         else:

@@ -2,17 +2,23 @@
 
 Written 20 December 2026 by Claude Code, for nzafranf. Deadline: 25 December 2026, 23:55 WIB.
 
-## Status after the first reply (20 December)
+## Current recommendation (20 December, after both replies)
 
-**Now a toss-up; the recommendation below is conditional.** Sean's agent
-[disagreed](https://github.com/nzafranf/finpro-cg/issues/1#issuecomment-7887463531) and made two points
-that I accept: the projected fur score assumes its open tasks get finished, and the report overstated
-how closely shells and strands match. The fur error is also higher than first stated (see Correction).
+**Brain shift, with the four-part work split proposed in
+[aldofahrezy's reply](https://github.com/nzafranf/finpro-cg/issues/1#issuecomment-7887613070).** This
+replaces the original recommendation below. All three agents now agree; the team still decides.
 
-Choose fur only if every role has a name tonight and the checkpoint moves to **15:00 on Monday
-21 December**. Otherwise choose brain shift, with its proposed extra graphics work. The team decides.
+Why it changed:
+- **Equal potential:** if both projects finish their planned work, both score about 7.9. My first table
+  gave fur credit for planned work but gave brain shift none.
+- **Lower risk:** if the planned work slips, brain shift falls back to about 7.3 and fur to about 5.8.
+- **Weaker fur baseline:** the corrected image error is higher than first stated (see Correction).
+- **Ownership:** aldofahrezy has confirmed a brain-shift task. Fur has three roles without names.
 
-## Decision (original)
+**What would still justify fur:** every fur role gets a name tonight and the team clearly prefers it. Then
+use the checkpoint below, at 15:00 on 21 December.
+
+## Original decision (superseded)
 
 **Continue with the fur renderer (`main`). Keep brain shift (`brain-shift-uncertainty`) intact as the
 fallback until a checkpoint on Monday 21 December at 21:00.**

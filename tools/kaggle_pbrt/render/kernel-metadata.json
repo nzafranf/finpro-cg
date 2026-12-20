@@ -1,5 +1,5 @@
 {
-    "id":  "naufalzafranfadil/cg-fur-pbrt-refs",
+    "id":  "OWNER/cg-fur-pbrt-refs",
     "title":  "cg-fur-pbrt-refs",
     "code_file":  "render_refs.py",
     "language":  "python",
@@ -8,12 +8,12 @@
     "enable_gpu":  false,
     "enable_internet":  true,
     "dataset_sources":  [
-                            "naufalzafranfadil/cg-fur-ref-scenes"
+                            "OWNER/cg-fur-ref-scenes"
                         ],
     "competition_sources":  [
 
                             ],
     "kernel_sources":  [
-                           "naufalzafranfadil/cg-fur-pbrt-build-cpu"
+                           "OWNER/cg-fur-pbrt-build-cpu"
                        ]
 }
