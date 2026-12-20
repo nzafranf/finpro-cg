@@ -144,3 +144,7 @@ p{margin:3px 0;color:#91a3b4;font-size:13px}
 #sensRamp{width:255px;max-width:100%;display:grid;grid-template-columns:repeat(4,1fr) auto;font:11px ui-monospace,monospace;color:#dfdfec}
 #sensRamp div{grid-column:1/-1;border-radius:4px;height:8px;margin:0 16px 6px 3px;background:linear-gradient(90deg,#636675,#653ea4 22%,#d44091 50%,#ffde4a)}
 #sensRamp span:not(:nth-child(2),:last-child){transform:translateX(-.7em)}
+
+#accuracyBar{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:8px 19px;border-top:1px solid var(--line)}
+#accuracyBar label{margin:0;font-size:12px}
+#accuracyBar select{margin-left:6px}

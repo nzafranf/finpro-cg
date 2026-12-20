@@ -77,10 +77,10 @@ For a sample $p$ in the moving pane we evaluate
 \]
 where $S$ is the smooth T1-derived surface signal. The fixed pane uses $t=0$. Each texture lookup converts physical position to normalized texture coordinates using that volume's center and extent. The field grid and the MRI grid have different spacings. Sharing normalized indices between them would misplace the deformation.
 
-If $s_c$ lies inside the interval and $S_t(p(s_c))>0.115$, the shader displays T1 or FLAIR intensity on the cut. Tissue mode also admits a fluid mask response above 0.30 to reveal dark cavities. Otherwise we march inward from $\min(h,s_c)$ in steps of 0.75 mm, stopping at the first sample with $S_t\geq0.49$ or at the far bound. Five bisections refine a bracketed crossing to an interval of at most $0.75/32$ mm. Refinement cannot recover a feature skipped by the initial steps.
+If $s_c$ lies inside the interval and $S_t(p(s_c))>0.115$, the shader displays T1 or FLAIR intensity on the cut. Tissue mode also admits a fluid mask response above 0.30 to reveal dark cavities. Otherwise we march inward from $\min(h,s_c)$ in steps of 0.75 mm, stopping at the first sample with $S_t\geq0.49$ or at the far bound. Five bisections refine a bracketed crossing to an interval of at most $0.75/32$ mm. Refinement cannot recover a feature skipped by the initial steps. Section~\ref{sec:accuracy} measures this loss.
 
 \subsection{Lighting the warped exterior}
-At a hit $p$, the shader estimates the outward normal from the negative gradient of the deformed signal. With Cartesian unit vectors $e_j$ and $\epsilon=0.85$ mm, it evaluates
+At a hit $p$, the shader estimates the outward normal from the negative gradient of the deformed signal~[13]. With Cartesian unit vectors $e_j$ and $\epsilon=0.85$ mm, it evaluates
 \[
  g_j=S_t(p-\epsilon e_j)-S_t(p+\epsilon e_j),\qquad
  N=\frac{g}{\max(\|g\|,10^{-6})}.
@@ -124,7 +124,7 @@ The WebGL2 fragment shader draws two square viewports for the cutaway or three f
 A slider controls $t$. Playback uses a 5.6 second cosine cycle from zero to one and back. In 3D the left pane remains fixed while the right pane samples the changing volume. We render at $640^2$ pixels per pane at rest in 3D, $432^2$ during animation and $320^2$ during orbit. Pausing restores full resolution. GPU readback is confined to tests and measurements in this view.
 
 \subsection{Implementation sources}
-The graphics implementation is project-specific JavaScript and GLSL. WebGL2 provides texture filtering, rasterization and readback. Python, NumPy, SciPy and Pillow support preprocessing. The document uses the repository's ACM TOG class configuration. OpenAI Codex generated the prototype, revisions, test harnesses, figures via browser execution and draft text under the project owner's direction. No individual student implementation or review is asserted here.
+The graphics implementation is project-specific JavaScript and GLSL. WebGL2 provides texture filtering, rasterization and readback. Python, NumPy, SciPy and Pillow support preprocessing. The document uses the repository's ACM TOG class configuration. OpenAI Codex generated the prototype, revisions, test harnesses, figures via browser execution and draft text under the project owner's direction. Claude (Anthropic) wrote the shading and accuracy study in Section~\ref{sec:accuracy} for its task owner. No individual student implementation or review is asserted here.
 
 The optional synthetic mode uses a derivative of EASY-RESECT~[6], obtained through UCL-CANDI~[7] with download assistance from sykdive. The downloaded gzip file exactly matched the Git blob of the Case 1 training fixed image. DeepReg's preparation script~[8] assigns T1 volumes to fixed images and ultrasound to moving images. We never apply world-coordinate annotations to this processed demo copy.
 
@@ -195,6 +195,39 @@ At $u_i$ the full interpolant returns $m_i$, so $E_i(u_i)$ equals the held-out e
 Spearman correlations were $-0.425$ before and $-0.196$ after resection. For post-resection pair 9, the displayed all-refit spread was 2.807 mm. With that pair excluded throughout, the inner spread was only 0.198 mm despite a 10.155 mm error. The remaining points agreed on a poor prediction. These small, overlapping samples provide no calibration evidence.
 
 As a second baseline we added the mean MRI-minus-US offset of the training pairs to each withheld US position. Mean translation errors were 1.571 and 2.865 mm. The full spatial model performed better before resection but worse than translation and identity after resection. All comparisons use Case 1. The three-mode timing table excludes the sensitivity overlay.
+
+\subsection{Ray step, shadows and normals}
+\label{sec:accuracy}
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{accuracy-steps.png}
+\caption{Detail of the warped surface at three ray steps and the reference. White marks pixels that differ from the reference by at least eight levels in any RGB channel. Derived from RESECT~[3,9,11], CC BY 4.0.}
+\Description{Large ray steps break thin vessels and folds into fragments. The standard step closely matches the reference.}
+\label{fig:steps}
+\end{figure}
+
+We rendered a reference with 0.05 mm steps and eight bisections. Halving that step again moved the hit by more than 1 mm in only 0.027\% of surface pixels. Table~\ref{tab:steps} compares larger steps over 12 views: both stages, three orbits and two cut depths at full warp. Large steps jump over thin folds and vessels (Figure~\ref{fig:steps}).
+
+\begin{table}[h]
+\caption{Error against the 0.05 mm reference over 904,377 surface pixels. Visible means a difference of at least eight levels. Far means a hit more than 1 mm away. Samples are per pixel in the main march, without and with empty-space skipping.}
+\label{tab:steps}
+\centering\small
+\begin{tabular}{rrrrr}
+\toprule
+Step (mm) & Visible (\%) & Far (\%) & Samples & Skipping\\
+\midrule
+6 & 16.97 & 12.48 & 14.7 & 1.2\\
+3 & 6.14 & 4.99 & 28.4 & 1.8\\
+1.5 & 2.15 & 1.82 & 55.7 & 3.2\\
+0.75 & 0.95 & 0.80 & 110.5 & 6.0\\
+0.375 & 0.43 & 0.36 & 220.1 & 11.6\\
+0.1875 & 0.19 & 0.16 & 439.3 & 22.9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Skipping gave identical images at every step. With it, 0.1875 mm steps took 22.9 samples per pixel, fewer than the 110.5 that the standard step took without it. These are sample counts, not frame times.
+
+For shadows we compared against 181 samples over the same 9 mm range. The standard six samples visibly changed 4.5\% of surface pixels and twelve changed 0.5\%. To test normals we stored a bumpy sphere with a known formula in the same 1 mm, 8-bit grid. Mean angular error at 0.85 mm spacing was 1.0$^\circ$ for central differences, 2.8$^\circ$ for forward, 3.7$^\circ$ for tetrahedral and 1.7$^\circ$ for Sobel. Adding Gaussian noise with a standard deviation of four levels changed these to 4.7, 7.5, 6.5 and 3.2$^\circ$. Central differences suit clean data, while the 26-sample Sobel filter suits noisy data. All image errors here were measured with software rendering.
 
 \section{Controlled validation of the renderer}
 A real landmark file cannot tell us all the voxels a viewing ray should encounter. We therefore use two independent controls. A procedural target tests projection of discrete cells. A prescribed deformation of the EASY-RESECT crop tests interpolation of continuous intensities. Neither supplies a displacement prior for the Case 1 fit.
@@ -324,5 +357,6 @@ The team must review the implementation, identify its own substantive work and r
 \noindent [9] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. REtroSpective Evaluation of Cerebral Tumors (RESECT). \emph{Medical Physics} 44, 3875--3882. \url{https://doi.org/10.1002/mp.12268}\par
 \noindent [10] H. Wendland. 1995. Piecewise polynomial, positive definite and compactly supported radial functions of minimal degree. \emph{Advances in Computational Mathematics} 4, 389--396. \url{https://doi.org/10.1007/BF02123482}\par
 \noindent [11] MedOtter. RESECT and RESECT-SEG mirror, revision \texttt{e86fb37}. \url{https://huggingface.co/datasets/MedOtter/RESECT-SEG}\par
-\noindent [12] B. Behboodi et al. 2024. Open access annotations of intra-operative brain tumor ultrasound images. \emph{Medical Physics} 51, 6525--6532. \url{https://doi.org/10.1002/mp.17317}
+\noindent [12] B. Behboodi et al. 2024. Open access annotations of intra-operative brain tumor ultrasound images. \emph{Medical Physics} 51, 6525--6532. \url{https://doi.org/10.1002/mp.17317}\par
+\noindent [13] M. Levoy. 1988. Display of Surfaces from Volume Data. \emph{IEEE Computer Graphics and Applications} 8, 3, 29--37. \url{https://doi.org/10.1109/38.511}
 \end{document}

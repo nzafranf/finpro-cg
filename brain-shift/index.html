@@ -36,6 +36,10 @@
       <div></div><span>0</span><span>0.25</span><span>1</span><span>2.25</span><span>4+ mm</span>
     </div>
   </div>
+  <div id="accuracyBar" hidden>
+    <label>Surface shading <select id="shading"><option value="0">Full</option><option value="1">No shadows</option><option value="2">Diffuse only</option><option value="3">Unlit</option></select></label>
+    <label title="Distance between samples along each ray. Smaller steps miss less and cost more.">Ray step <select id="rayStep"><option value="6">6 mm</option><option value="3">3 mm</option><option value="1.5">1.5 mm</option><option value="0.75" selected>0.75 mm (standard)</option><option value="0.375">0.375 mm</option><option value="0.1875">0.1875 mm</option></select></label>
+  </div>
   <div id="frames">
     <div class="lm-titles">
       <div><b></b>Pre-op MRI</div>

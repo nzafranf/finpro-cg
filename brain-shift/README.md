@@ -79,6 +79,14 @@ Timings are preliminary: one run per machine, in Chrome 159. The laptop has inte
 
 The maps are built the first time skipping is switched on, which pauses the viewer for about 1.6 s on the laptop.
 
+## Shading and rendering accuracy
+
+In the 3D cutaway, **Surface shading** shows the lighting one term at a time and **Ray step** changes the distance between samples. The standard values draw the original image. Against a 0.05 mm reference, the standard 0.75 mm step visibly changes about 1% of surface pixels, and 6 mm changes 17%.
+
+![Surface detail lost with larger steps](accuracy-steps.png)
+
+[Method, results and limits](ACCURACY.md) · [Raw results](accuracy.json) · `node check-accuracy.mjs`
+
 ## Case 1 landmark comparison
 
 [Play tissue animation](index.html#tissues) · [Side-by-side endpoint](resect-after-tissue.png)
