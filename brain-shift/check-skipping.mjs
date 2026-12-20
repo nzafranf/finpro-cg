@@ -14,7 +14,7 @@ async function measure(timed){
     await tick();
   }
   const by=id=>document.getElementById(id);
-  const {gl,display,draw,set,orbit,useUndeformedMap,exaggerate,occupancyMs}=window.benchCase;
+  const {gl,display,draw,set,orbit,useUndeformedMap,exaggerate,mapTime}=window.benchCase;
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   const renderer=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
   function read(){
@@ -38,10 +38,9 @@ async function measure(timed){
   }
   // Views use the same angle limits as dragging. Clip 85 shows the whole surface.
   const orbits=[[0,0],[-.5,1.6],[2.1,-1],[1.1,.4]],clips=[-25,0,30,85];
-  const images=[],load=[];
+  const modes=['off','motion','tissue'],images=[],load=[];
   const choose=stage=>{by('stage').value=stage;by('stage').dispatchEvent(new Event('change'))};
-  async function compare(stage,pair,gain,clip,t){
-    const mode=['off','motion','tissue'][images.length%3];
+  async function compare(stage,pair,gain,clip,t,mode){
     by('clip').value=clip;
     by('skip').checked=false;draw(mode,t,320);const plain=read();
     by('skip').checked=true;draw(mode,t,320);const different=changed(plain,read());
@@ -58,7 +57,8 @@ async function measure(timed){
     for(const pair of [0,Math.floor(pairs/2)]){
       by('pairs').children[pair].click();
       for(const [yaw,pitch] of orbits)for(const clip of clips)for(const t of [0,.37,1]){
-        orbit(yaw,pitch);await compare(stage,pair,1,clip,t);
+        orbit(yaw,pitch);
+        for(const mode of modes)await compare(stage,pair,1,clip,t,mode);
       }
     }
     by('pairs').children[0].click();
@@ -67,12 +67,14 @@ async function measure(timed){
       load.push({stage,clip,plain:counts('off',1,320,false),skip:counts('off',1,320,true)});
     }
   }
+  const occupancyMs=mapTime();
   // Four times the estimated warp. Not anatomical, only a harder test of the bound.
   exaggerate(4);
   for(const stage of ['before','after']){
     choose(stage);by('pairs').children[0].click();
     for(const [yaw,pitch] of orbits)for(const clip of [0,85])for(const t of [.37,1]){
-      orbit(yaw,pitch);await compare(stage,0,4,clip,t);
+      orbit(yaw,pitch);
+      for(const mode of modes)await compare(stage,0,4,clip,t,mode);
     }
   }
   exaggerate(1);
@@ -143,7 +145,7 @@ try{
   const {renderer,occupancyMs,images,load,times}=result.value;
   const round=x=>+x.toFixed(2);
   console.log(product,platform(),release(),renderer);
-  console.log('Skipping map built in',Math.round(occupancyMs),'ms at load');
+  console.log('Skipping map built in',Math.round(occupancyMs),'ms when first switched on');
   const wrong=images.filter(v=>v.different);
   console.log(`${images.length} views compared, ${wrong.length} differ, ${images.filter(v=>v.drawn<500).length} nearly blank`);
   if(wrong.length)console.table(wrong.slice(0,20));

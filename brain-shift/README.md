@@ -43,15 +43,15 @@ node test-occupancy.js      # map only, no browser
 node check-skipping.mjs     # images, sample counts and timing in installed Chrome
 ```
 
-The browser check works on Windows, macOS and Linux paths, but has only been run on Windows. It writes [skipping.json](skipping.json).
+The browser check has been run on Windows and, in an earlier version, on an Apple M1 by Aldo's agent. It takes about a minute and writes [skipping.json](skipping.json).
 
-| Check | Result |
+| Check, 320² per pane, all three overlay modes | Result |
 |---|---|
-| Images with and without skipping | Identical RGB in all 224 views at 320² per pane |
-| Same, using a map that ignores the warp, real warp | Also identical in all 128 warped views |
-| Same, using a map that ignores the warp, 4× exaggerated warp | 4 of 32 views lose pixels, at most 22 |
+| Images with and without skipping | Identical RGB in all 672 views |
+| Control that ignores the warp, estimated warp | Also identical in all 384 warped views |
+| Control that ignores the warp, 4× exaggerated warp | 12 of 96 views lose pixels, at most 22 |
 
-The second row matters: in Case 1 the estimated warp never moves the surface into a brick that was empty before, so the deformation-aware map is a guarantee here and not a visible improvement. The exaggerated warp is not anatomical. It only shows that the check can detect a wrong map.
+The second row matters. In the Case 1 views tested here, ignoring the warp made no visible difference, so the deformation-aware map is a safeguard and not a measured improvement. The exaggerated warp is not anatomical. It only shows that the check can detect a wrong map.
 
 | Full warp, both panes | MRI samples per pixel | With skipping | Brick reads |
 |---|---:|---:|---:|
@@ -62,14 +62,16 @@ The second row matters: in Case 1 the estimated warp never moves the surface int
 
 These count samples in the main march only, not refinement, shading or shadows.
 
-| Pane | Cut (mm) | Original ms | Skipping ms | Speedup |
-|---|---:|---:|---:|---:|
-|432²|0|22.65|13.40|1.69|
-|432²|85|19.25|12.60|1.53|
-|640²|0|19.10|9.90|1.93|
-|640²|85|28.90|14.55|1.99|
+| Pane | Cut (mm) | Radeon laptop, original → skipping (ms) | Speedup | Apple M1, original → skipping (ms) | Speedup |
+|---|---:|---:|---:|---:|---:|
+|432²|0|23.10 → 14.20|1.63|9.90 → 5.15|1.92|
+|432²|85|17.10 → 11.75|1.46|10.85 → 7.50|1.45|
+|640²|0|20.00 → 10.80|1.85|11.40 → 7.15|1.59|
+|640²|85|28.80 → 14.15|2.04|20.00 → 9.75|2.05|
 
-Timings are preliminary: one run on a Windows 10 laptop with integrated AMD Radeon graphics, on battery, in Chrome 159. Each value is the median synchronized time of 48 frames, post-resection, MRI only, with the two settings alternating. They include readback and should not be compared to the M1 table above. The original being slower at 432² than at 640² for cut 0 suggests the clock speed changed during the run. Time falls less than the sample count because shading, shadows and fixed costs remain. Building the maps adds about 1.5 s to loading on this laptop.
+Timings are preliminary: one run per machine, in Chrome 159. The laptop has integrated AMD Radeon graphics and ran Windows 10 on battery. The M1 values were [reported in review](https://github.com/nzafranf/finpro-cg/pull/2#issuecomment-7888146013) for commit 4e20445. Each value is the median synchronized time of 48 frames for both panes, post-resection, MRI only, with the two settings alternating. They include readback and use a different method from the benchmark table above. The laptop's original being slower at 432² than at 640² for cut 0 suggests its clock speed changed during the run. Time falls less than the sample count because shading, shadows and fixed costs remain.
+
+The maps are built the first time skipping is switched on, which pauses the viewer for about 1.6 s on the laptop.
 
 ## Case 1 landmark comparison
 

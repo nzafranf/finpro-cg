@@ -42,7 +42,9 @@ function landmarkViewer(){
     atlases[name]=t;
     return bytes;
   }
+  // Built when skipping is first switched on, so other visitors don't wait for it.
   function buildMaps(){
+    const began=performance.now();
     const sums=occupancySums(volumes.mri,RESECT.n);
     brickTexture('restBricks',buildOccupancy(sums,RESECT.n,null));
     for(const s of ['after','before']){
@@ -50,6 +52,9 @@ function landmarkViewer(){
       brickTexture(s+'Bricks',buildOccupancy(sums,RESECT.n,{field:volumes[s],grid:RESECT.grid,unit:gain*data.unit,
         extent:RESECT.grid*data.spacing,center:data.center,mriCenter:RESECT.center}));
     }
+    occupancyMs=performance.now()-began;
+    // Only the check rebuilds the maps. Otherwise free about 50 MB.
+    if(location.hash!=='#benchmark')for(const name in volumes)delete volumes[name];
   }
   // Integer textures cannot be filtered. Each brick is read exactly.
   function brickTexture(name,bytes){
@@ -89,11 +94,8 @@ function landmarkViewer(){
       loads.push(texture(s+'Bands',zones[s],RESECT.grid),texture(s,RESECT[s].field,RESECT.grid).then(b=>{volumes[s]=b}),texture(s+'US',RESECT[s].ultrasound,RESECT.usN));
     }
     await Promise.all(loads);
-    const began=performance.now();
-    buildMaps();
-    occupancyMs=performance.now()-began;
-    // Only the check needs to rebuild the maps. Otherwise free about 50 MB.
-    if(location.hash!=='#benchmark')for(const name in volumes)delete volumes[name];
+    // The shader needs a valid texture here even while skipping is off.
+    brickTexture('noBricks',new Uint8Array(1));
     if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload failed');
     initialized=true;
     status.hidden=true;
@@ -177,7 +179,9 @@ function landmarkViewer(){
     scalar('widthMM',(cut?168:48)*100/mag.value);
     scalar('resolution',res);
     scalar('cutMM',+clip.value);
-    set('skipEmpty',by('skip').checked);
+    const skip=by('skip').checked;
+    if(skip&&!atlases.restBricks){buildMaps();bind()}
+    set('skipEmpty',skip);
     set('cut',cut);set('flair',contrast.selectedIndex===0);set('marks',marks.checked&&!marks.disabled);
     for(let panel=0;panel<n;panel++){
       gl.viewport(panel*res,0,res,res);
@@ -185,7 +189,7 @@ function landmarkViewer(){
       const warped=panel===1&&amount>0;
       set('warped',warped);
       gl.activeTexture(gl.TEXTURE5);
-      gl.bindTexture(gl.TEXTURE_3D,atlases[warped&&!undeformedMap?stage.value+'Bricks':'restBricks']);
+      gl.bindTexture(gl.TEXTURE_3D,atlases[!skip?'noBricks':warped&&!undeformedMap?stage.value+'Bricks':'restBricks']);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
   }
@@ -228,7 +232,7 @@ function landmarkViewer(){
       if(!['#landmark-test','#slices','#pre-resection'].includes(location.hash))view(true);
       if(location.hash==='#benchmark'){
         marks.checked=false;
-        window.benchCase={gl,display,set,occupancyMs,orbit(a,b){yaw=a;pitch=b},
+        window.benchCase={gl,display,set,mapTime:()=>occupancyMs,orbit(a,b){yaw=a;pitch=b},
           // Deliberately wrong under deformation. Only a control for check-skipping.mjs.
           useUndeformedMap(on){undeformedMap=on},
           // Exaggerate the warp for the same check. The result is not anatomical.
