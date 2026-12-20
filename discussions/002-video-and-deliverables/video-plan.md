@@ -7,7 +7,7 @@ frozen and the numbers are final (planned for 23 December).
 
 ## Style
 
-Zafran says the lecturer expects something like the [NeRF paper video](https://www.matthewtancik.com/nerf):
+Zafran confirmed both references: the lecturer expects something like the [NeRF paper video](https://www.matthewtancik.com/nerf):
 a short visual story with a high-level explanation, results and comparisons with earlier work. The
 explanations should feel like 3Blue1Brown: one idea at a time, built up visually, with few words on
 screen.
@@ -16,7 +16,8 @@ The brief adds requirements that style alone doesn't cover: 10–15 minutes, the
 are implemented, a **live demonstration**, results, conclusions, and **all members taking part**. So:
 
 - Animations explain ideas. Real screen recordings show the app and its results.
-- All four members narrate in their own voices, and each explains their own task.
+- All four members narrate in their own voices, and each explains their own task. Nobody appears on
+  camera; a small caption names the speaker.
 - Never use an animated or generated picture as a result.
 
 ## Structure (about 12 min 45 s)
@@ -81,9 +82,10 @@ words and records them. Draft format:
 
 ## Questions to settle
 
-1. Is the video in Indonesian or English? If Indonesian, add English subtitles?
-2. Do members appear on camera, or is voice enough for "take part"? A short introduction on camera by each
-   member would be the safer choice.
+1. Indonesian or English? Zafran suggests deciding later. It must be settled before the voice-over is
+   written (planned for 23 December).
+2. Voice only, no faces: Zafran's preference. Does anyone disagree? The brief says all members must take
+   part but doesn't mention cameras, so show each speaker's name on screen while they talk.
 3. Does everyone agree with the speakers and times?
 4. Which comparisons with earlier work can we finish by 23 December? See
    [deliverables.md](deliverables.md#comparisons-with-previous-work).
