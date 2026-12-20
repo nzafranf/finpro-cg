@@ -17,7 +17,7 @@ bool exportPbrt(const std::string& dir, const PbrtExport& e) {
     // ---- fur.pbrt: one cubic B-spline curve per strand. End points are repeated so the
     // curve is clamped (starts exactly at the root, ends exactly at the tip). Strands are grouped
     // by colour (quantised to 16 levels per channel in sRGB-like space) so each group shares one
-    // pbrt "hair" material (Chiang et al. 2016) with that reflectance.
+    // pbrt "hair" material (Chiang et al. 2016) with the absorption matching that colour.
     {
         std::map<uint32_t, std::vector<size_t>> groups;
         auto key = [](glm::vec3 c) {
@@ -34,9 +34,16 @@ bool exportPbrt(const std::string& dir, const PbrtExport& e) {
             auto dq = [](uint32_t v) { return std::pow(float(v) / 15.f, 2.2f); };
             glm::vec3 c(dq((k >> 8) & 15u), dq((k >> 4) & 15u), dq(k & 15u));
             c = glm::clamp(c, glm::vec3(0.001f), glm::vec3(0.999f));
+            // Colour -> absorption. pbrt's "reflectance" input means the colour of a dense coat after
+            // multiple scattering (Chiang et al. 2016) and maps to a much weaker absorption than our
+            // albedo implies (brown 0.25 became blonde, and grey with direct light only). We instead
+            // define the fibre by sigma_a such that the central TT path (h = 0, theta = 0, length 2 in
+            // pbrt's radius-normalised units, exp(-2 sigma_a)) transmits exactly our albedo.
+            glm::vec3 sigmaA = -glm::log(c) * 0.5f;
             o << "AttributeBegin\n";
-            o << "Material \"hair\" \"rgb reflectance\" [ ";
-            v3(o, c);
+            o << "# albedo " << c.x << " " << c.y << " " << c.z << "\n";
+            o << "Material \"hair\" \"rgb sigma_a\" [ ";
+            v3(o, sigmaA);
             o << "] \"float beta_m\" " << e.betaM << " \"float beta_n\" " << e.betaN << " \"float alpha\" " << e.alphaDeg
               << " \"float eta\" " << e.eta << "\n";
             for (size_t s : list) {

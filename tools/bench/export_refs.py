@@ -40,7 +40,8 @@ AttributeBegin
 Scale -1 1 1
 Translate .15 -.03 0
 Scale 7 7 7
-Material "hair" "rgb reflectance" [ 0.5 0.5 0.5 ] "float beta_m" 0.3 "float beta_n" 0.3 "float alpha" 2 "float eta" 1.55
+# sigma_a = -ln(0.5)/2: the central TT path transmits albedo 0.5 (see src/eval/pbrt_export.cpp)
+Material "hair" "rgb sigma_a" [ 0.346574 0.346574 0.346574 ] "float beta_m" 0.3 "float beta_n" 0.3 "float alpha" 2 "float eta" 1.55
 Include "bunny-fur-curves.pbrt.gz"
 AttributeEnd
 """

@@ -227,6 +227,15 @@ def main():
         rc, secs = pbrt(bin_dir / "pbrt", gpu, f, out / "ref.pfm", spp, log, work)
         info["ref"] = {"rc": rc, "seconds": secs, "spp": spp, "maxdepth": 64}
         print(f"{name} ref: rc={rc} {secs}s at {spp} spp", flush=True)
+        if rc != 0:  # run1: the fox crashed (SIGSEGV) at maxdepth 64; retry once with fewer bounces
+            remaining = TIME_BUDGET_S - (time.time() - t_start)
+            spp2 = SPP_MIN
+            while spp2 * 2 <= SPP_MAX and spp2 * 2 * per_spp < 0.85 * remaining:
+                spp2 *= 2
+            f.write_text(scene_variant(text, maxdepth=24))
+            rc, secs = pbrt(bin_dir / "pbrt", gpu, f, out / "ref.pfm", spp2, log, work)
+            info["ref_retry"] = {"rc": rc, "seconds": secs, "spp": spp2, "maxdepth": 24}
+            print(f"{name} ref retry: rc={rc} {secs}s at {spp2} spp, maxdepth 24", flush=True)
         summary["scenes"][name] = info
         (W / "summary.json").write_text(json.dumps(summary, indent=2))
 

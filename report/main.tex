@@ -228,8 +228,12 @@ as an infinite light. pbrt expects environment maps in the equal-area octahedral
 parameterization~\cite{clarberg2008}; we resample our latitude--longitude HDRI with exactly the
 lookup the real-time shader uses and verify the orientation automatically by rendering the four
 possible flips and keeping the one with lowest error against our background. Strand colours are
-taken from the albedo texture at each root, converted to linear RGB and grouped into
-\texttt{hair} materials by quantized reflectance. We render two references: direct lighting only
+taken from the albedo texture at each root, converted to linear RGB and quantized into material
+groups. pbrt's \texttt{reflectance} parameter describes the colour of a dense coat after multiple
+scattering~\cite{chiang2016} and maps to a much weaker absorption than our albedo implies (a first
+run turned brown hair blonde), so we specify the absorption directly: $\sigma_a = -\tfrac{1}{2}\ln A$,
+for which the central TT path through the fibre ($h = 0$, length $2$ in pbrt's radius-normalized
+units) transmits exactly the real-time albedo $A$. We render two references: direct lighting only
 (\texttt{maxdepth}~1), which isolates single scattering and shadowing, and full path tracing
 (\texttt{maxdepth}~64). Error is computed on a fur mask (the rasterized fur, dilated by two
 pixels) after the same exposure and tone mapping.
