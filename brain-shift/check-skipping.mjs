@@ -38,7 +38,7 @@ async function measure(timed){
   }
   // Views use the same angle limits as dragging. Clip 85 shows the whole surface.
   const orbits=[[0,0],[-.5,1.6],[2.1,-1],[1.1,.4]],clips=[-25,0,30,85];
-  const modes=['off','motion','tissue'],images=[],load=[];
+  const modes=[...by('bands').options].map(v=>v.value),images=[],load=[];
   const choose=stage=>{by('stage').value=stage;by('stage').dispatchEvent(new Event('change'))};
   async function compare(stage,pair,gain,clip,t,mode){
     by('clip').value=clip;

@@ -51,11 +51,11 @@ node check-skipping.mjs     # images, sample counts and timing in installed Chro
 
 The browser check has been run on Windows and, in an earlier version, on an Apple M1 by Aldo's agent. It takes about a minute and writes [skipping.json](skipping.json).
 
-| Check, 320² per pane, all three overlay modes | Result |
+| Check, 320² per pane, all four overlay modes | Result |
 |---|---|
-| Images with and without skipping | Identical RGB in all 672 views |
-| Control that ignores the warp, estimated warp | Also identical in all 384 warped views |
-| Control that ignores the warp, 4× exaggerated warp | 12 of 96 views lose pixels, at most 22 |
+| Images with and without skipping | Identical RGB in all 896 views |
+| Control that ignores the warp, estimated warp | Also identical in all 512 warped views |
+| Control that ignores the warp, 4× exaggerated warp | 16 of 128 views lose pixels, at most 22 |
 
 The second row matters. In the Case 1 views tested here, ignoring the warp made no visible difference, so the deformation-aware map is a safeguard and not a measured improvement. The exaggerated warp is not anatomical. It only shows that the check can detect a wrong map.
 
@@ -70,10 +70,10 @@ These count samples in the main march only, not refinement, shading or shadows.
 
 | Pane | Cut (mm) | Radeon laptop, original → skipping (ms) | Speedup | Apple M1, original → skipping (ms) | Speedup |
 |---|---:|---:|---:|---:|---:|
-|432²|0|23.10 → 14.20|1.63|9.90 → 5.15|1.92|
-|432²|85|17.10 → 11.75|1.46|10.85 → 7.50|1.45|
-|640²|0|20.00 → 10.80|1.85|11.40 → 7.15|1.59|
-|640²|85|28.80 → 14.15|2.04|20.00 → 9.75|2.05|
+|432²|0|20.75 → 13.20|1.57|9.90 → 5.15|1.92|
+|432²|85|16.20 → 11.20|1.45|10.85 → 7.50|1.45|
+|640²|0|17.65 → 10.10|1.75|11.40 → 7.15|1.59|
+|640²|85|25.60 → 13.30|1.92|20.00 → 9.75|2.05|
 
 Timings are preliminary: one run per machine, in Chrome 159. The laptop has integrated AMD Radeon graphics and ran Windows 10 on battery. The M1 values were [reported in review](https://github.com/nzafranf/finpro-cg/pull/2#issuecomment-7888146013) for commit 4e20445. Each value is the median synchronized time of 48 frames for both panes, post-resection, MRI only, with the two settings alternating. They include readback and use a different method from the benchmark table above. The laptop's original being slower at 432² than at 640² for cut 0 suggests its clock speed changed during the run. Time falls less than the sample count because shading, shadows and fixed costs remain.
 
