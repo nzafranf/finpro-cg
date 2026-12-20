@@ -9,6 +9,7 @@ function landmarkViewer(){
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const unit=a=>a.map(x=>x/Math.hypot(...a));
+  let singleEffect=false;
   const combine=(a,b,theta)=>a.map((x,i)=>x*Math.cos(theta)+b[i]*Math.sin(theta));
   const loc=name=>gl.getUniformLocation(program,name);
   const set=(name,value)=>gl.uniform1i(loc(name),+value);
@@ -38,7 +39,12 @@ function landmarkViewer(){
       gl.texParameteri(gl.TEXTURE_3D,param,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,n,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+    if(name.startsWith('sens-')){
+      // The PNG is single channel. Retain just one byte per texel on the GPU.
+      const r=new Uint8Array(n**3);
+      for(let i=0;i<r.length;i++)r[i]=bytes[4*i];
+      gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,n,n,n,0,gl.RED,gl.UNSIGNED_BYTE,r);
+    }else gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,n,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
     atlases[name]=t;
   }
   async function init(){
@@ -63,6 +69,15 @@ function landmarkViewer(){
     const loads=[texture('tissue',anatomyAtlas,RESECT.n),texture('mri',RESECT.mri,RESECT.n)];
     for(const s of ['after','before']){
       loads.push(texture(s+'Bands',zones[s],RESECT.grid),texture(s,RESECT[s].field,RESECT.grid),texture(s+'US',RESECT[s].ultrasound,RESECT.usN));
+    }
+    set('sensitivityMap',6);
+    scalar('sensScale',255*sensitivityData.unit);
+    for(const s of ['before','after']){
+      const data=sensitivityData[s];
+      if(data.effect.length!==RESECT[s].points.length)throw Error('Sensitivity pair count');
+      [data.spread,...data.effect].forEach((src,i)=>{
+        loads.push(texture('sens-'+s+'-'+i,src,sensitivityData.n));
+      });
     }
     await Promise.all(loads);
     if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload failed');
@@ -122,6 +137,19 @@ function landmarkViewer(){
     by('clipValue').value=clip.value;
     const mode=by('bands').value, overlay=mode!=='off';
     marks.disabled=(cut && +clip.value!==0)||overlay||amount!==1||animation!==null;
+    const sensitive=mode==='sensitivity';
+    set('showSensitivity',sensitive);
+    by('sensitivityPanel').hidden=!sensitive;
+    by('tissueNote').hidden=mode!=='tissue';
+    if(sensitive){
+      by('spread').setAttribute('aria-pressed',String(!singleEffect));
+      by('effect').setAttribute('aria-pressed',String(singleEffect));
+      by('effect').textContent='Omit pair '+(pair+1);
+      const mm=singleEffect?block().held[pair]:sensitivityData[stage.value].points[pair];
+      by('sensMetric').textContent=(singleEffect?'Change from full fit':'RMS spread across '+block().points.length+' refits')+
+        ' · '+(mm*amount).toFixed(2)+' mm at US point '+(pair+1);
+      by('sensInfo').textContent='Color shows sensitivity at this warp. The MRI uses all pairs. No confidence level.';
+    }
     by('bandKey').hidden=mode!=='motion';
     by('tissueKey').hidden=mode!=='tissue';
     by('progress').value=Math.round(amount*100);
@@ -130,7 +158,7 @@ function landmarkViewer(){
     scalar('amount',amount);
     set('bands',mode==='motion');set('anatomy',mode==='tissue');
     by('orient').textContent=cut?
-      'Drag to orbit both · 10 mm bars'+(mode==='tissue'?' · Estimated tissues on section':overlay?' · Estimated movement':marks.disabled?'':' · Points projected'):
+      'Drag to orbit both · 10 mm bars'+(mode==='tissue'?' · Estimated tissues on section':sensitive?' · Sensitivity on right':overlay?' · Estimated movement':marks.disabled?'':' · Points projected'):
       'Oblique plane · MRI to US points right · 5 mm bars';
     // The chosen landmark pair is in plane, with the US point on the right.
     // Rotate the camera in 3D only. Never rotate the data relative to each other.
@@ -150,6 +178,9 @@ function landmarkViewer(){
     scalar('cutMM',+clip.value);
     set('cut',cut);set('flair',contrast.selectedIndex===0);set('marks',marks.checked&&!marks.disabled);
     for(let panel=0;panel<n;panel++){
+      // Bind after optional lazy uploads (e.g. Task B builds maps on first use).
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_3D,atlases['sens-'+stage.value+'-'+(singleEffect?pair+1:0)]);
       gl.viewport(panel*res,0,res,res);
       set('panel',panel);
       set('warped',panel===1&&amount>0);
@@ -177,6 +208,8 @@ function landmarkViewer(){
     if(amount===1)seek(0);
   }
   by('progress').oninput=e=>{pause();seek(+e.target.value/100)};
+  by('spread').onclick=()=>{singleEffect=false;render()};
+  by('effect').onclick=()=>{singleEffect=true;render()};
   by('bands').onchange=render;
   function view(to3d){
     cut=to3d;
@@ -201,6 +234,8 @@ function landmarkViewer(){
           render(size);
         }};
       }
+      singleEffect=false;
+      if(location.hash==='#sensitivity'){by('bands').value='sensitivity';render()}
       if(location.hash==='#motion')toggle();
       if(location.hash==='#tissues'){mag.value=132;toggle()}
       if(location.hash==='#landmark-test'){

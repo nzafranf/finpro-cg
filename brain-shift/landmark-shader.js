@@ -5,6 +5,9 @@ precision highp int;
 uniform highp sampler3D mri, field, ultrasound, regions, tissues;
 uniform float amount;
 uniform bool bands, anatomy;
+uniform highp sampler3D sensitivityMap;
+uniform bool showSensitivity;
+uniform float sensScale;
 uniform vec3 mriCenter, dataCenter, src, dst, right, up, eye, normal;
 uniform float extent, scale, widthMM, cutMM, resolution, usExtent;
 uniform bool cut, flair, marks, warped;
@@ -89,7 +92,19 @@ vec3 section(vec3 base,vec3 p){
   }
   return rgb;
 }
+// Refits are compared at the same destination p, before MRI pullback.
+// Linear interpolation of offsets by t scales both sensitivity norms by t.
+float sensitivityAt(vec3 p){
+  return amount*sensScale*textureLod(sensitivityMap,.5+(p-dataCenter)/extent,0.).r;
+}
 vec3 paint(vec3 base,vec3 p){
+  if(showSensitivity && panel==1){
+    float mm=sensitivityAt(p);
+    float u=sqrt(clamp(mm*.25,0.,1.));
+    vec3 ink=mix(vec3(.29,.22,.66),vec3(.83,.25,.57),min(1.,2.*u));
+    ink=mix(ink,vec3(1.,.87,.29),max(0.,2.*u-1.));
+    return mix(base,ink,.78*smoothstep(.0,.19,mm));
+  }
   if(anatomy)return section(base,p);
   if(!bands)return base;
   float start=movement(p);
@@ -165,6 +180,12 @@ vec3 guide(vec3 rgb,vec2 p,vec2 end) {
   return mix(rgb,moved?teal:gold,ring(q,radius));
 }
 void main(){
+  if(checkPoint==3){
+    // Sample the same atlas at the selected US point in hundredths of a mm.
+    int code=int(round(100.*sensitivityAt(dst)));
+    color=vec4(float(code/256),float(code%256),0.,255.)/255.;
+    return;
+  }
   if(checkPoint==1){
     // Read the actual texture lookup at a US landmark, in signed hundredths of a mm.
     color=vec4((vec3(128.)+100.*(dst+offsetAt(dst)-src))/255.,1.);

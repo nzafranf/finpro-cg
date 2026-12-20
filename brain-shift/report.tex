@@ -8,7 +8,7 @@
 \author{Course draft --- four names and NPMs pending}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
 \begin{abstract}
-A small change inside a volume can be difficult to see from its exterior. We investigate how to draw an estimated deformation while retaining a fixed anatomical reference. An interactive WebGL2 renderer displays preoperative MRI from RESECT Case 1 alongside a warped copy. Corresponding points in MRI and intraoperative ultrasound constrain a three-dimensional sampling field. We ray march the deformed volume, shade its exterior and expose an oblique section through a selected landmark pair. The viewer can inspect grayscale intensity, estimated displacement or approximate tissue classes. Dashed contours preserve the original boundaries during animation. Across three modes, two simultaneous views at 432 pixels per side achieved approximately 60 animation callbacks per second in headless Chrome on an Apple M1. At 640 pixels per side, mean synchronized drawing time ranged from 14.27 to 14.59 ms. Independent sampling checks agreed with rendered slices within one grayscale level. In leave-one-out tests, the fitted field improved on the identity map before resection (1.42 versus 1.82 mm mean error) but performed slightly worse after resection (3.60 versus 3.56 mm). This difference limits what viewers can infer from close visual alignment. A separate controlled projection experiment illustrates how a viewing direction can hide displacement completely.
+A small change inside a volume can be difficult to see from its exterior. We investigate how to draw an estimated deformation while retaining a fixed anatomical reference. An interactive WebGL2 renderer displays preoperative MRI from RESECT Case 1 alongside a warped copy. Corresponding points in MRI and intraoperative ultrasound constrain a three-dimensional sampling field. We ray march the deformed volume, shade its exterior and expose an oblique section through a selected landmark pair. Viewers can inspect grayscale intensity, displacement, approximate tissues and sensitivity to the choice of landmarks. Dashed contours preserve the original boundaries during animation. Across the three original modes, two simultaneous views at 432 pixels per side achieved approximately 60 animation callbacks per second in headless Chrome on an Apple M1. At 640 pixels per side, mean synchronized drawing time ranged from 14.27 to 14.59 ms. Independent sampling checks agreed with rendered slices within one grayscale level. In leave-one-out tests, the fitted field improved on the identity map before resection (1.42 versus 1.82 mm mean error) but performed slightly worse after resection (3.60 versus 3.56 mm). This difference limits what viewers can infer from close visual alignment. A separate controlled projection experiment illustrates how a viewing direction can hide displacement completely.
 \end{abstract}
 \maketitle
 \section{Introduction}
@@ -23,7 +23,7 @@ Our example uses preoperative MRI and intraoperative ultrasound (US) from RESECT
 \label{fig:pair}
 \end{figure}
 
-The graphics question is how to hold a visual reference steady while the volume deforms. We compare three ways of drawing the same section, measure their frame costs and check the sampling coordinates against a CPU implementation. Separately, we test the spatial fit on omitted landmarks. A controlled volume with known shifts lets us isolate errors due to projection and ray sampling, which the sparse observations alone cannot resolve.
+The graphics question is how to hold a visual reference steady while the volume deforms. We benchmark three ways of drawing the same section and check sampling coordinates against a CPU implementation. A fourth view maps how the warp changes when an annotation is removed. Separately, we test the spatial fit on omitted landmarks. A controlled volume with known shifts lets us isolate errors due to projection and ray sampling, which the sparse observations alone cannot resolve.
 
 \section{Related work}
 Geshvadi et al.~[1] present UVisExplore and use a game to study how viewers interpret registration uncertainty. Their approach highlights a distinction between an encoding and its evaluation. A display can cover all requested pixels and still be misunderstood. The present experiment measures pixel coverage. It has no reader study and cannot rank encodings by decision quality.
@@ -102,6 +102,16 @@ For a smoothed tissue mask $M$, fill color depends on $M(F_t(p))$ while the refe
 \]
 The vertical offset uses $v$ in place of $r$. Half differences at $p\pm\Delta_r$ and $p\pm\Delta_v$ give a screen gradient $G$. We approximate distance to the threshold in pixels by $|M(p)-0.5|/\max(\|G\|,0.001)$. Dashes repeat along the screen axis closest to the contour tangent. This inexpensive approximation can break at sharp bends or where the dominant gradient axis changes.
 
+\subsection{Visualizing sensitivity to landmark removal}
+The same fitted offset can arise from several mutually consistent points or depend on one influential annotation. To separate these cases we refit after removing each pair in turn. Let $D_{-i}(p)$ denote the inverse offset at the same destination $p$ after removing pair $i$, and let $\bar D$ be the mean of the $n$ refits. Two selectable scalar fields summarize the changes:
+\begin{align*}
+ S_{\rm loo}(p)&=\sqrt{n^{-1}\textstyle\sum_i\|D_{-i}(p)-\bar D(p)\|^2},\\
+ E_i(p)&=\|D_{-i}(p)-D(p)\|.
+\end{align*}
+The first shows disagreement across refits, including differences in direction. The second isolates a chosen pair. We evaluate both on a $108^3$ grid per stage and store scalar textures in increments of 0.05 mm. We interpolate these at $p$ before applying the inverse map to the MRI. Evaluating them at $F_t(p)$ would move the comparison away from the destination being tested.
+
+Both norms scale by the playback fraction $t$. The right pane maps a sensitivity $s$ in mm to a color coordinate $\sqrt{\min(s/4,1)}$, giving more space to small changes. Violet, magenta and yellow mark increasing sensitivity. Fading the tint near zero preserves grayscale context. Only color saturates at 4 mm. The numeric readout uses the continuous fit at the selected US point. The underlying MRI always uses the full fit. Low sensitivity can occur beyond all kernel supports, even with no observations nearby.
+
 \section{Implementation}
 \subsection{Data preparation and attribution}
 Direct NIRD file requests timed out. We obtained the four Case 1 volumes and both tag files from the MedOtter mirror~[11]. Its separate RESECT-SEG masks~[12] were unused. We verified file identifiers against the mirror and the landmark counts and distances against Table II of Xiao et al.~[9]. All four NIfTI files have an sform in millimetres and no coded qform. We checked both endpoint sets against their own image bounds. Using each sform, we resampled into right, anterior and superior axes. The MRI grid is $192^3$ at 1 mm and the local US grids are $128^3$ at 0.5 mm. The README specifies the windows, cropping, filtering and reproducibility checks.
@@ -178,6 +188,13 @@ Mean error improved before resection. After resection the mean was slightly wors
 With all pairs retained, interpolation of the stored fields gave maximum landmark residuals of 0.024 and 0.068 mm. These measure representation error. The sampled minimum Jacobian determinants were 0.575 and 0.328 at interior grid nodes. This check cannot exclude folding between nodes after quantization. Across both three-panel slice captures a separate CPU implementation checked 10,999 off-marker pixels against the decoded textures. All agreed within one grayscale level.
 
 At the default cutaway, changing the warp from zero to full with tissue colors and fixed dashes changed the red channel by at least eight levels in 8,957 of 409,600 pixels before resection and 6,409 after. The reference pane matched byte for byte at midpoint and endpoint. Pixel changes verify rendering response. A controlled observer study would be needed to test whether dashes improve motion detection.
+
+\subsection{Does refit spread predict error?}
+At $u_i$ the full interpolant returns $m_i$, so $E_i(u_i)$ equals the held-out error by construction. Even the all-refit spread uses the tested pair in $n-1$ fits. To avoid this dependence we withheld pair $i$ first, then removed one additional pair from the remaining set for each inner refit. We compared their RMS spread at $u_i$ with the outer held-out error by rank within each stage.
+
+Spearman correlations were $-0.425$ before and $-0.196$ after resection. For post-resection pair 9, the displayed all-refit spread was 2.807 mm. With that pair excluded throughout, the inner spread was only 0.198 mm despite a 10.155 mm error. The remaining points agreed on a poor prediction. These small, overlapping samples provide no calibration evidence.
+
+As a second baseline we added the mean MRI-minus-US offset of the training pairs to each withheld US position. Mean translation errors were 1.571 and 2.865 mm. The full spatial model performed better before resection but worse than translation and identity after resection. All comparisons use Case 1. The three-mode timing table excludes the sensitivity overlay.
 
 \section{Controlled validation of the renderer}
 A real landmark file cannot tell us all the voxels a viewing ray should encounter. We therefore use two independent controls. A procedural target tests projection of discrete cells. A prescribed deformation of the EASY-RESECT crop tests interpolation of continuous intensities. Neither supplies a displacement prior for the Case 1 fit.
