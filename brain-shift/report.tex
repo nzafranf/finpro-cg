@@ -232,105 +232,22 @@ For shadows we compared against 181 samples over the same 9 mm range. The standa
 \section{Controlled validation of the renderer}
 A real landmark file cannot tell us all the voxels a viewing ray should encounter. We therefore use two independent controls. A procedural target tests projection of discrete cells. A prescribed deformation of the EASY-RESECT crop tests interpolation of continuous intensities. Neither supplies a displacement prior for the Case 1 fit.
 
-\subsection{Known geometry and discrete shifts}
-The procedural volume occupies $[0,96)^3$. Its fixed scalar context is a rippled ellipsoid with internal voids. An integer index denotes a unit cell. With $(a,b,c)$ the index relative to $(47.5,47.5,47.5)$, a separate target $B$ contains the cells satisfying
-\[
- ((a-7)/8)^2+((b-8)/10)^2+((c-2)/7)^2\leq1.
-\]
-The probe lies parallel to X. The control pair $p=(p_y,p_z)$ determines the distance of each row from its axis. For $s$ in $\{-12,-6,0,6,12\}$ define
-\begin{align*}
- w(y,z)&=\exp\left(-\frac{(y-p_y)^2+(z-p_z)^2}{2\cdot18^2}\right),\\
- d_s(y,z)&=\operatorname{sign}(s)\lfloor |s|w(y,z)+0.5\rfloor.
-\end{align*}
-Positive and negative shifts round symmetrically. A row translates intact because its displacement is independent of X. The source X indices range from 47 to 62. Even the extreme shifts stay inside the grid, so translation preserves target voxel count. This invariant would need revision for a larger target or a shifted center.
+\paragraph{Projection and context.}
+On a $96^3$ grid, five integer shears translate an ellipsoidal target along X. We checked inverse lookup against independent forward enumeration for three probe locations. All nine principal projections recovered the full union. At probe $(56,50)$, the zero-shift view along Z missed 450 of 698 union pixels. Showing the union increased the number of tinted pixels overlapping nonzero context from 239 to 679. Along X both footprints contained 224 pixels. Overlap measures the area affected by tint, not how much anatomy a viewer can recognize.
 
-For each destination cell, inverse lookup tests $B(x-d_s,y,z)$ and sets the corresponding bit. This avoids holes associated with arbitrary forward warping. For this particular integer shear the forward and inverse formulations should agree exactly. Reuse of the same row offsets over 96 X values reduces repeated exponential evaluations.
-
-\subsection{Why use two ray traversals?}
-The scalar context can be filtered continuously. At each midpoint with intensity $I$, density $\rho$ and segment length $\Delta\leq0.5$, the opacity is $\alpha=1-\exp(-0.12\rho I^2\Delta)$. Front-to-back compositing adds $T\alpha$ times the sample color and updates transmittance $T$ to $T(1-\alpha)$. Interpolating scenario bits this way would mix categorical identifiers.
-An arbitrarily short chord through a corner can fall entirely between two sample positions. Reducing step length helps but leaves this failure mode intact. The shader therefore walks the voxel grid using the boundary-crossing principle of Amanatides and Woo~[5]. It clips the ray to $[32,80)^3$, a conservative bound for the target over all five shifts, then initializes the entry cell and next crossing parameter for each axis.
-
-For a unit ray direction $d$, the nearest boundary determines the next cell. Crossing a face on axis $k$ advances its next crossing parameter by $1/|d_k|$. Only positive-length intervals contribute. When several boundaries coincide, intermediate cells with zero interval length contribute nothing. At most 48 crossings per axis are needed inside this cube. The loop allows 145 steps including entry. The implementation substitutes a small positive denominator for near-parallel directions. Floating-point ties near faces remain a limitation.
-
-Let $m(c)$ be the cell bit mask. The projected mask is the bitwise OR of masks on the ray. The shader can terminate label traversal once all five bits have appeared. The separate tissue loop still needs to run. If the chosen bit is present the pixel is amber, even when another case also reaches it. Otherwise any nonzero mask appears teal in union mode. The projected union can therefore hide differences in depth and multiplicity.
-\subsection{Independent volume reference}
-The Node reference constructs the source ellipsoid with doubled integer coordinates and cleared denominators. It pushes every occupied source point through every shift into independent sets. It then reconstructs expected bits and checks every destination cell against the inverse lookup. It also checks count preservation and deterministic regeneration. Three probes passed for all five cases. This tests implementation agreement under the same specification. It cannot establish whether that specification describes physical motion.
-
-\subsection{Principal projections}
-For each principal axis, discard the coordinate along the viewing direction. Let $R$ be the resulting exhaustive union, $S$ the zero-shift footprint, $U$ the implementation union and $T$ the projection of nonzero phantom intensity. For an overlay $A$, report
-\[
- M(A)=|R\setminus A|,\qquad O(A)=|T\cap A|.
-\]
-The first measure counts omissions. The second counts potential context occlusion as tinted area. It includes foreground and background tissue alike. At the default 72 percent tint some context remains visible. An overlap count is therefore not a measure of legibility or complete obstruction.
-
-\begin{table}[h]
-\caption{Full-grid CPU projections at $96^2$. Each probe lists Y and Z. Union omissions were zero in all rows.}
-\centering\small
-\begin{tabular}{lcrrrrr}
-\toprule
-Probe & Axis & $|R|$ & $M(S)$ & $|T|$ & $O(S)$ & $O(U)$\\
-\midrule
-56,50 & Z&698&450&4492&239&679\\
-      & Y&506&330&5022&176&506\\
-      & X&224&0&4313&224&224\\
-40,64 & Z&504&256&4492&239&486\\
-      & Y&362&186&5022&176&362\\
-      & X&224&0&4313&224&224\\
-16,80 & Z&260&12&4492&239&251\\
-      & Y&184&8&5022&176&184\\
-      & X&224&0&4313&224&224\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-At $(56,50)$ along Z, the baseline missed $450/698$ of the union. The extra tint touched 440 context pixels. The other ten additional pixels did not intersect nonzero context. The two measurements thus answer different questions even on this small example. Moving the probe farther from the target reduced both the extent of the shifts and the incremental cost of showing them.
-
-\subsection{Oblique intersection experiment}
-An independent CPU routine intersects each candidate ray with occupied unit boxes. It demands a positive-length overlap of the three slab intervals, with no midpoint test. This experiment uses the previously checked packed volume. It isolates rendering from field construction. Rays start at unit spacing on a centered $96$ by $96$ plane. The comparison sampler uses equal subdivisions of the clipped ray with the indicated maximum segment length.
-
-\begin{table}[h]
-\caption{Union reference counts and omitted rays for three fixed maximum step sizes. The GPU column gives traversal counts.}
-\centering
-\begin{tabular}{lrrrrr}
-\toprule
-Angles (degrees)& Ref. & 1 & 0.5 & 0.25 & GPU\\
-\midrule
-18, 12 &712&24&6&1&712\\
-43, 27 &590&16&5&3&590\\
-74, $-33$ &438&10&5&4&438\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Reducing the maximum step by a factor of four reduced omissions in these three views, yet all retained misses. The greatest residual count at quarter steps occurred in the view with the smallest reference footprint. These values measure alternative CPU sampling schemes. They do not measure tissue interpolation error or the frame rate of either method.
-
-\subsection{Browser checks}
-Headless Google Chrome 159.0.8154.112 executed the WebGL2 program on this Mac. The harness verified changes in framebuffer bytes after switching to single mode, changing scenario, moving the probe, changing orbit, suppressing context density, entering slice mode and turning overlays off. Reset reproduced the initial bytes. These are smoke checks. A changed image alone need not be correct.
-
-At the default probe the diagnostic pass matched every selected and union pixel for the three principal axes. The three oblique union counts agreed with the box reference. The latter comparison permits cancellation between false positives and negatives. A stronger test would export and compare each oblique mask directly. The diagnostic masks omit the final blend and cannot establish color accuracy or readability.
-
-\subsection{Synthetic MRI checks}
-The EASY-RESECT control uses the same Gaussian weight $w$ without rounding. Two smooth cubic ramps taper the X displacement to zero near the crop edges. The source lookup subtracts the tapered offset from X before trilinear interpolation. This test has known sampling coordinates, unlike the estimated correspondence between clinical images.
-
-Four asymmetric block means checked source indexing. A separate CPU routine calculated the tapered displacement and trilinear intensity from the same decoded texture. We compared $96^2$ GPU red values for every peak at each of two settings $(p_y,p_z,Z)=(54,59,59)$ and $(40,64,50)$. All ten maximum errors were one eight-bit level, within the two-level tolerance. This tests 92,160 samples under the prescribed mapping. It cannot establish anatomical correspondence.
-
-With target and probe hidden, we compared zero and $+12$ at $640^2$ resolution. The red value changed by at least eight levels in 144,333 surface pixels and 105,305 slice pixels out of 409,600 each. Lighting contributes to the surface differences. These counts show an image change independent of the overlay. They do not estimate the volume of displaced tissue. Zero shift reproduced the reference frame byte for byte. A deterministic playback clock reproduced the source, peak and source frames at 0, 2.1 and 4.2 seconds. Restoring the phantom recovered its initial image.
+\paragraph{Sampling checks.}
+A midpoint sampler with a half-cell maximum step missed 6, 5 and 5 rays in three oblique views. Traversing cell boundaries~[5] matched the exhaustive ray--box counts of 712, 590 and 438. Equal totals can hide compensating errors. In a separate synthetic MRI test, all 92,160 GPU slice samples agreed with CPU trilinear interpolation within one grayscale level. The README gives the geometry, complete tables and commands.
 
 \section{Discussion}
 \subsection{What the cutaway makes visible}
 Figure~\ref{fig:pair} shows why a nearly stationary exterior is a poor guide to motion inside the volume. On the cut, motion colors identify where the fitted displacement is large. Tissue colors instead follow the appearance of the MRI across a wider area. The gap between a moving color boundary and a fixed dash depends on the section orientation. Motion through the plane can replace one cross-section with another. Measuring the gap as a three-dimensional displacement would be misleading.
 
-The choice of resolution had a larger effect on synchronized draw time than switching overlays in the matched experiment. This supports reducing resolution during interaction on the tested system. The three modes also share the same field texture, so switching color encodings cannot improve spatial prediction. The largest illustrated offset is precisely where leaving out a point gave the largest prediction error.
+In the matched benchmark, resolution affected synchronized draw time more than overlay choice. This supports reducing resolution during interaction on the tested system. All three modes use the same field, so changing the colors cannot improve spatial prediction.
 
-\subsection{What the display can hide}
-For any occupied row, translation in X preserves the existence of a hit along X. A camera on that axis must therefore give the same footprint for every case. This explains the repeated 224-pixel result without invoking the size of the shift. A viewer interpreting the absence of teal as evidence of zero motion would draw a wrong conclusion. Switching to Z or Y is a direct check for this ambiguity.
-
-The union is inclusive only for its five inputs. It need not cover unseen shifts, other directions or topological change. Projecting also discards depth ordering. A selected hit at the back and a different hit at the front produce one amber pixel. A future display could expose the first and last intersection depths or let viewers inspect the list of contributing scenarios along a picked ray.
+The controlled example isolates one way motion disappears. Translating a row along the viewing ray preserves its footprint. Rotating the camera reveals the lateral separation. Even the union covers only the five prescribed cases and discards depth ordering.
 
 \subsection{Practical limits and next experiments}
-The benchmark covers one cutaway on one device. Testing interactive orbit, other cases and visible browser sessions would clarify how well the timing results generalize.
-
-The tissue classes need independently reviewed labels before their anatomical accuracy can be assessed. The field cannot represent tissue removal. Testing other cases, independently annotated points and observer performance would address different questions about generalization, prediction and readability. This single-case demonstration makes no clinical safety or calibrated uncertainty claim.
+The three-mode benchmark covers one cutaway on one device. Interactive orbit and visible browser sessions remain untested for timing. Assessing tissue accuracy requires independently reviewed labels. Assessing prediction and readability requires more cases, withheld annotations and observer studies. The warp cannot represent tissue removal. No clinical safety or calibrated uncertainty claim follows from this example.
 
 \section{Conclusion}
 A linked pair of cutaways lets the viewer inspect a local change without losing the shaded exterior. In this example, switching overlays changed which parts of the image were emphasized at a small measured cost. The strongest caution comes from the same landmark used in the demonstration. Its conspicuous motion makes it easy to illustrate the warp, yet the other points predicted it poorly. Showing the observed ultrasound and the held-out error alongside the animation gives viewers a way to check that distinction.
