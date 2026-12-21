@@ -1,18 +1,20 @@
 # Part D: seeing the difference (Ganesha, about 1:15)
 
 Draft by Claude for ganeshatq, 21 December 2026. Ganesha rewrites this in their own words before recording.
-Format follows [part-b-script.md](part-b-script.md). **All timings are not final**: the frame times are
-rerun on 23 December.
+Format follows [part-b-script.md](part-b-script.md). The picture track is finished and silent:
+`brain-shift/video/make_video.py part8` writes `08-seeing-the-difference-ganesha.mp4`. Every pane is a frame
+from our viewer; only labels, legends and fades are added. **The frame-time line is not final**: it is rerun
+on 23 December.
 
 ## Voice-over and pictures
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00–0:14 | App recording, after resection: pre-op and warped panes side by side, slider moving from 0 to 100% | "The usual way to see a shift is two pictures side by side. But we only see the surface from one direction, so tissue can move and the picture barely changes." |
-| 0:14–0:34 | Switch Compare to Hidden motion. The third pane appears. Hover an amber hatched pixel, then a teal one, and read out the numbers | "So we add a third pane. For every pixel we look up how far that spot moved, and whether the picture changed. Teal means it moved and you can see it. Amber means it moved by at least a millimetre, yet the two pictures hardly differ." |
-| 0:34–0:50 | Same pane, then the small table: 43% before resection, 32% after | "In our case, about a third of the moved surface after resection is amber, and more than two fifths before. That depends on two limits we chose, so it's a measure of the pictures, not of what a person would notice." |
-| 0:50–1:08 | Switch to Image difference, then turn on Displacement arrows. Toggle Hide behind surface off and on | "Arrows show the direction. Each one is a 3D segment from where the tissue was to where it is now. If part of it lies behind the surface in front, we hide it. Switch that off and about one in six arrow pixels comes back." |
-| 1:08–1:15 | Live frame time, or the timing table | "All of this costs at most about a quarter more frame time on our laptop." |
+| 0:00–0:14 | Two panes, after resection, pair 9: "Preoperative MRI" and the warped MRI, the warp playing from 0 to 100% | "The usual way to see a shift is two pictures side by side. But we only see the surface from one direction, so tissue can move and the picture barely changes." |
+| 0:14–0:34 | A third pane, "Hidden motion", with its legend below. The camera sways slowly | "So we add a third pane. For every pixel we look up how far that spot moved, and whether the picture changed. Teal means it moved and you can see it. Amber means it moved by at least a millimetre, yet the two pictures hardly differ." |
+| 0:34–0:50 | Only the hidden-motion pane, before and after resection side by side, with 43% and 32% below | "In our case, about a third of the moved surface after resection is amber, and more than two fifths before. That depends on two limits we chose, so it's a measure of the pictures, not of what a person would notice." |
+| 0:50–1:08 | 0:50 "Image difference" as the third pane. 0:57 the warped pane with arrows, "Depth test off" next to "Depth test on" | "Arrows show the direction. Each one is a 3D segment from where the tissue was to where it is now. If part of it lies behind the surface in front, we hide it. Switch that off and about one in seven arrow pixels comes back." |
+| 1:08–1:15 | Hidden motion and arrows together | "All of this costs at most about a quarter more frame time on our laptop." |
 
 About 178 words. At the planned 130 words a minute, 75 seconds holds about 160, so it is a little fast. Cut the last sentence of the 0:34 row and the 1:08 row if it runs long.
 
@@ -22,7 +24,7 @@ About 178 words. At the planned 130 words a minute, 75 seconds holds about 160, 
 |---|---|---|---|
 | About a third, more than two fifths | 32% after, 43% before resection, of surface pixels that moved at least 1 mm. 432² per pane, MRI only, cut 0, full warp, 8 camera views per stage | `brain-shift/compare.json`, `summary` | Yes. Does not depend on timing |
 | Two limits we chose | Moved at least 1 mm, picture changed by at least 8 of 255 levels. The share ranges from 22% to 60% as the level limit goes from 4 to 16 | `compare.json`, `sweeps` | Yes |
-| One in six arrow pixels | The depth test removes 16% before resection (648 against 773 per view) and 15% after (483 against 570) | `compare.json`, `summary` | Yes |
+| About one in seven arrow pixels | The depth test removes 16% before resection (648 against 773 per view) and 15% after (483 against 570) | `compare.json`, `summary` | Yes |
 | At most about a quarter | 0.97 to 1.16× in the saved run, up to 1.24× in an earlier run, on one Intel Iris Xe laptop | `compare.json`, `overhead` | **Update after the 23 December rerun** |
 
 **Don't claim**
@@ -41,11 +43,18 @@ About 178 words. At the planned 130 words a minute, 75 seconds holds about 160, 
 3. *What does the difference view measure?* The difference in rendered brightness between the two panes.
    That's an image measure, not a tissue measure.
 
-## Shot list for the recording
+## Picture track
 
-Open `brain-shift/index.html#compare` in Chrome, choose the cutaway, set the stage to After, pair 9, cut 0, full warp.
-The still `brain-shift/compare-after-resection.png` shows the same view. Record at 1920x1080, 30 fps, with the
-mouse visible so the hover is clear. No animation is needed for this part. One optional clip is below.
+Rendered, not screen-recorded, so the camera moves smoothly and every run gives the same frames:
+
+```
+cd brain-shift
+node video/capture_video.mjs        # about 10 minutes; frames go to video/frames (not in Git)
+python -B video/make_video.py part8 # video/out/08-seeing-the-difference-ganesha.mp4
+```
+
+The hover over a pixel is left to the live demo (part 9), which must be a real screen recording: open
+`brain-shift/index.html#compare`, after resection, pair 9, cut 0, full warp. The optional clip below is not needed.
 
 ## Optional animation prompt
 

@@ -20,6 +20,33 @@ are implemented, a **live demonstration**, results, conclusions, and **all membe
   camera; a small caption names the speaker.
 - Never use an animated or generated picture as a result.
 
+## What the example video does
+
+Ganesha's agent watched the NeRF video the lecturer shared (4:15, frames every 2 s; the sound could not be
+heard, but its pauses suggest a narrator). Its order and look:
+
+| Time | What | How it looks |
+|---|---|---|
+| 0:00–0:09 | Title | White card: title, authors with affiliations, and a strip of results sliding left underneath |
+| 0:10–1:00 | Method | One animated idea on a dark grey ground: cameras, one ray, samples on it, a small dark panel with the function. Arrows appear one at a time |
+| 1:01–2:09 | Results, synthetic | A plain section card ("Synthetic Scenes"), then the earlier method and NeRF side by side, each labelled above in small text ("SRN [Sitzmann 2019]", "NeRF"), the camera moving all the time |
+| 2:10–2:40 | Results, real | Dark section card, the same side-by-side layout |
+| 2:41–4:15 | Additional results | Pairs with a short caption below each ("Rendered Camera Path", "Expected Ray Termination Depth"), then a gallery |
+
+What we take from it: short labels above the panes instead of sentences, the camera always moving, plain
+section cards between parts, the method shown with one idea at a time, and results always next to what
+they are compared with. No logos and no bullet lists.
+
+## Shared picture kit
+
+`brain-shift/video/make_video.py` (branch `brain-shift/video`) builds these in that style, from frames
+our viewer renders:
+
+- `00-title.mp4`: the white title card with a strip of our renders. Names come from `report.tex`.
+- `card-02.mp4` to `card-11.mp4`: a 2.5 s dark section card for each part of the structure below.
+- Helpers for one, two or three panes with labels above, a line below and a colour legend. Any member can
+  add a shot to `capture_video.mjs` and a function to `make_video.py` for their own part.
+
 ## Structure (about 12 min 45 s)
 
 | # | Part | Time | Speaker (A to D settled) | On screen | The one thing to say |
