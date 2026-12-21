@@ -34,7 +34,7 @@ Rotate a shaded brain until a feature seems to move, and it is hard to say how m
 
 Our data come from RESECT Case 1~[3,9]: a preoperative MRI and two sets of landmarks that pair MRI positions with positions in intraoperative ultrasound (US), one before and one after resection. Both rendered brains in Figure~\ref{fig:teaser} come from the same MRI; only a separate slice view shows the acquired ultrasound (Figure~\ref{fig:slices}). The landmarks constrain a smooth three-dimensional field, and the warped pane samples the MRI through it. The graphics question is how to draw such an estimated deformation so that the reference stays readable, and how far the pictures can be trusted.
 
-Figure~\ref{fig:overview} walks through one frame. On top of the base viewer, each team member built and evaluated one extension:
+Figure~\ref{fig:overview} walks through one frame. On top of the base viewer, each team member was responsible for one extension:
 \begin{itemize}
 \item \textbf{A. Landmark sensitivity.} Refits with one pair left out, shown as a color map of how much the warp changes, and a check of whether that spread predicts held-out error.
 \item \textbf{B. Empty-space skipping under deformation.} A Chebyshev distance map whose bricks are widened by the range of the warp, so rays skip empty space and still produce the same image at every warp amount.
@@ -137,7 +137,7 @@ We use the four Case 1 volumes and both landmark files of RESECT, obtained from 
 
 The fragment shader draws two square panes for the cutaway, three with the comparison pane, and three for the slice view. Choosing a pair resets orbit and cut; switching US stage switches to the other fitted field. Playback runs a 5.6 s cosine cycle of $t$. We render $640^2$ pixels per pane at rest, $432^2$ during playback and $320^2$ while orbiting. The code is project-specific JavaScript and GLSL with Python, NumPy, SciPy and Pillow for preprocessing.
 
-An optional synthetic mode uses an EASY-RESECT derivative~[6] distributed by UCL-CANDI~[7] and prepared with DeepReg~[8]. It has no usable world transform, so we use it only to check a known continuous warp.
+An optional synthetic mode uses an EASY-RESECT derivative~[6] distributed by UCL-CANDI~[7] and prepared with DeepReg~[8]; we thank sykdive for help with the download. It has no usable world transform, so we use it only to check a known continuous warp.
 
 \paragraph{Use of AI assistance.} We used AI coding assistants throughout and disclose them in full. OpenAI Codex generated the prototype viewer, its revisions, test harnesses, figures and draft text. Claude (Anthropic) wrote the shading and accuracy study of Section~\ref{sec:accuracy}, and Claude Code wrote the empty-space skipping, the comparison pass, their checks, the figure scripts and parts of this text. Each part was directed by the member listed for it in the contributions section.
 
@@ -236,7 +236,7 @@ Skipping gave identical images at every step, and it moves the whole error--time
 \subsection{What a side-by-side pair hides (D)}
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{figures/fig-compare.pdf}
-\caption{The comparison pass on the enlarged box of Figure~\ref{fig:teaser}, full warp. (c) The brightness gap between the panes is large on thin bands only. (d) Most of the moved surface is hatched: it moved by at least 1 mm without changing the picture by 8 levels. (e, f) Arrows at three times their length, with the depth test off and on; the test removes the parts that pass behind the surface. Counts are means over the 8 views of the after-resection, cut-0 setting. Derived from RESECT~[3,9,11] under CC BY 4.0.}
+\caption{The comparison pass on the enlarged box of Figure~\ref{fig:teaser}, full warp. (c) The brightness gap between the panes is large on thin bands only. (d) Hatched pixels moved by at least 1 mm without changing the picture by 8 levels: about a third of the moved surface, averaged over the 8 views. (e, f) Arrows at three times their length, with the depth test off and on; the test removes the parts that pass behind the surface. Counts are means over the 8 views of the after-resection, cut-0 setting. Derived from RESECT~[3,9,11] under CC BY 4.0.}
 \Description{Six enlarged views: the two MRI panes, a difference image, a hidden-motion map and two images with arrows.}
 \label{fig:compare}
 \end{figure*}
