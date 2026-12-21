@@ -98,7 +98,7 @@ def teaser():
             else:
                 show(ax, cut(img(f'{key}{c - 2}'), ZOOM))
             if r == 0:
-                ax.set_title(cols[c], pad=2)
+                ax.set_title(cols[c], pad=3.5)
         axes[r][0].set_ylabel(label, labelpad=3)
     # One scale bar, in the last enlarged panel (10 mm at zoom 135% and 960 px).
     ax = axes[3][5]

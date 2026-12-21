@@ -22,6 +22,7 @@ Brain tissue moves during surgery, so a preoperative MRI gradually stops matchin
 \ccsdesc[300]{Human-centered computing~Scientific visualization}
 \keywords{volume rendering, ray marching, brain shift, deformation, empty-space skipping, comparative visualization, WebGL2}
 \begin{teaserfigure}
+\vspace{10pt}
 \includegraphics[width=\textwidth]{figures/fig-teaser.pdf}
 \caption{Our viewer warps a preoperative MRI toward landmarks measured in intraoperative ultrasound and renders it in a cutaway through a chosen landmark pair. RESECT Case 1 after resection, pair 9, one camera. The first two columns show the whole view without and with the full warp, the other four enlarge the red box as the warp grows. \emph{MRI} shows the tissue sliding. \emph{Tissue estimates} carry their colors with the warp. \emph{Sensitivity (A)} shows how much the fit changes when pair 9 is left out. \emph{Hidden motion (D)} marks each surface pixel that moved: teal where the picture changed, hatched amber where it did not, violet where it changed without moving. Derived from RESECT~[3,9,11] under CC BY 4.0.}
 \Description{A grid of four rows and six columns of brain cutaways. Each row is one display mode; the columns go from no warp to full warp, first for the whole view and then enlarged around a landmark.}
