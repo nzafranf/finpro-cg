@@ -363,61 +363,65 @@ def comparison():
 
 # ------------------------------------------------------------------ Figure 5
 def charts():
+    """Three plain charts: held-out error (A), error against time (C with B), and the limits of D."""
     sens, acc, times, cmp = load('sensitivity-results.json'), load('accuracy.json'), load('accuracy-times.json'), load('compare.json')
-    fig, axes = plt.subplots(1, 4, figsize=(WIDTH, 1.62), gridspec_kw={'wspace': .45, 'width_ratios': [1.15, 1, 1, 1]})
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.85), gridspec_kw={'wspace': .32, 'width_ratios': [1.25, 1, 1]})
+    fig.subplots_adjust(left=.06, right=.995, bottom=.2, top=.9)
     for ax in axes:
-        ax.grid(True, color='#ececec', lw=.5); ax.set_axisbelow(True)
+        ax.grid(True, color='#ebebeb', lw=.5); ax.set_axisbelow(True)
+        ax.tick_params(length=0, pad=2)
+        for side in ('left', 'bottom'):
+            ax.spines[side].set_color('#9a9a9a')
 
+    # (a) Held-out error per landmark after resection: no warp against the warp.
     ax = axes[0]
     rows = sens['after']['rows']
-    for r in rows:
-        ax.plot([r['pair']] * 2, [r['identity'], r['held']], color='#cfcfcf', lw=.8, zorder=1)
-    ax.scatter([r['pair'] for r in rows], [r['identity'] for r in rows], s=9, fc='white', ec=MUTED, lw=.7, zorder=2, label='no warp')
-    ax.scatter([r['pair'] for r in rows], [r['held'] for r in rows], s=9, color=TEAL, lw=0, zorder=3, label='warp, held out')
-    ax.set_xticks([r['pair'] for r in rows]); ax.set_ylim(0, 13)
-    ax.set_xlabel('landmark pair, after resection'); ax.set_ylabel('error at held-out point (mm)')
-    ax.legend(loc='upper left', ncol=2, columnspacing=.8, handletextpad=.1, borderaxespad=0)
-    ax.set_title('(a) Held-out error (A)', loc='left', pad=3)
+    pairs = np.array([r['pair'] for r in rows])
+    ax.bar(pairs - .19, [r['identity'] for r in rows], width=.36, color='#c9c9c9', label='no warp')
+    ax.bar(pairs + .19, [r['held'] for r in rows], width=.36, color=TEAL, label='warp')
+    ax.set_xticks(pairs); ax.set_xlim(.4, len(pairs) + .6); ax.set_ylim(0, 11)
+    ax.grid(axis='x', visible=False)
+    ax.set_xlabel('landmark pair (after resection)'); ax.set_ylabel('held-out error (mm)')
+    ax.legend(loc='upper left', ncol=2, handlelength=1, handletextpad=.4, columnspacing=1, borderaxespad=.2)
+    ax.set_title('(a) Landmark prediction', loc='left', pad=4)
 
+    # (b) Visible error against frame time for each ray step, with and without skipping.
     ax = axes[1]
-    for stage, colr, mk in (('before', ORANGE, 'o'), ('after', TEAL, 's')):
-        r = sens[stage]['rows']
-        ax.scatter([x['nested'] for x in r], [x['held'] for x in r], s=9, color=colr, marker=mk, lw=0,
-                   label=f'{stage}, $\\rho={sens[stage]["nestedSpearman"]:.2f}$')
-    ax.set_xlabel('spread of inner refits (mm)'); ax.set_ylabel('held-out error (mm)')
-    ax.legend(loc='upper right', handletextpad=.1, borderaxespad=0)
-    ax.set_title('(b) Spread vs. error (A)', loc='left', pad=3)
-
-    ax = axes[2]
     med = {(t['name'], t['skip']): t['median'] for t in times['times'] if t['group'] == 'step'}
-    for skip, colr, name in ((False, MUTED, 'all samples'), (True, BLUE, 'with skipping (B)')):
+    ys = [s['visiblePercent'] for s in acc['steps']]
+    for skip, colr in ((False, '#8a8a8a'), (True, BLUE)):
         xs = [med[(f'{s["step"]:g}', skip)] for s in acc['steps']]
-        ys = [s['visiblePercent'] for s in acc['steps']]
-        ax.plot(xs, ys, color=colr, lw=.9, marker='o', ms=2.6, mec='white', mew=.3, label=name)
+        ax.plot(xs, ys, color=colr, lw=1.1, marker='o', ms=2.8, mec='white', mew=.4)
         if skip:
             for s, x, y in zip(acc['steps'], xs, ys):
-                ax.annotate(f'{s["step"]:g}', (x, y), xytext=(3, 1.5), textcoords='offset points', fontsize=5.5, color=MUTED)
+                ax.text(x * .9, y, f'{s["step"]:g}', fontsize=5.8, color=MUTED, ha='right', va='center')
+    ax.text(70, 2.4, 'all samples', color='#6f6f6f', fontsize=6.5)
+    ax.text(60, .19, 'with skipping', color=BLUE, fontsize=6.5, va='center')
     ax.set_xscale('log'); ax.set_yscale('log'); ax.minorticks_off()
-    ax.set_xticks([20, 50, 100, 200]); ax.set_xticklabels(['20', '50', '100', '200'])
+    ax.set_xlim(8, 230); ax.set_ylim(.13, 30)
+    ax.set_xticks([10, 30, 100]); ax.set_xticklabels(['10', '30', '100'])
     ax.set_yticks([.2, 1, 5, 20]); ax.set_yticklabels(['0.2', '1', '5', '20'])
-    ax.set_xlabel('frame time (ms)'); ax.set_ylabel('visible error (%)')
-    ax.legend(loc='lower left', handletextpad=.3, borderaxespad=.1)
-    ax.set_title('(c) Error vs. time (C)', loc='left', pad=3)
+    ax.set_xlabel('frame time (ms)'); ax.set_ylabel('visibly wrong pixels (%)')
+    ax.set_title('(b) Ray step: error and cost', loc='left', pad=4)
 
-    ax = axes[3]
-    sw = cmp['sweeps']
-    order = np.argsort([w['hidden % of moved'] for w in sw])
-    vals = [sw[i]['hidden % of moved'] for i in order]
-    names = [f'{sw[i]["moved at least (mm)"]:g} mm, {sw[i]["changed by (of 255)"]}' for i in order]
-    colors = [BLUE if (sw[i]['moved at least (mm)'] == 1 and sw[i]['changed by (of 255)'] == 8) else '#a8c9ef' for i in order]
-    y = np.arange(len(vals))
-    ax.barh(y, vals, color=colors, height=.62)
-    for yy, v in zip(y, vals):
-        ax.text(v + 1.5, yy, f'{v:.0f}%', va='center', fontsize=6)
-    ax.set_yticks(y); ax.set_yticklabels(names); ax.tick_params(axis='y', length=0)
-    ax.set_xlim(0, 75); ax.grid(axis='y', visible=False)
+    # (c) Share of moved pixels whose picture did not change, as each limit varies alone.
+    ax = axes[2]
+    share = {(w['moved at least (mm)'], w['changed by (of 255)']): w['hidden % of moved'] for w in cmp['sweeps']}
+    groups = [('picture change (levels)', [(1, 4, '4'), (1, 8, '8'), (1, 16, '16')]),
+              ('movement (mm)', [(.5, 8, '0.5'), (1, 8, '1'), (2, 8, '2')])]
+    y, ticks, labels = 1.0, [], []
+    for g, (name, items) in enumerate(groups):
+        ax.text(0, y - .85, name, fontsize=6.3, color=MUTED, ha='left', va='center')
+        for mm, lv, lab in items:
+            v = share[(mm, lv)]
+            ax.barh(y, v, height=.62, color=BLUE if (mm, lv) == (1, 8) else '#b3cff1')
+            ax.text(v + 1.2, y, f'{v:.0f}%', va='center', fontsize=6.2)
+            ticks.append(y); labels.append(lab); y += 1
+        y += 1.2
+    ax.set_yticks(ticks); ax.set_yticklabels(labels); ax.set_ylim(y - 1.0, -.1)
+    ax.set_xlim(0, 72); ax.grid(axis='y', visible=False)
     ax.set_xlabel('moved but unchanged (%)')
-    ax.set_title('(d) Limits of "hidden" (D)', loc='left', pad=3)
+    ax.set_title('(c) Hidden share vs. limits', loc='left', pad=4)
     fig.savefig(OUT / 'fig-charts.pdf', bbox_inches='tight', pad_inches=.01)
     plt.close(fig)
 
