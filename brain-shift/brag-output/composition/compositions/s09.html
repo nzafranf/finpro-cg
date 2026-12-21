@@ -1,0 +1,165 @@
+<template>
+<style>
+#root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
+  font-family: 'Roboto', sans-serif; color: #e9f0f6; }
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+  color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
+.kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
+  white-space: nowrap; }
+.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
+  color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
+.side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
+  white-space: normal; text-align: left; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
+.pane { position: absolute; overflow: hidden; }
+.pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+  white-space: nowrap; }
+.chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
+.num { position: absolute; text-align: center; white-space: nowrap; }
+.num .v { font: 300 108px 'IBM Plex Mono', monospace; color: #e9f0f6; letter-spacing: -.02em; }
+.num .v.aqua { color: #6aead5; } .num .v.amber { color: #ffb033; }
+.num .d { margin-top: 10px; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; }
+.head { position: absolute; left: 0; right: 0; text-align: center; font: 400 40px 'Roboto', sans-serif; color: #e9f0f6; white-space: nowrap; }
+table.t { position: absolute; border-collapse: collapse; font: 400 30px 'Roboto', sans-serif; color: #e9f0f6; }
+table.t th { font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: right; padding: 0 0 16px 56px;
+  border-bottom: 2px solid #27333f; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; padding-left: 0; }
+table.t td { text-align: right; padding: 22px 0 0 56px; font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+table.t td:first-child { font-family: 'Roboto', sans-serif; color: #e9f0f6; }
+table.t td.best { color: #6aead5; }
+</style>
+<div id="root" data-composition-id="s09" data-width="1920" data-height="1080">
+<div id="s09-t1" class="clip kicker" style="" data-start="0.300" data-duration="74.700" data-track-index="5"><b>08</b>Seeing the difference</div>
+<div id="s09-t2" class="clip who" style="" data-start="0.600" data-duration="74.400" data-track-index="5">Ganesha Taqwa</div>
+<div id="s09-p3" class="pane" style="left:110px;top:150px;width:820px;height:820px"><video id="s09-v4" class="clip" src="assets/clips/pair-0.mp4" muted playsinline data-start="0.000" data-duration="14.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-p5" class="pane" style="left:990px;top:150px;width:820px;height:820px"><video id="s09-v6" class="clip" src="assets/clips/pair-1.mp4" muted playsinline data-start="0.000" data-duration="14.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t7" class="clip label" style="left:110px;top:100px;width:820px" data-start="0.300" data-duration="13.500" data-track-index="5">Preoperative MRI</div>
+<div id="s09-t8" class="clip label" style="left:990px;top:100px;width:820px" data-start="0.300" data-duration="2.300" data-track-index="5">Preoperative MRI</div>
+<div id="s09-t9" class="clip label" style="left:990px;top:100px;width:820px" data-start="2.600" data-duration="8.600" data-track-index="5">Interpolated MRI</div>
+<div id="s09-t10" class="clip label" style="left:990px;top:100px;width:820px" data-start="11.200" data-duration="2.600" data-track-index="5">Warped MRI · estimate</div>
+<div id="s09-p11" class="pane" style="left:62px;top:200px;width:580px;height:580px"><video id="s09-v12" class="clip" src="assets/clips/hidden-0.mp4" muted playsinline data-start="14.000" data-duration="20.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-p13" class="pane" style="left:670px;top:200px;width:580px;height:580px"><video id="s09-v14" class="clip" src="assets/clips/hidden-1.mp4" muted playsinline data-start="14.000" data-duration="20.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-p15" class="pane" style="left:1278px;top:200px;width:580px;height:580px"><video id="s09-v16" class="clip" src="assets/clips/hidden-2.mp4" muted playsinline data-start="14.500" data-duration="19.500" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t17" class="clip label" style="left:62px;top:150px;width:580px" data-start="14.200" data-duration="19.600" data-track-index="5">Preoperative MRI</div>
+<div id="s09-t18" class="clip label" style="left:670px;top:150px;width:580px" data-start="14.200" data-duration="19.600" data-track-index="5">Warped MRI · estimate</div>
+<div id="s09-t19" class="clip label" style="left:1278px;top:150px;width:580px" data-start="14.200" data-duration="19.600" data-track-index="5">Hidden motion</div>
+<div id="s09-t20" class="clip chips" style="top:850px" data-start="15.000" data-duration="18.800" data-track-index="5"><i style="background:#33e6cc"></i>moved, picture changes<i style="background:#ffb033"></i>moved ≥ 1 mm, picture changes < 8 levels<i style="background:#a885f5"></i>picture changes, tissue does not</div>
+<div id="s09-p21" class="pane" style="left:140px;top:150px;width:760px;height:760px"><video id="s09-v22" class="clip" src="assets/clips/stage-before.mp4" muted playsinline data-start="34.000" data-duration="16.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t23" class="clip label" style="left:110px;top:100px;width:820px" data-start="34.200" data-duration="15.600" data-track-index="5">Before resection</div>
+<div id="s09-pc0" class="clip num" style="left:110px;width:820px;top:930px" data-start="34.8" data-duration="15.0" data-track-index="6"><div class="d" style="color:#e9f0f6;font-size:30px"><span id="s09-pc0v">0</span>% of moved pixels below the limit · 8 views</div></div>
+<div id="s09-p24" class="pane" style="left:1020px;top:150px;width:760px;height:760px"><video id="s09-v25" class="clip" src="assets/clips/stage-after.mp4" muted playsinline data-start="34.300" data-duration="15.700" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t26" class="clip label" style="left:990px;top:100px;width:820px" data-start="34.200" data-duration="15.600" data-track-index="5">After resection</div>
+<div id="s09-pc1" class="clip num" style="left:990px;width:820px;top:930px" data-start="35.1" data-duration="14.7" data-track-index="6"><div class="d" style="color:#e9f0f6;font-size:30px"><span id="s09-pc1v">0</span>% of moved pixels below the limit · 8 views</div></div>
+<div id="s09-p27" class="pane" style="left:62px;top:200px;width:580px;height:580px"><video id="s09-v28" class="clip" src="assets/clips/diff-0.mp4" muted playsinline data-start="50.000" data-duration="7.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-p29" class="pane" style="left:670px;top:200px;width:580px;height:580px"><video id="s09-v30" class="clip" src="assets/clips/diff-1.mp4" muted playsinline data-start="50.000" data-duration="7.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-p31" class="pane" style="left:1278px;top:200px;width:580px;height:580px"><video id="s09-v32" class="clip" src="assets/clips/diff-2.mp4" muted playsinline data-start="50.000" data-duration="7.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t33" class="clip label" style="left:62px;top:150px;width:580px" data-start="50.200" data-duration="6.600" data-track-index="5">Preoperative MRI</div>
+<div id="s09-t34" class="clip label" style="left:670px;top:150px;width:580px" data-start="50.200" data-duration="6.600" data-track-index="5">Warped MRI · estimate</div>
+<div id="s09-t35" class="clip label" style="left:1278px;top:150px;width:580px" data-start="50.200" data-duration="6.600" data-track-index="5">Image difference</div>
+<div id="s09-t36" class="clip note" style="left:1278px;top:810px;width:580px" data-start="50.600" data-duration="6.200" data-track-index="5">brightness change between the two pictures</div>
+<div id="s09-p37" class="pane" style="left:150px;top:150px;width:740px;height:740px"><video id="s09-v38" class="clip" src="assets/clips/arrows-off.mp4" muted playsinline data-start="57.000" data-duration="11.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t39" class="clip label" style="left:110px;top:100px;width:820px" data-start="57.200" data-duration="10.600" data-track-index="5">Depth test off</div>
+<div id="s09-p40" class="pane" style="left:1030px;top:150px;width:740px;height:740px"><video id="s09-v41" class="clip" src="assets/clips/arrows-on.mp4" muted playsinline data-start="57.300" data-duration="10.700" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t42" class="clip label" style="left:990px;top:100px;width:820px" data-start="57.200" data-duration="10.600" data-track-index="5">Depth test on</div>
+<div id="s09-t43" class="clip note" style="left:990px;top:910px;width:820px;color:#e9f0f6;font-size:26px" data-start="58.000" data-duration="9.600" data-track-index="5">15% of arrow pixels lie behind the surface</div>
+<div id="s09-t44" class="clip chips" style="top:960px" data-start="57.600" data-duration="10.200" data-track-index="5"><i style="background:#ffb033"></i>where the tissue was<i style="background:#33e6cc"></i>where it is now</div>
+<div id="s09-p45" class="pane" style="left:62px;top:200px;width:580px;height:580px"><video id="s09-v46" class="clip" src="assets/clips/all-0.mp4" muted playsinline data-start="68.000" data-duration="7.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-p47" class="pane" style="left:670px;top:200px;width:580px;height:580px"><video id="s09-v48" class="clip" src="assets/clips/all-1.mp4" muted playsinline data-start="68.000" data-duration="7.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-p49" class="pane" style="left:1278px;top:200px;width:580px;height:580px"><video id="s09-v50" class="clip" src="assets/clips/all-2.mp4" muted playsinline data-start="68.000" data-duration="7.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s09-t51" class="clip label" style="left:62px;top:150px;width:580px" data-start="68.200" data-duration="6.600" data-track-index="5">Preoperative MRI</div>
+<div id="s09-t52" class="clip label" style="left:670px;top:150px;width:580px" data-start="68.200" data-duration="6.600" data-track-index="5">Warped MRI · estimate</div>
+<div id="s09-t53" class="clip label" style="left:1278px;top:150px;width:580px" data-start="68.200" data-duration="6.600" data-track-index="5">Hidden motion and arrows</div>
+<div id="s09-t54" class="clip chips" style="top:850px" data-start="68.400" data-duration="6.400" data-track-index="5"><i style="background:#33e6cc"></i>moved, picture changes<i style="background:#ffb033"></i>moved ≥ 1 mm, picture changes < 8 levels<i style="background:#a885f5"></i>picture changes, tissue does not</div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s09-t1", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power2.inOut"}, 0.300);
+tl.to("#s09-t1", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 74.780);
+tl.fromTo("#s09-t2", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 0.600);
+tl.to("#s09-t2", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 74.780);
+tl.fromTo("#s09-p3", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 0.000);
+tl.to("#s09-p3", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 13.700);
+tl.fromTo("#s09-p5", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 0.000);
+tl.to("#s09-p5", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 13.700);
+tl.fromTo("#s09-t7", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 0.320);
+tl.to("#s09-t7", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 13.580);
+tl.fromTo("#s09-t8", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 0.320);
+tl.to("#s09-t8", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 2.380);
+tl.fromTo("#s09-t9", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 2.600);
+tl.to("#s09-t9", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 10.980);
+tl.fromTo("#s09-t10", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 11.200);
+tl.to("#s09-t10", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 13.580);
+tl.fromTo("#s09-p11", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 14.000);
+tl.to("#s09-p11", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 33.700);
+tl.fromTo("#s09-p13", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 14.000);
+tl.to("#s09-p13", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 33.700);
+tl.fromTo("#s09-p15", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 14.500);
+tl.to("#s09-p15", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 33.700);
+tl.fromTo("#s09-t17", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 14.220);
+tl.to("#s09-t17", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
+tl.fromTo("#s09-t18", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 14.220);
+tl.to("#s09-t18", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
+tl.fromTo("#s09-t19", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 14.220);
+tl.to("#s09-t19", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
+tl.fromTo("#s09-t20", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 15.000);
+tl.to("#s09-t20", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
+tl.fromTo("#s09-p21", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 34.000);
+tl.to("#s09-p21", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 49.700);
+tl.fromTo("#s09-t23", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 34.220);
+tl.to("#s09-t23", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 49.580);
+tl.fromTo("#s09-pc0", {opacity: 0}, {opacity: 1, duration: .3}, 34.8);tl.to("#s09-pc0", {opacity: 0, duration: .2}, 49.6);
+(function(){const o={v:0};const el=document.querySelector("#s09-pc0v");tl.fromTo(o,{v:0},{v:43,duration:1.4,ease:"power2.out",onUpdate:()=>{el.textContent=o.v.toFixed(0)}},34.900);})();
+tl.fromTo("#s09-p24", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 34.300);
+tl.to("#s09-p24", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 49.700);
+tl.fromTo("#s09-t26", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 34.220);
+tl.to("#s09-t26", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 49.580);
+tl.fromTo("#s09-pc1", {opacity: 0}, {opacity: 1, duration: .3}, 35.1);tl.to("#s09-pc1", {opacity: 0, duration: .2}, 49.6);
+(function(){const o={v:0};const el=document.querySelector("#s09-pc1v");tl.fromTo(o,{v:0},{v:32,duration:1.4,ease:"power2.out",onUpdate:()=>{el.textContent=o.v.toFixed(0)}},35.200);})();
+tl.fromTo("#s09-p27", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 50.000);
+tl.to("#s09-p27", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 56.700);
+tl.fromTo("#s09-p29", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 50.000);
+tl.to("#s09-p29", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 56.700);
+tl.fromTo("#s09-p31", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 50.000);
+tl.to("#s09-p31", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 56.700);
+tl.fromTo("#s09-t33", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 50.220);
+tl.to("#s09-t33", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 56.580);
+tl.fromTo("#s09-t34", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 50.220);
+tl.to("#s09-t34", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 56.580);
+tl.fromTo("#s09-t35", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 50.220);
+tl.to("#s09-t35", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 56.580);
+tl.fromTo("#s09-t36", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 50.620);
+tl.to("#s09-t36", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 56.580);
+tl.fromTo("#s09-p37", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 57.000);
+tl.to("#s09-p37", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 67.700);
+tl.fromTo("#s09-t39", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 57.220);
+tl.to("#s09-t39", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 67.580);
+tl.fromTo("#s09-p40", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 57.300);
+tl.to("#s09-p40", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 67.700);
+tl.fromTo("#s09-t42", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 57.220);
+tl.to("#s09-t42", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 67.580);
+tl.fromTo("#s09-t43", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 58.020);
+tl.to("#s09-t43", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 67.380);
+tl.fromTo("#s09-t44", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 57.600);
+tl.to("#s09-t44", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 67.580);
+tl.fromTo("#s09-p45", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 68.000);
+tl.to("#s09-p45", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 74.700);
+tl.fromTo("#s09-p47", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 68.000);
+tl.to("#s09-p47", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 74.700);
+tl.fromTo("#s09-p49", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 68.000);
+tl.to("#s09-p49", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 74.700);
+tl.fromTo("#s09-t51", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 68.220);
+tl.to("#s09-t51", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 74.580);
+tl.fromTo("#s09-t52", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 68.220);
+tl.to("#s09-t52", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 74.580);
+tl.fromTo("#s09-t53", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 68.220);
+tl.to("#s09-t53", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 74.580);
+tl.fromTo("#s09-t54", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 68.400);
+tl.to("#s09-t54", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 74.580);
+tl.set({}, {}, 75);
+window.__timelines["s09"] = tl;
+</script>
+</template>

@@ -6,3 +6,9 @@ figures/raw/
 # Frames rendered by video/capture_video.mjs and the clips make_video.py builds (hundreds of MB)
 video/frames/
 video/out/
+
+# HyperFrames cut: media are rebuilt by video/hf_assets.py; renders and caches stay local
+brag-output/composition/assets/
+brag-output/composition/.hyperframes/
+brag-output/*.mp4
+brag-output/*.jpg

@@ -34,6 +34,24 @@ const shots={
   'p8-arrows-off':{n:11*FPS,state:i=>({stage:'after',pair:9,t:1,arrows:true,hideBehind:false,arrowScale:3,mag:200,yaw:sway(i,11*FPS,.35),size:740})},
   'p8-arrows-on': {n:11*FPS,state:i=>({stage:'after',pair:9,t:1,arrows:true,hideBehind:true,arrowScale:3,mag:200,yaw:sway(i,11*FPS,.35),size:740})},
   'p8-all':    {n:7*FPS,state:i=>({stage:'after',pair:9,t:1,compare:'hidden',arrows:true,arrowScale:3,yaw:sway(i,14*FPS,.3)+.3,size:600})},
+  // Part 1, opening: the shift playing back and forth.
+  'p1-open':   {n:28*FPS,state:i=>({stage:'after',pair:9,t:ease(.5-.5*Math.cos(2*Math.PI*i/(14*FPS))),
+    yaw:sway(i,28*FPS,.3),pitch:.05,mag:120,size:1000})},
+  // Part 5, task A: sensitivity, all refits and pair 9 left out.
+  'p5-spread': {n:18*FPS,state:i=>({stage:'after',pair:9,t:1,band:'sensitivity',yaw:sway(i,18*FPS,.28),size:880})},
+  'p5-effect': {n:16*FPS,state:i=>({stage:'after',pair:9,t:1,band:'sensitivity',effect:true,yaw:sway(i,16*FPS,.28),size:880})},
+  'p5-scrub':  {n:12*FPS,state:i=>({stage:'after',pair:9,t:1-ease((i-2*FPS)/(8*FPS)),band:'sensitivity',effect:true,size:880})},
+  // Part 7, task C: the shading ladder, one shot per rung.
+  ...Object.fromEntries([3,2,1,0].map(k=>['p7-shade-'+k,{n:14*FPS,state:i=>({stage:'after',pair:9,t:1,
+    shading:k,yaw:sway(i,14*FPS,.3),size:450})}])),
+  // Part 10, results: before and after resection, and the overlays.
+  'p10-before':{n:12*FPS,state:i=>({stage:'before',pair:9,t:1,yaw:sway(i,12*FPS,.3),size:880})},
+  'p10-after': {n:12*FPS,state:i=>({stage:'after',pair:9,t:1,yaw:sway(i,12*FPS,.3),size:880})},
+  ...Object.fromEntries([['tissue',{band:'tissue'}],['motion',{band:'motion'}],['sens',{band:'sensitivity'}],
+    ['hidden',{compare:'hidden'}]].map(([k,o])=>['p10-'+k,{n:16*FPS,state:i=>({stage:'after',pair:9,t:1,...o,
+    yaw:sway(i,16*FPS,.3),size:450})}])),
+  // Part 11, limits: the wider view, slowly turning.
+  'p11-wide':  {n:24*FPS,state:i=>({stage:'after',pair:9,t:1,mag:100,yaw:-.45+.9*i/(24*FPS),pitch:.08,size:1000})},
   // Title strip: stills from different views.
   'title-strip':{n:8,state:i=>({stage:i<4?'after':'before',pair:[9,9,3,5,6,9,2,11][i],t:1,
     band:['off','tissue','sensitivity','motion','off','tissue','off','sensitivity'][i],
@@ -56,7 +74,8 @@ function install(){
     by('arrowScale').value=s.arrowScale||1;
     by('marks').checked=!!s.marks;
     by('skip').checked=true;          // same picture, faster (task B, checked by check-skipping.mjs)
-    if(s.band==='sensitivity')by('spread').click();
+    if(s.band==='sensitivity')by(s.effect?'effect':'spread').click();
+    window.benchCase.quality(s.shading===undefined?{}:{shading:s.shading});
     by('mag').value=s.mag||(s.plane?100:135);
     by('clip').value=s.clip||0;
     orbit(s.yaw||0,s.pitch||0);

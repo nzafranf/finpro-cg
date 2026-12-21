@@ -1,0 +1,68 @@
+<template>
+<style>
+#root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
+  font-family: 'Roboto', sans-serif; color: #e9f0f6; }
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+  color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
+.kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
+  white-space: nowrap; }
+.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
+  color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
+.side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
+  white-space: normal; text-align: left; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
+.pane { position: absolute; overflow: hidden; }
+.pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+  white-space: nowrap; }
+.chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
+.num { position: absolute; text-align: center; white-space: nowrap; }
+.num .v { font: 300 108px 'IBM Plex Mono', monospace; color: #e9f0f6; letter-spacing: -.02em; }
+.num .v.aqua { color: #6aead5; } .num .v.amber { color: #ffb033; }
+.num .d { margin-top: 10px; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; }
+.head { position: absolute; left: 0; right: 0; text-align: center; font: 400 40px 'Roboto', sans-serif; color: #e9f0f6; white-space: nowrap; }
+table.t { position: absolute; border-collapse: collapse; font: 400 30px 'Roboto', sans-serif; color: #e9f0f6; }
+table.t th { font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: right; padding: 0 0 16px 56px;
+  border-bottom: 2px solid #27333f; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; padding-left: 0; }
+table.t td { text-align: right; padding: 22px 0 0 56px; font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+table.t td:first-child { font-family: 'Roboto', sans-serif; color: #e9f0f6; }
+table.t td.best { color: #6aead5; }
+</style>
+<div id="root" data-composition-id="s05" data-width="1920" data-height="1080">
+<div id="s05-t1" class="clip kicker" style="" data-start="0.300" data-duration="59.700" data-track-index="5"><b>04</b>Warping it</div>
+<div id="s05-t2" class="clip who" style="" data-start="0.600" data-duration="59.400" data-track-index="5">Muhammad Aldo Fahrezy</div>
+<div id="s05-p3" class="pane" style="left:0px;top:0px;width:1920px;height:1080px"><video id="s05-v4" class="clip" src="assets/clips/d-warp.mp4" muted playsinline data-start="0.000" data-duration="60.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s05-t5" class="clip cap" style="" data-start="1.000" data-duration="13.600" data-track-index="5"><span class="w">The</span> <span class="w">landmarks</span> <span class="w">give</span> <span class="w">an</span> <span class="w">offset</span> <span class="w">D(p)</span> <span class="w">at</span> <span class="w">every</span> <span class="w">point.</span></div>
+<div id="s05-t6" class="clip cap" style="" data-start="15.400" data-duration="14.200" data-track-index="5"><span class="w">A</span> <span class="w">sample</span> <span class="w">at</span> <span class="w">p</span> <span class="w">reads</span> <span class="w">the</span> <span class="w">scan</span> <span class="w">at</span> <span class="w">p</span> <span class="w">+</span> <span class="w">D(p).</span></div>
+<div id="s05-t7" class="clip cap" style="" data-start="30.400" data-duration="19.200" data-track-index="5"><span class="w">Every</span> <span class="w">sample</span> <span class="w">does</span> <span class="w">the</span> <span class="w">same.</span> <span class="w">The</span> <span class="w">volume</span> <span class="w">never</span> <span class="w">moves.</span></div>
+<div id="s05-t8" class="clip cap" style="" data-start="50.400" data-duration="9.000" data-track-index="5"><span class="w">The</span> <span class="w">ultrasound</span> <span class="w">point</span> <span class="w">reads</span> <span class="w">the</span> <span class="w">MRI</span> <span class="w">where</span> <span class="w">the</span> <span class="w">expert</span> <span class="w">marked</span> <span class="w">it.</span></div>
+<div id="s05-t9" class="clip src" style="" data-start="0.500" data-duration="59.000" data-track-index="5">2D slice of the scan · RESECT Case 1</div>
+<div id="s05-amt" class="clip num" style="left:0;right:0;top:120px" data-start="30" data-duration="20" data-track-index="6"><div class="v aqua" style="font-size:72px"><span id="s05-amtv">0</span>%</div></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s05-t1", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power2.inOut"}, 0.300);
+tl.to("#s05-t1", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 59.780);
+tl.fromTo("#s05-t2", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 0.600);
+tl.to("#s05-t2", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 59.780);
+tl.fromTo("#s05-p3", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 0.000);
+tl.to("#s05-p3", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 59.700);
+tl.fromTo("#s05-t5 .w", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power4.out"}, 1.050);
+tl.to("#s05-t5", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 14.380);
+tl.fromTo("#s05-t6 .w", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power4.out"}, 15.450);
+tl.to("#s05-t6", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 29.380);
+tl.fromTo("#s05-t7 .w", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power4.out"}, 30.450);
+tl.to("#s05-t7", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 49.380);
+tl.fromTo("#s05-t8 .w", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power4.out"}, 50.450);
+tl.to("#s05-t8", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 59.180);
+tl.fromTo("#s05-t9", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 0.500);
+tl.to("#s05-t9", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 59.280);
+tl.fromTo("#s05-amt", {opacity: 0}, {opacity: 1, duration: .4}, 30);(function(){const o={v:0};const el=document.querySelector("#s05-amtv");tl.fromTo(o,{v:0},{v:100,duration:14,ease:"sine.inOut",onUpdate:()=>{el.textContent=Math.round(o.v)}},32);})();tl.to("#s05-amt", {opacity: 0, duration: .2}, 49.7);
+tl.set({}, {}, 60);
+window.__timelines["s05"] = tl;
+</script>
+</template>
