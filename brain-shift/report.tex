@@ -5,8 +5,15 @@
 \begin{document}
 \setlength{\emergencystretch}{2em}
 \title{Rendering Brain Shift from Sparse Landmarks\\Interactive MRI Cutaways for RESECT Case 1}
-\author{Course draft --- four names and NPMs pending}
+\author{Muhammad Aldo Fahrezy (2406423055)}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
+\author{Naufal Zafran Fadil (2406402542)}
+\affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
+\author{Sean Marcello Maheron (2406401792)}
+\affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
+\author{Ganesha Taqwa (2406425640)}
+\affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
+\renewcommand{\shortauthors}{Fahrezy, Fadil, Maheron and Taqwa}
 \begin{abstract}
 A small change inside a volume can be difficult to see from its exterior. We investigate how to draw an estimated deformation while retaining a fixed anatomical reference. An interactive WebGL2 renderer displays preoperative MRI from RESECT Case 1 alongside a warped copy. Corresponding points in MRI and intraoperative ultrasound constrain a three-dimensional sampling field. We ray march the deformed volume, shade its exterior and expose an oblique section through a selected landmark pair. Viewers can inspect grayscale intensity, displacement, approximate tissues and sensitivity to the choice of landmarks. Dashed contours preserve the original boundaries during animation. Two views at 432 pixels per side ran at about 60 animation callbacks per second on an Apple M1. A distance map that accounts for the warp cut the samples per pixel from about 110 to 6 without changing any of 1,024 test images. On one AMD laptop and one view, it made a four times finer ray step faster than the original march, while reducing visibly wrong surface pixels from 0.95\% to 0.19\%. At the default cut, a comparison pane shows that 32--43\% of the moved surface pixels changed the two pictures by less than 8 of 255 levels. Independent sampling checks agreed with rendered slices within one grayscale level. In leave-one-out tests, the fitted field improved on the identity map before resection (1.42 versus 1.82 mm mean error) but performed slightly worse after resection (3.60 versus 3.56 mm). This difference limits what viewers can infer from close visual alignment. A separate controlled projection experiment illustrates how a viewing direction can hide displacement completely.
 \end{abstract}
@@ -285,12 +292,12 @@ A linked pair of cutaways lets the viewer inspect a local change without losing 
 
 \section{Member contributions}
 \begin{itemize}
-\item Member 1 --- name, NPM and verified work pending.
-\item Member 2 --- name, NPM and verified work pending.
-\item Member 3 --- name, NPM and verified work pending.
-\item Member 4 --- name, NPM and verified work pending.
+\item Muhammad Aldo Fahrezy (2406423055): task A, landmark sensitivity.
+\item Naufal Zafran Fadil (2406402542): task B, empty-space skipping.
+\item Sean Marcello Maheron (2406401792): task C, shading and accuracy.
+\item Ganesha Taqwa (2406425640): task D, comparative visualization.
 \end{itemize}
-The team must review the implementation, identify its own substantive work and record evidence of authorship before submission. External assistance is disclosed in the implementation section.
+Each member is responsible for the listed task and presents it in the video. The implementation section describes the AI assistance used for the code and text.
 
 \section*{References}
 \raggedright
