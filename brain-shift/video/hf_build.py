@@ -196,10 +196,12 @@ def s01():
             'white-space:normal;text-align:left', enter='words')   # beat-locked: 3.70s (vol-11 strong cue)
     sc.text('Interactive MRI cutaways for RESECT Case 1', 4.6, 6.2,
             style='left:96px;top:540px;font:300 34px Roboto;color:#a5b3c1;text-align:left', enter='blur')
-    names = ' · '.join(NAMES)
-    sc.text(names, 6.0, 4.8, style='left:96px;top:640px;font:400 22px Roboto;color:#e9f0f6;text-align:left', enter='fade')
+    # Two names a line, so the block stays in the left column beside the footage.
+    names = ' · '.join(NAMES[:2]) + '<br>' + ' · '.join(NAMES[2:])
+    sc.text(names, 6.0, 4.8, style='left:96px;top:630px;font:400 26px Roboto;line-height:1.5;color:#e9f0f6;text-align:left',
+            enter='fade')
     sc.text('Universitas Indonesia · CSCE604029 Computer Graphics', 6.3, 4.5,
-            style='left:96px;top:680px;font:400 20px Roboto;color:#a5b3c1;text-align:left', enter='fade')
+            style='left:96px;top:722px;font:400 24px Roboto;color:#b3bfca;text-align:left', enter='fade')
     return sc
 
 
