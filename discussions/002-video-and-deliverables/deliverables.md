@@ -7,14 +7,15 @@ Draft by Claude for nzafranf, 20 December 2026. Nothing here is final.
 
 ## Checklist
 
-| Deliverable | What the brief asks for | State on 20 December |
+| Deliverable | What the brief asks for | State on 21 December |
 |---|---|---|
-| Code and assets | Clear structure, comments on important parts, all assets | Viewer works. Task B is in pull request #2; A, C and D have not been opened yet |
+| Code and assets | Clear structure, comments on important parts, all assets | Viewer works. Tasks A to D are merged into `brain-shift-uncertainty` |
 | README | Install steps, dependencies, and commands that reproduce the report's results | Exists, but several commands only work on macOS |
-| Report | 6–8 pages, ACM format, 10 required sections | Draft exists. Names, NPMs, member contributions and the new results are missing |
+| Report | 6–8 pages, ACM format, 10 required sections | Draft exists. Names, NPMs and task owners are in a pull request. Each member's own contribution text is missing |
 | Video | 10–15 minutes, explains the methods, shows the app running, **all members take part** | Plan only: [video-plan.md](video-plan.md) |
 
-Keep NPMs out of this repository, because it is public. Add them only to the submitted report.
+Names and NPMs may appear in the report in this repository (Zafran, 21 December). Each member still has
+to send one or two sentences on what they did and checked themselves.
 
 ## How we are graded
 

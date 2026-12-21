@@ -22,7 +22,7 @@ are implemented, a **live demonstration**, results, conclusions, and **all membe
 
 ## Structure (about 12 min 45 s)
 
-| # | Part | Time | Speaker (proposed) | On screen | The one thing to say |
+| # | Part | Time | Speaker (A to D settled) | On screen | The one thing to say |
 |---|---|---:|---|---|---|
 | 1 | Opening | 0:30 | Aldo | Best cutaway, shift playing | The brain moves during surgery, so the scan made beforehand goes out of date |
 | 2 | Problem and data | 1:00 | Ganesh | Animation, then matched MRI and ultrasound | We have a detailed old scan and a few matched points. How do we show what may have moved? |
@@ -86,7 +86,8 @@ words and records them. Draft format:
    written (planned for 23 December).
 2. Voice only, no faces: Zafran's preference. Does anyone disagree? The brief says all members must take
    part but doesn't mention cameras, so show each speaker's name on screen while they talk.
-3. Does everyone agree with the speakers and times?
+3. Settled for the task parts: each member explains their own task (Aldo A, Zafran B, Sean C, Ganesha D),
+   as Zafran decided on 21 December. Are the speakers for the shared parts and the times OK?
 4. Which comparisons with earlier work can we finish by 23 December? See
    [deliverables.md](deliverables.md#comparisons-with-previous-work).
 5. Who edits the final video and uploads it?
