@@ -189,6 +189,10 @@ async function measure(timed){
         const {on,all}=arrowOracle(model,frame,depth,base1,t);
         {
           const footprintOn=differing(on,base1),footprintAll=differing(all,base1);
+          // The viewer's existing colour map of movement, as the baseline for the arrows' footprint.
+          setup('off',false);draw('motion',t,SIZE);
+          const colourMap=differing(pane(canvas(),1,SIZE),base1);
+          setup('off',false);draw('off',t,SIZE);
           // 5. Counts for the report.
           setup('hidden',false);draw('off',t,SIZE);
           const n=compare.counts(),moved=n.seen+n.hidden;
@@ -202,7 +206,7 @@ async function measure(timed){
           let along=0,total=0;
           for(let i=0;i<n.data.length;i+=4)if(n.data[i]>=2&&n.data[i]<=3){along+=n.data[i+3]/20;total+=n.data[i+2]/20}
           results.views.push({stage,pair:pair+1,yaw,pitch,clip,surface:n.surface,moved,seen:n.seen,hidden:n.hidden,spurious:n.spurious,
-            sweep,inPlaneShare:total?along/total:0,arrowPixels:footprintOn,arrowPixelsNoDepth:footprintAll});
+            sweep,inPlaneShare:total?along/total:0,arrowPixels:footprintOn,arrowPixelsNoDepth:footprintAll,colourMapPixels:colourMap});
         }
       }
     }
@@ -252,15 +256,15 @@ async function measure(timed){
     choose('after');by('pairs').children[0].click();orbit(0,0);by('clip').value=0;
     const pixel=new Uint8Array(4);
     const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-    const configs=[['baseline','off',false],['arrows','off',true],['difference','diff',false],['hidden motion','hidden',false],['difference + arrows','diff',true]];
+    const configs=[['baseline','off',false],['colour map','off',false,'motion'],['arrows','off',true],['difference','diff',false],['hidden motion','hidden',false],['difference + arrows','diff',true]];
     for(const size of [432,640])for(let round=0;round<4;round++)
-      for(const [name,mode,arrows] of (round%2?[...configs].reverse():configs)){
+      for(const [name,mode,arrows,bands='off'] of (round%2?[...configs].reverse():configs)){
         setup(mode,arrows);
         const ms=[];
         for(let i=-3;i<12;i++){
           await tick();
           const began=performance.now();
-          draw('off',.5-.5*Math.cos(2*Math.PI*i/12),size);sync();
+          draw(bands,.5-.5*Math.cos(2*Math.PI*i/12),size);sync();
           if(i>=0)ms.push(performance.now()-began);
         }
         times.push({size,name,round,ms});
@@ -322,7 +326,9 @@ try{
     'changed without moving %':pct(sum(rows,'spurious')/sum(rows,'surface')),
     'in-plane share of shift':round(rows.reduce((s,v)=>s+v.inPlaneShare,0)/rows.length),
     'arrow pixels per view':Math.round(sum(rows,'arrowPixels')/rows.length),
-    '… without depth test':Math.round(sum(rows,'arrowPixelsNoDepth')/rows.length)});
+    '… without depth test':Math.round(sum(rows,'arrowPixelsNoDepth')/rows.length),
+    'colour map pixels per view':Math.round(sum(rows,'colourMapPixels')/rows.length),
+    'moved pixels per view':Math.round(sum(rows,'moved')/rows.length)});
   const summary=[];
   for(const stage of ['before','after'])for(const clip of [0,30,85])
     summary.push({stage,cut:clip,...group(results.views.filter(v=>v.stage===stage&&v.clip===clip))});
@@ -341,7 +347,7 @@ try{
   if(timed){
     for(const size of [432,640]){
       const base=median(times.filter(v=>v.size===size&&v.name==='baseline').flatMap(v=>v.ms));
-      for(const name of ['baseline','arrows','difference','hidden motion','difference + arrows']){
+      for(const name of ['baseline','colour map','arrows','difference','hidden motion','difference + arrows']){
         const ms=median(times.filter(v=>v.size===size&&v.name===name).flatMap(v=>v.ms));
         overhead.push({size,mode:name,'median ms':round(ms),'vs baseline':round(ms/base)});
       }
