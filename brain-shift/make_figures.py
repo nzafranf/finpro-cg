@@ -363,67 +363,74 @@ def comparison():
 
 # ------------------------------------------------------------------ Figure 5
 def charts():
-    """Three plain charts: held-out error (A), error against time (C with B), and the limits of D."""
-    sens, acc, times, cmp = load('sensitivity-results.json'), load('accuracy.json'), load('accuracy-times.json'), load('compare.json')
-    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.85), gridspec_kw={'wspace': .32, 'width_ratios': [1.25, 1, 1]})
-    fig.subplots_adjust(left=.06, right=.995, bottom=.2, top=.9)
-    for ax in axes:
-        ax.grid(True, color='#ebebeb', lw=.5); ax.set_axisbelow(True)
-        ax.tick_params(length=0, pad=2)
-        for side in ('left', 'bottom'):
-            ax.spines[side].set_color('#9a9a9a')
+    """Line plots in the manner of the reference paper: framed axes, no grid, a title, a small legend."""
+    acc, times, cmp = load('accuracy.json'), load('accuracy-times.json'), load('compare.json')
+    sans = {'family': 'Calibri'}
+    style = {'font.family': 'Calibri', 'font.size': 7.5, 'axes.titlesize': 8.5, 'axes.labelsize': 7.5,
+             'xtick.labelsize': 7, 'ytick.labelsize': 7, 'legend.fontsize': 7, 'axes.spines.top': True,
+             'axes.spines.right': True, 'axes.linewidth': .6, 'axes.edgecolor': '#222222',
+             'xtick.direction': 'out', 'ytick.direction': 'out', 'xtick.major.size': 2.5, 'ytick.major.size': 2.5,
+             'mathtext.fontset': 'custom', 'mathtext.it': 'Calibri:italic', 'mathtext.rm': 'Calibri'}
+    GRAY_LINE, BLUE_LINE = '#e06666', '#6fa8dc'
+    AMBER_LINE, TEAL_LINE = '#f1b33c', '#45b5a6'
+    with plt.rc_context(style):
+        fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.9), gridspec_kw={'wspace': .3})
+        fig.subplots_adjust(left=.06, right=.99, bottom=.21, top=.87)
 
-    # (a) Held-out error per landmark after resection: no warp against the warp.
-    ax = axes[0]
-    rows = sens['after']['rows']
-    pairs = np.array([r['pair'] for r in rows])
-    ax.bar(pairs - .19, [r['identity'] for r in rows], width=.36, color='#c9c9c9', label='no warp')
-    ax.bar(pairs + .19, [r['held'] for r in rows], width=.36, color=TEAL, label='warp')
-    ax.set_xticks(pairs); ax.set_xlim(.4, len(pairs) + .6); ax.set_ylim(0, 11)
-    ax.grid(axis='x', visible=False)
-    ax.set_xlabel('landmark pair (after resection)'); ax.set_ylabel('held-out error (mm)')
-    ax.legend(loc='upper left', ncol=2, handlelength=1, handletextpad=.4, columnspacing=1, borderaxespad=.2)
-    ax.set_title('(a) Landmark prediction', loc='left', pad=4)
+        def line(ax, xs, ys, colr, label):
+            ax.plot(xs, ys, color=colr, lw=1.0, marker='o', ms=3.2, mfc=colr, mec=colr, label=label)
 
-    # (b) Visible error against frame time for each ray step, with and without skipping.
-    ax = axes[1]
-    med = {(t['name'], t['skip']): t['median'] for t in times['times'] if t['group'] == 'step'}
-    ys = [s['visiblePercent'] for s in acc['steps']]
-    for skip, colr in ((False, '#8a8a8a'), (True, BLUE)):
-        xs = [med[(f'{s["step"]:g}', skip)] for s in acc['steps']]
-        ax.plot(xs, ys, color=colr, lw=1.1, marker='o', ms=2.8, mec='white', mew=.4)
-        if skip:
-            for s, x, y in zip(acc['steps'], xs, ys):
-                ax.text(x * .9, y, f'{s["step"]:g}', fontsize=5.8, color=MUTED, ha='right', va='center')
-    ax.text(70, 2.4, 'all samples', color='#6f6f6f', fontsize=6.5)
-    ax.text(60, .19, 'with skipping', color=BLUE, fontsize=6.5, va='center')
-    ax.set_xscale('log'); ax.set_yscale('log'); ax.minorticks_off()
-    ax.set_xlim(8, 230); ax.set_ylim(.13, 30)
-    ax.set_xticks([10, 30, 100]); ax.set_xticklabels(['10', '30', '100'])
-    ax.set_yticks([.2, 1, 5, 20]); ax.set_yticklabels(['0.2', '1', '5', '20'])
-    ax.set_xlabel('frame time (ms)'); ax.set_ylabel('visibly wrong pixels (%)')
-    ax.set_title('(b) Ray step: error and cost', loc='left', pad=4)
+        def legend(ax, loc):
+            lg = ax.legend(loc=loc, frameon=True, fancybox=False, edgecolor='#bbbbbb', framealpha=1,
+                           borderpad=.35, handlelength=1.6, handletextpad=.5, labelspacing=.25)
+            lg.get_frame().set_linewidth(.5)
 
-    # (c) Share of moved pixels whose picture did not change, as each limit varies alone.
-    ax = axes[2]
-    share = {(w['moved at least (mm)'], w['changed by (of 255)']): w['hidden % of moved'] for w in cmp['sweeps']}
-    groups = [('picture change (levels)', [(1, 4, '4'), (1, 8, '8'), (1, 16, '16')]),
-              ('movement (mm)', [(.5, 8, '0.5'), (1, 8, '1'), (2, 8, '2')])]
-    y, ticks, labels = 1.0, [], []
-    for g, (name, items) in enumerate(groups):
-        ax.text(0, y - .85, name, fontsize=6.3, color=MUTED, ha='left', va='center')
-        for mm, lv, lab in items:
-            v = share[(mm, lv)]
-            ax.barh(y, v, height=.62, color=BLUE if (mm, lv) == (1, 8) else '#b3cff1')
-            ax.text(v + 1.2, y, f'{v:.0f}%', va='center', fontsize=6.2)
-            ticks.append(y); labels.append(lab); y += 1
-        y += 1.2
-    ax.set_yticks(ticks); ax.set_yticklabels(labels); ax.set_ylim(y - 1.0, -.1)
-    ax.set_xlim(0, 72); ax.grid(axis='y', visible=False)
-    ax.set_xlabel('moved but unchanged (%)')
-    ax.set_title('(c) Hidden share vs. limits', loc='left', pad=4)
-    fig.savefig(OUT / 'fig-charts.pdf', bbox_inches='tight', pad_inches=.01)
-    plt.close(fig)
+        # Ray step: visible error against frame time, with and without skipping.
+        ax = axes[0]
+        med = {(t['name'], t['skip']): t['median'] for t in times['times'] if t['group'] == 'step'}
+        err = [st['visiblePercent'] for st in acc['steps']]
+        plain = [med[(f'{st["step"]:g}', False)] for st in acc['steps']]
+        skip = [med[(f'{st["step"]:g}', True)] for st in acc['steps']]
+        line(ax, plain, err, GRAY_LINE, 'All samples')
+        line(ax, skip, err, BLUE_LINE, 'Skipping')
+        # Each step has the same error on both curves; label it once, on the right of the red point.
+        for k, (st, x, y) in enumerate(zip(acc['steps'], plain, err)):
+            last = k == len(err) - 1
+            ax.text(x if last else x + 5, y * (.74 if last else 1), f'$\\Delta={st["step"]:g}$', fontsize=6.3,
+                    va='top' if last else 'center', ha='right' if last else 'left')
+        ax.set_yscale('log'); ax.minorticks_off()
+        ax.set_yticks([.1, .2, .5, 1, 2, 5, 10, 20]); ax.set_yticklabels(['0.1', '0.2', '0.5', '1', '2', '5', '10', '20'])
+        ax.set_xlim(0, 200); ax.set_ylim(.1, 26)
+        ax.set_xlabel('Frame time (ms)'); ax.set_ylabel('Visibly wrong pixels (%)')
+        ax.set_title('Ray step $\\Delta$ (mm)', pad=5)
+        legend(ax, 'upper right')
+
+        # The share of moved pixels that the pictures hide, as each limit varies, per stage.
+        totals = {}
+        for v in cmp['views']:
+            if v['clip'] not in (0, 30):
+                continue
+            for w in v['sweep']:
+                key = (v['stage'], w['mm'], w['levels'])
+                m, h = totals.get(key, (0, 0))
+                totals[key] = (m + w['moved'], h + w['hidden'])
+        share = {k: 100 * h / m for k, (m, h) in totals.items() if m}
+        for ax, title, xlabel, xs, key in (
+                (axes[1], 'Picture-change limit', 'Changed by at least (levels of 255)', [4, 8, 16], lambda x: (1, x)),
+                (axes[2], 'Movement limit', 'Moved by at least (mm)', [.5, 1, 2], lambda x: (x, 8))):
+            for stage, colr, name in (('before', AMBER_LINE, 'Before resection'), ('after', TEAL_LINE, 'After resection')):
+                line(ax, xs, [share[(stage, *key(x))] for x in xs], colr, name)
+            ax.set_xscale('log', base=2); ax.minorticks_off()
+            ax.set_xticks(xs); ax.set_xticklabels([f'{x:g}' for x in xs])
+            ax.set_xlim(xs[0] / 1.25, xs[-1] * 1.25); ax.set_ylim(0, 80)
+            d = xs[1]
+            ax.axvline(d, color='#cccccc', lw=.6, ls=(0, (2, 2)), zorder=0)
+            ax.text(d * 1.04, 3, 'default', fontsize=6.3, color='#777777', ha='left', va='bottom')
+            ax.set_xlabel(xlabel); ax.set_ylabel('Moved but unchanged (%)')
+            ax.set_title(title, pad=5)
+            legend(ax, 'upper left')
+        fig.savefig(OUT / 'fig-charts.pdf', bbox_inches='tight', pad_inches=.01)
+        plt.close(fig)
 
 
 # ------------------------------------------------------------------ Figure 6, one column
