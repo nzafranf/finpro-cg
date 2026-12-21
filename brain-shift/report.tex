@@ -30,7 +30,7 @@ Brain shift during surgery changes the correspondence between preoperative MRI a
 \maketitle
 
 \section{Introduction}
-Local tissue deformation can be difficult to identify in a surface rendering when the brain's external silhouette remains largely unchanged. Cross-sectional views reveal internal structures but provide limited spatial context. We combine volume rendering and an interactive cutaway plane to display both the internal anatomy and the surrounding surface. The reference and warped views share the same camera and lighting, allowing direct comparison of corresponding anatomical features.
+Surgeons plan with a preoperative MRI, but the brain shifts once surgery begins, and a rendering of the estimated shift can look convincing even where the estimate is wrong. Local tissue deformation can also be difficult to identify in a surface rendering when the brain's external silhouette remains largely unchanged. Cross-sectional views reveal internal structures but provide limited spatial context. We combine volume rendering and an interactive cutaway plane to display both the internal anatomy and the surrounding surface. The reference and warped views share the same camera and lighting, allowing direct comparison of corresponding anatomical features.
 
 Our data come from RESECT Case 1~[1,2]: a preoperative MRI and two sets of landmarks that pair MRI positions with positions in intraoperative ultrasound (US), one before and one after resection. Both rendered brains in Figure~\ref{fig:teaser} come from the same MRI; only a separate slice view shows the acquired ultrasound (Figure~\ref{fig:slices}). The landmarks constrain a smooth three-dimensional field, and the warped pane samples the MRI through it. We evaluate rendering fidelity and landmark prediction error separately.
 
@@ -238,7 +238,7 @@ Step & Visible & Far & all & skip & all & skip\\
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{figures/fig-compare.pdf}
-\caption{Comparison of the enlarged region in Figure~\ref{fig:teaser} at full warp. (c) Brightness differences concentrate along thin bands. (d) Hatching indicates estimated displacement of at least 1 mm and a brightness difference below eight levels. Across eight post-resection views at zero cut depth, 32\% of displaced surface pixels met both criteria. (e, f) Arrows at threefold scale with depth testing off and on. Arrow pixel counts are means over the same eight views. Derived from RESECT~[1,2,3] under CC BY 4.0.}
+\caption{Comparison of the enlarged region in Figure~\ref{fig:teaser} at full warp. (c) Brightness differences concentrate along thin bands. (d) Hatching indicates estimated displacement of at least 1 mm and a brightness difference below eight levels. Across eight post-resection views at zero cut depth, 32\% of the pixels displaced by at least 1 mm changed by less than eight levels. (e, f) Arrows at threefold scale with depth testing off and on. Arrow pixel counts are means over the same eight views. Derived from RESECT~[1,2,3] under CC BY 4.0.}
 \Description{Six enlarged views: the two MRI panes, a difference image, a hidden-motion map and two images with arrows.}
 \label{fig:compare}
 \end{figure*}
