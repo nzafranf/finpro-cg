@@ -15,3 +15,4 @@ brag-output/*.jpg
 brag-output/render.log
 brag-output/check.json
 brag-output/check.err
+brag-output/.*.hf-transaction-*/
