@@ -9,7 +9,7 @@ function comparison({gl,display,by,mainProgram}){
   let movedMM=MOVED_MM,seenLevels=SEEN_LEVELS;
   let program,fbo,colors,depths,width=0,height=0,frame=null,probe=null,uniforms={};
   let probeBox,scratch,statsTimer=0,hoverQueued=false;
-  const mode=()=>by('compare').value;
+  const mode=()=>by('compareMode').value;
   // The third pane exists only while a comparison is chosen.
   const panes=()=>mode()==='off'?2:3;
   const active=()=>mode()!=='off'||by('arrows').checked;

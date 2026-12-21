@@ -20,7 +20,7 @@ async function measure(timed){
   const SIZE=432,BIAS=1.5;
   const choose=stage=>{by('stage').value=stage;by('stage').dispatchEvent(new Event('change'))};
   const setup=(mode,arrows,behind=true,scale=1)=>{
-    by('compare').value=mode;by('arrows').checked=arrows;by('hideBehind').checked=behind;by('arrowScale').value=scale;
+    by('compareMode').value=mode;by('arrows').checked=arrows;by('hideBehind').checked=behind;by('arrowScale').value=scale;
   };
   const canvas=()=>{
     const d=new Uint8Array(display.width*display.height*4);

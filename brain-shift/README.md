@@ -1,6 +1,50 @@
-# Brain shift / Study 01
+# Rendering brain shift from sparse landmarks
 
-Open [index.html](index.html) directly in Chrome with WebGL2 enabled. The viewer runs offline with the files in this directory. No build or server is required.
+An interactive WebGL2 viewer that shows a brain MRI next to an estimate of how the brain moved during surgery. Course project for Computer Graphics (CSCE604029), Universitas Indonesia.
+
+## Quick start
+
+**To run the viewer,** open [index.html](index.html) in Google Chrome. It works offline, with no installation, build or server. It needs a computer with WebGL2, which includes most integrated graphics from recent years. Loading takes a few seconds.
+
+1. Choose **3D cutaway** and press **Play shift**. The left pane stays fixed and the right pane moves.
+2. Drag to rotate. Move **Cut** and **Warp** to change the section and the amount of movement.
+3. Try each part of the project in the 3D cutaway:
+
+| Part | Owner | Where to find it |
+|---|---|---|
+| A. Landmark sensitivity | Muhammad Aldo Fahrezy | MRI overlay: **Landmark sensitivity** |
+| B. Empty-space skipping | Naufal Zafran Fadil | **Skip empty space** |
+| C. Shading and accuracy | Sean Marcello Maheron | **Surface shading** and **Ray step** |
+| D. Comparative visualization | Ganesha Taqwa | **Compare** and **Displacement arrows** |
+
+## Install the tools for the checks
+
+Only the checks and measurements need these. Use Python 3.10 or newer, Node.js 22 or newer, and Google Chrome.
+
+```sh
+python -m pip install -r requirements.txt
+```
+
+- Use `python3` in place of `python` if your system needs it. On Windows use `python`.
+- If Chrome is not in its usual place, set the `CHROME` environment variable to its path.
+- Two optional animation exports (`browser-test.py --loop`, `--motion` and `--tissue`) also need `webpmux` from [libwebp](https://developers.google.com/speed/webp/download).
+- The browser checks keep the graphics chip busy for a minute or more. Plug a laptop in.
+
+## Reproduce the report's results
+
+Run these from this folder.
+
+| Result in the report | Command | Writes |
+|---|---|---|
+| Matched visualization benchmark | `node benchmark.mjs`, then `python -B check_benchmark.py` | `benchmark.json`, `bench-*.png` |
+| Landmark fit and prediction | `python -B test_landmarks.py` | nothing |
+| Landmark sensitivity (A) | `python -B sensitivity.py`, `python -B test_sensitivity.py`, `node benchmark.mjs --sensitivity` | nothing |
+| Empty-space skipping (B) | `node test-occupancy.js`, `node check-skipping.mjs` | `skipping.json` |
+| Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
+| Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
+| Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
+
+Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
 
 ## Task A · Landmark sensitivity
 
@@ -14,7 +58,7 @@ How does the display affect what a viewer can see of a 3D deformation? Start wit
 
 ## Matched 3D benchmark
 
-Run from this folder on macOS with Node (tested v25.9.0), installed Google Chrome, Python, NumPy and Pillow. The first command replaces the three benchmark screenshots and [raw measurements](benchmark.json) using an isolated headless Chrome profile. The second independently checks the saved results without launching Chrome. Report numbers describe the recorded run.
+Run from this folder. The recorded run used macOS and Node v25.9.0. The first command replaces the three benchmark screenshots and [raw measurements](benchmark.json) using an isolated headless Chrome profile. The second independently checks the saved results without launching Chrome. Report numbers describe the recorded run.
 
 ```sh
 node benchmark.mjs
@@ -378,17 +422,10 @@ In the phantom or synthetic mode, select the resulting file under Import MRI JSO
 
 Keep the source outside Git. Record the case ID, input SHA-256, shape, affine, spacing, window, attribution, license and modifications with any derived file. Verify qform/sform consistency and inspect laterality and corresponding slices independently. Test fixtures are invented arrays only. A local file's identifier is supplied by the operator and cannot establish provenance. Sparse landmarks cannot supply dense calibrated uncertainty.
 
-## Course deliverables and responsibility
+## Report, sources and AI assistance
 
-[report.tex](report.tex) uses the existing ACM TOG class options. The desktop editor compiled the source successfully. The earlier standalone cached Tectonic installation lacked acmart.cls. Check final pagination (6–8 pages), figure placement, member names, NPMs, contributions and citations before exporting report.pdf. The report discusses [Geshvadi et al.](https://pubmed.ncbi.nlm.nih.gov/40360961/), [Frisken et al.](https://doi.org/10.1109/TMRB.2021.3122357), RESECT and [ReMIND](https://www.cancerimagingarchive.net/collection/remind/).
+[report.tex](report.tex) uses the ACM class `acmart` (`acmtog`), which TeX Live and MiKTeX provide. Compile it twice with `pdflatex report.tex`.
 
-OpenAI Codex produced the initial and revised project-specific code, experiments, browser captures and documentation under the owner's direction. WebGL2 provides graphics primitives, NumPy, SciPy and Pillow support conversion, and the traversal idea is attributed above. The team must review and substantively implement its own graphics work, disclose assistance and record actual contributions. No completed student contributions are claimed.
+The report lists the data sources, the borrowed ideas and each member's part. WebGL2 provides the graphics primitives. NumPy, SciPy and Pillow support data preparation, and Matplotlib draws two figures. OpenAI Codex and Anthropic's Claude wrote much of the code, checks and text under the members' direction, as described in the report's implementation section.
 
-Suggested future roles only, subject to agreement
-
-- Ganesh could profile ray marching and verify rendering behavior on the presentation Mac.
-- Zafran could verify RESECT provenance, orientation and preprocessing.
-- Sean could extend the oblique checks to per-pixel comparisons and evaluate overlay readability.
-- The project owner could coordinate integration, review references and finalize the report.
-
-All members must participate in the 10–15 minute video. Show how a held-out pair can disagree with the warp. Demonstrate single versus union, the X projection ambiguity, Z slice and the measured comparisons. Include implementation, required assets, report.pdf and video in the group ZIP for SCeLE. The assignment deadline is 25 December 2026 at 23.55 WIB.
+`python -B make_zip.py "GROUP NAME" --report report.pdf --video video.mp4` builds the ZIP for submission from the committed files.
