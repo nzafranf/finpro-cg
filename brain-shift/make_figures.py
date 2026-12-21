@@ -343,7 +343,7 @@ def comparison():
     after = next(r for r in cmp['summary'] if r['stage'] == 'after' and r['cut'] == 0)
     panels = [('pre', '(a) Pre-op MRI', ''), ('mri3', '(b) Warped MRI', ''),
               ('difference', '(c) Image difference', 'brightness gap of (a) and (b)'),
-              ('hidden', '(d) Hidden motion', f'{after["hidden % of moved"]:.0f}% of moved pixels unchanged'),
+              ('hidden', '(d) Hidden motion', f'{after["hidden % of moved"]:.0f}% below threshold across 8 views'),
               ('arrowsNoDepth', '(e) Arrows, no depth test', f'{after["… without depth test"]} arrow pixels per view'),
               ('arrowsDepth', '(f) Arrows, depth test', f'{after["arrow pixels per view"]} arrow pixels per view')]
     cell = WIDTH / 6 - .02
@@ -356,7 +356,7 @@ def comparison():
         show(ax, cut(a, tuple(round(v * k) for v in ZOOM)))
         ax.set_title(title, pad=2.5)
         if note:
-            ax.text(.5, -.04, note, transform=ax.transAxes, ha='center', va='top', fontsize=6.2)
+            ax.text(.5, -.04, note, transform=ax.transAxes, ha='center', va='top', fontsize=5.8 if name == 'hidden' else 6.2)
     fig.savefig(OUT / 'fig-compare.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
     plt.close(fig)
 

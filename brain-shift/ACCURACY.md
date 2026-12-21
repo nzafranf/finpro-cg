@@ -111,4 +111,4 @@ Set `CHROME` if Chrome is not in its usual place. The saved numbers come from Ch
 - The reference is a finer version of our own renderer. It shows sampling error, not whether the surface matches the real brain.
 - "Visibly different" is a fixed threshold of 8 levels. We ran no viewer study.
 
-Claude (Anthropic) wrote this code and text for Sean. His own review and contribution still need to be recorded before submission.
+Claude (Anthropic) wrote this code and text for Sean. Sean reviewed this study on 21 December 2026. He ran the GPU timing on his own laptop (AMD Radeon, Windows, Chrome 159), checked the report's task C numbers against accuracy.json and accuracy-times.json, and corrected the report text where it overstated or left out what the data show (PR #24). He kept the 0.75 mm step, six shadow samples and central differences at 0.85 mm as the defaults.
