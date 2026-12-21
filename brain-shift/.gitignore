@@ -1,1 +1,4 @@
 accuracy-captures/
+
+# Panels rendered by capture_figures.mjs (about 24 MB); make_figures.py turns them into figures/*.pdf
+figures/raw/

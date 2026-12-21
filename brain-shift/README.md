@@ -42,6 +42,7 @@ Run these from this folder.
 | Empty-space skipping (B) | `node test-occupancy.js`, `node check-skipping.mjs` | `skipping.json` |
 | Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
 | Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
+| Report figures (teaser, ray steps, overview, comparison, charts, samples) | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/raw/` (not committed), `figures/fig-*.pdf` |
 | Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
 
 Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
@@ -428,7 +429,7 @@ Keep the source outside Git. Record the case ID, input SHA-256, shape, affine, s
 
 ## Report, sources and AI assistance
 
-[report.tex](report.tex) uses the ACM class `acmart` (`acmtog`), which TeX Live and MiKTeX provide. Compile it twice with `pdflatex report.tex`.
+[report.tex](report.tex) uses the ACM class `acmart` in the conference layout (`sigconf`), which TeX Live and MiKTeX provide. Compile it twice with `pdflatex report.tex`.
 
 The report lists the data sources, the borrowed ideas and each member's part. WebGL2 provides the graphics primitives. NumPy, SciPy and Pillow support data preparation, and Matplotlib draws two figures. OpenAI Codex and Anthropic's Claude wrote much of the code, checks and text under the members' direction, as described in the report's implementation section.
 

@@ -1,170 +1,159 @@
-% Adapted from ../report/main.tex. Chrome captures by browser-test.py and benchmark.mjs.
 \documentclass[acmtog,nonacm]{acmart}
 \setcopyright{none}
 \settopmatter{printacmref=false}
 \begin{document}
 \setlength{\emergencystretch}{2em}
-\title{Rendering Brain Shift from Sparse Landmarks\\Interactive MRI Cutaways for RESECT Case 1}
-\author{Muhammad Aldo Fahrezy (2406423055)}
+\title[Rendering Brain Shift from Sparse Landmarks]{Rendering Brain Shift from Sparse Landmarks: Interactive MRI Cutaways for RESECT Case 1}
+\author{Muhammad Aldo Fahrezy - 2406423055}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
-\author{Naufal Zafran Fadil (2406402542)}
+\author{Naufal Zafran Fadil - 2406402542}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
-\author{Sean Marcello Maheron (2406401792)}
+\author{Sean Marcello Maheron - 2406401792}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
-\author{Ganesha Taqwa (2406425640)}
+\author{Ganesha Taqwa - 2406425640}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
 \renewcommand{\shortauthors}{Fahrezy, Fadil, Maheron and Taqwa}
 \begin{abstract}
-A small change inside a volume can be difficult to see from its exterior. We investigate how to draw an estimated deformation while retaining a fixed anatomical reference. An interactive WebGL2 renderer displays preoperative MRI from RESECT Case 1 alongside a warped copy. Corresponding points in MRI and intraoperative ultrasound constrain a three-dimensional sampling field. We ray march the deformed volume, shade its exterior and expose an oblique section through a selected landmark pair. Viewers can inspect grayscale intensity, displacement, approximate tissues and sensitivity to the choice of landmarks. Dashed contours preserve the original boundaries during animation. Two views at 432 pixels per side ran at about 60 animation callbacks per second on an Apple M1. A distance map that accounts for the warp cut the samples per pixel from about 110 to 6 without changing any of 1,024 test images. On one AMD laptop and one view, it made a four times finer ray step faster than the original march, while reducing visibly wrong surface pixels from 0.95\% to 0.19\%. At the default cut, a comparison pane shows that 32--43\% of the moved surface pixels changed the two pictures by less than 8 of 255 levels. Independent sampling checks agreed with rendered slices within one grayscale level. In leave-one-out tests, the fitted field improved on the identity map before resection (1.42 versus 1.82 mm mean error) but performed slightly worse after resection (3.60 versus 3.56 mm). This difference limits what viewers can infer from close visual alignment. A separate controlled projection experiment illustrates how a viewing direction can hide displacement completely.
+Brain shift during surgery changes the correspondence between preoperative MRI and intraoperative anatomy. We developed a WebGL2 viewer that fits a smooth inverse warp to sparse MRI and ultrasound landmark pairs from RESECT Case 1. The viewer ray marches the MRI through an interactive cutaway and displays the original and warped volumes side by side. A leave-one-out sensitivity map shows how removing each landmark pair affects the estimated deformation. Deformation-aware empty-space skipping cut the samples per pixel from about 110 to 6 and preserved all 1,024 test images. On the tested AMD laptop, reducing the ray step from 0.75 to 0.1875 mm and enabling skipping reduced median frame time from 58.3 to 51.6 ms. Across 12 views, the proportion of surface pixels differing from the reference by at least eight levels in any RGB channel fell from 0.95\% to 0.19\%. At the default cut depth, 32--43\% of surface pixels with estimated displacement of at least 1 mm showed a brightness difference below eight levels. Before resection, the warp reduced mean held-out landmark error from 1.82 to 1.42 mm. After resection, a global translation achieved the lowest error (2.87 mm), followed by the identity map (3.56 mm) and the warp (3.60 mm).
 \end{abstract}
+\ccsdesc[500]{Computing methodologies~Rendering}
+\ccsdesc[300]{Computing methodologies~Volumetric models}
+\ccsdesc[300]{Human-centered computing~Scientific visualization}
+\keywords{volume rendering, ray marching, brain shift, deformation, empty-space skipping, comparative visualization, WebGL2}
+\begin{teaserfigure}
+\vspace{10pt}
+\includegraphics[width=\textwidth]{figures/fig-teaser.pdf}
+\caption{Our viewer warps a preoperative MRI toward landmarks measured in intraoperative ultrasound and renders it in a cutaway through a chosen landmark pair. RESECT Case 1 after resection, pair 9, one camera. The first two columns show the whole view without and with the full warp, the other four enlarge the red box as the warp grows. The \emph{MRI} row shows the estimated displacement of tissue features as the warp increases. \emph{Tissue estimates} carry their colors with the warp. \emph{Sensitivity (A)} shows how much the fit changes when pair 9 is left out. \emph{Hidden motion (D)} uses thresholds of 1 mm for displacement and eight levels for brightness change. Teal marks pixels meeting both thresholds, hatched amber displacement alone, and violet brightness change alone. Derived from RESECT~[1,2,3] under CC BY 4.0.}
+\Description{A grid of four rows and six columns of brain cutaways. Each row is one display mode; the columns go from no warp to full warp, first for the whole view and then enlarged around a landmark.}
+\label{fig:teaser}
+\end{teaserfigure}
 \maketitle
+
 \section{Introduction}
-Imagine rotating a shaded brain until a feature appears to move. How much of the apparent change comes from the feature, and how much comes from the camera or the lighting? An exterior surface provides depth cues, yet an interior change may leave the silhouette intact. A flat section reveals internal detail at the cost of the surrounding shape. We combine both views in a single cutaway.
+Surgeons plan with a preoperative MRI, but the brain shifts once surgery begins, and a rendering of the estimated shift can look convincing even where the estimate is wrong. Local tissue deformation can also be difficult to identify in a surface rendering when the brain's external silhouette remains largely unchanged. Cross-sectional views reveal internal structures but provide limited spatial context. We combine volume rendering and an interactive cutaway plane to display both the internal anatomy and the surrounding surface. The reference and warped views share the same camera and lighting, allowing direct comparison of corresponding anatomical features.
 
-Our example uses preoperative MRI and intraoperative ultrasound (US) from RESECT Case 1~[3,9]. Both rendered brains come from the same MRI. Corresponding points supply a target configuration for animation. Only a separate ultrasound pane shows an acquired intraoperative image. We keep the camera fixed across panes so that a viewer can inspect how one feature changes relative to its surroundings.
+Our data come from RESECT Case 1~[1,2]: a preoperative MRI and two sets of landmarks that pair MRI positions with positions in intraoperative ultrasound (US), one before and one after resection. Both rendered brains in Figure~\ref{fig:teaser} come from the same MRI; only a separate slice view shows the acquired ultrasound (Figure~\ref{fig:slices}). The landmarks constrain a smooth three-dimensional field, and the warped pane samples the MRI through it. We evaluate rendering fidelity and landmark prediction error separately.
 
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{resect-after-3d.png}
-\caption{A shared cutting plane exposes pair 9 in the preoperative MRI (left) and the MRI warped toward post-resection ultrasound landmarks (right). The amber and teal rings mark projected endpoints. Bars span 10 mm. Derived from RESECT~[3,9,11] under CC BY 4.0.}
-\Description{Two matching cutaways show a small change inside a section while most of the shaded exterior appears unchanged.}
-\label{fig:pair}
-\end{figure}
-
-The graphics question is how to hold a visual reference steady while the volume deforms. We benchmark three ways of drawing the same section and check sampling coordinates against a CPU implementation. Four extensions build on this viewer: a map of how the warp changes when one landmark is removed, empty-space skipping that stays valid under the warp, a study of ray step, shadows and normals, and a comparison pane with depth-aware displacement arrows. Separately, we test the spatial fit on omitted landmarks. A controlled volume with known shifts lets us isolate errors due to projection and ray sampling, which the sparse observations alone cannot resolve.
-
-\section{Related work}
-Geshvadi et al.~[1] present UVisExplore and use a game to study how viewers interpret registration uncertainty. Their approach highlights a distinction between an encoding and its evaluation. A display can cover all requested pixels and still be misunderstood. The present experiment measures pixel coverage. It has no reader study and cannot rank encodings by decision quality.
-
-Frisken et al.~[2] incorporate uncertainty into robotic path planning, including probabilistic segmentation. In our procedural phantom (Section~\ref{sec:controlled}) the probe is only a control for a prescribed field. There is no trajectory optimization, probability model or estimate of risk. A voxel with several bits set identifies several specified scenarios reaching that voxel. Duplicating one scenario would change a frequency computed from the bits without changing the union. This illustrates why a count cannot be interpreted as calibrated confidence here.
-
-Gleicher et al.~[15] group visual comparison designs into juxtaposition, superposition and explicit encoding of the relationship. Our two panes juxtapose, the displacement arrows superimpose, and the difference and hidden-motion panes encode the relationship explicitly.
-
-Xiao et al.~[3] provide preoperative MRI, intraoperative ultrasound and corresponding landmarks in RESECT. The ReMIND collection~[4] includes preoperative MRI, intraoperative ultrasound and intraoperative MRI from 114 patients. These collections motivate separating the anatomical background from the displacement model. Even a correctly oriented image provides no displacement labels by itself. Corresponding sparse landmarks can constrain registration at observed locations but cannot establish dense calibrated uncertainty. We use an EASY-RESECT derivative for a synthetic deformation. The separate Case 1 experiment uses the RESECT world coordinates and independent landmark sets described by Xiao et al.~[9]. No ReMIND data were used.
-
-\section{Method}
-\subsection{From a landmark pair to a camera}
-Let $m$ and $u$ be a selected MRI point and its corresponding US point in right, anterior and superior coordinates (RAS, mm). Let $b=(m+u)/2$ and $a=(u-m)/\|u-m\|$. We construct a plane through $b$ with normal $n$ perpendicular to $a$. Taking the normalized cross product of $a$ with the superior axis gives one such normal. If the absolute superior component exceeds 0.94, we use the anterior axis instead to avoid a nearly zero cross product.
-
-The matched slice places $a$ along screen right and $n\times a$ along screen up. This gives a direct check on orientation. Both endpoints lie on the section and their horizontal separation equals their full distance at the displayed scale. For the 3D view we choose the sign of $n$ toward positive RAS X when possible. Dragging orbits the camera around the section while keeping the exposed side in view. A change in projected separation under orbit need not indicate a change in the underlying displacement.
+Figure~\ref{fig:overview} illustrates the rendering pipeline for a single frame. We evaluated four extensions to the base viewer.
+\begin{itemize}
+\item \textbf{A. Landmark sensitivity.} Refits with one pair left out, shown as a color map of how much the warp changes, and a check of whether that spread predicts held-out error.
+\item \textbf{B. Empty-space skipping under deformation.} A Chebyshev distance map whose bricks are widened by the range of the warp, so rays skip empty space and still produce the same image at every warp amount.
+\item \textbf{C. Shading and accuracy.} A study of ray step, shadow samples and normal estimators against fine references, with frame times.
+\item \textbf{D. Comparative visualization.} A third pane compares estimated displacement with image intensity differences. Depth-tested arrows indicate the direction and magnitude of displacement while accounting for surface occlusion.
+\end{itemize}
+We also test the fit itself on held-out landmarks, and use a procedural volume with known shifts to separate errors of projection and sampling from errors of the fit.
 
 \begin{figure*}[t]
-\centering
-\includegraphics[width=.96\linewidth]{resect-after.png}\par
-\caption{Case 1, post-resection US set, pair 9. Preoperative FLAIR, estimated warp and observed ultrasound share an oblique plane. Bars indicate 5 mm. Amber and teal mark paired points. We selected the largest offset (9.65 mm) to make the difference visible. The estimate cannot represent tissue removal. Adapted from RESECT~[3,9,11] under CC BY 4.0.}
-\Description{Three grayscale images show the annotation moving from an amber circle to a teal circle.}
+\centering\includegraphics[width=\textwidth]{figures/fig-overview.pdf}
+\caption{Illustration of one frame in 2D. (1) The camera looks at a plane through the selected pair $m,u$; the half-space in front of it is cut away. (2) Each ray jumps across bricks that a distance map proves empty and lands on the samples of the full march (B). (3) In the warped pane a sample at $p$ reads the MRI at $p+tD(p)$, so the surface appears moved against the field. (4) Five bisections refine the hit, central differences of the warped signal give the normal $N$, and six samples toward the light give a shadow (C). (5) The comparison pass stores the hit depth $s_h$ per pixel and draws a displacement arrow only where it is no more than 1.5 mm behind the surface (D). The landmark sensitivity of A is precomputed and read at $p$.}
+\Description{Five schematic panels: a camera above a cut plane through two points, a ray jumping over empty grid cells, a sample reading from a displaced position, a surface hit with its normal and light samples, and an arrow partly hidden behind a surface.}
+\label{fig:overview}
 \end{figure*}
-\subsection{A warp constrained by Case 1 landmarks}
-For the default view we use the preoperative FLAIR image and two sets of corresponding ultrasound (US) landmarks from RESECT~[3,9]. The T1 image was rigidly registered to FLAIR by the data providers. We fit each US stage separately. Index $i$ denotes a row within one file. Rows across stages need not refer to the same anatomy. The first triplet $m_i$ gives the MRI position and the second $u_i$ gives the US position, both in world millimetres. For rendering we need a map from destination to source.
 
-We divide the inverse displacement into $K=16$ increments $\delta_i=(m_i-u_i)/K$. At step $j=0,\ldots,K-1$, let $c_i=u_i+j\delta_i$ and $R$ be the diameter of the MRI point set. Using a compactly supported Wendland kernel~[10], solve for three-component coefficients $a_k$ and update each sample $x$ by
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig-raysteps.pdf}
+\caption{The warped surface of Case 1 rendered with ray steps from 6 mm down to the reference, cut depth 85 mm, with two enlarged regions. Large steps jump over thin folds and vessels. Each configuration lists the main-march samples per pixel, the median frame time for both $640^2$ panes on an AMD Radeon laptop for one view after resection and the share of surface pixels that differ by at least eight levels in any RGB channel from the reference, all averaged over the 12 views of Table~\ref{tab:steps} except the time. With empty-space skipping (B), the 0.1875 mm step (e) needs fewer samples and less time than the standard 0.75 mm march (d) and leaves a fifth of its error. Derived from RESECT~[1,2,3] under CC BY 4.0.}
+\Description{Six renderings of the same brain surface with two enlarged insets each; coarse steps break the surface into fragments, fine steps match the reference.}
+\label{fig:raysteps}
+\end{figure*}
+
+\section{Related work}
+Geshvadi et al.~[4] built UVisExplore and used a game to study how people read registration uncertainty. Their work separates an encoding from its evaluation: a display can cover every requested pixel and still be misread. We measure pixel coverage and image differences only. Without a reader study we cannot rank encodings by the decisions they support.
+
+Frisken et al.~[5] carry probabilistic segmentation into robotic path planning. We estimate no probability or risk. Our procedural phantom (Section~\ref{sec:controlled}) marks, for each voxel, which of five prescribed shifts reach it. A voxel reached by several shifts is not more likely in any calibrated sense: duplicating one shift would change such a count without changing the union.
+
+Gleicher et al.~[6] sort visual comparison designs into juxtaposition, superposition and explicit encoding of the relationship. Our two panes juxtapose, the arrows superimpose, and the difference and hidden-motion panes encode the relationship explicitly. Distance maps for skipping empty space in volume rendering follow Deakin and Knackstedt~[7], and gradient shading follows Levoy~[8].
+
+RESECT~[1] provides preoperative MRI, intraoperative ultrasound and corresponding landmarks, and ReMIND~[9] adds intraoperative MRI for 114 patients. An image without correspondences gives no displacement labels, and sparse landmarks constrain a registration only where they lie; neither gives dense, calibrated uncertainty. We use the RESECT world coordinates and the independent landmark sets of Xiao et al.~[2] for Case 1, and an EASY-RESECT derivative for a synthetic warp. We used no ReMIND data.
+
+\section{Method}
+\subsection{A camera from a landmark pair}
+Let $m$ and $u$ be a selected MRI point and its US partner in right, anterior and superior coordinates (RAS, mm), with midpoint $b=(m+u)/2$ and direction $a=(u-m)/\|u-m\|$. The section plane passes through $b$ with a normal $n$ perpendicular to $a$: the normalized cross product of $a$ with the superior axis, or with the anterior axis when $a$ is within about 20$^\circ$ of superior (absolute superior component above 0.94). The slice view puts $a$ along screen right and $n\times a$ along screen up, so both endpoints lie on the section and their horizontal separation is their true distance. In 3D we turn $n$ toward positive RAS X when possible, and dragging orbits the camera around the section. A projected separation that changes under orbit therefore says nothing about a change in the displacement itself.
+
+\subsection{A warp constrained by the landmarks}
+We fit each US stage separately; rows in the two tag files need not refer to the same anatomy. The first triplet $m_i$ of a row is the MRI position and the second $u_i$ the US position, both in world millimetres. Rendering needs the inverse map, from destination to source, so we fit it directly. We split it into $K=16$ increments $\delta_i=(m_i-u_i)/K$. At step $j=0,\ldots,K-1$, with centers $c_i=u_i+j\delta_i$ and $R$ the diameter of the MRI point set, we solve for coefficients $\alpha_k$ of a compactly supported Wendland kernel~[10] and move every sample $x$:
 \begin{align*}
- \phi(r)&=\max(1-r,0)^4(1+4r),\\
- v_j(x)&=\sum_k a_k\phi(\|x-c_k\|/R),\\
- v_j(c_i)&=\delta_i,\qquad x\gets x+v_j(x).
+ \phi(r)&=\max(1-r,0)^4(1+4r),\qquad f_j(x)=\sum_k \alpha_k\phi(\|x-c_k\|/R),\\
+ f_j(c_i)&=\delta_i,\qquad x\gets x+f_j(x).
 \end{align*}
-The composition carries every $u_i$ back to $m_i$ in exact arithmetic. Its steps have no physical timing interpretation. Since $\max|\phi'|=135/64$, each displacement has Lipschitz constant at most $135\sum_k\|a_k\|/(64R)$. The largest full-fit bounds were 0.332 and 0.890. The reverse triangle inequality therefore gives positive separation between distinct points after each unquantized step.
+In exact arithmetic the composition carries every $u_i$ to $m_i$; the steps have no physical timing. Since $\max|\phi'|=135/64$, each displacement $f_j$ has Lipschitz constant at most $135\sum_k\|\alpha_k\|/(64R)$, which was at most 0.332 and 0.890 for the two full fits. Being below one, it keeps each unquantized step $x\mapsto x+f_j(x)$ one-to-one. We store the composed offset $D$ on a $144^3$ grid per stage that covers the landmarks plus the kernel radius, with a spacing of 0.52 to 0.73 mm. The viewer animates the sampling position $x+tD(x)$ with a slider $t\in[0,1]$; intermediate values only interpolate between the two endpoints.
 
-We store the composed offset on a $144^3$ grid for each stage. The GPU looks up this offset at each MRI sample. The US image remains fixed. An oblique section passes through the selected pair and orients the vector from MRI to US toward screen right. The 3D view clips along the same plane at zero cut, with a T1-derived shaded exterior. The viewer animates the 3D sampling position $x+tD(x)$, with inverse offset $D$ and a slider $t$ between zero and one. This interpolation illustrates the two endpoints. It has no measured timing or guarantee of invertibility at intermediate values.
-
-\subsection{Ray marching a clipped, deforming volume}
-Let $e$ point toward the camera and let $r,v$ denote its orthonormal right and up vectors. For normalized image coordinates $(i,j)\in[-1,1]^2$, the ray through a pixel is
-\begin{align*}
- o &= 0.42 b+0.58 c+\tfrac{W}{2}(i r+j v),\\
- p(s)&=o+s e.
-\end{align*}
-Here $c$ is the MRI grid center and $W$ is the image width in millimetres, initially 168. Blending the two centers keeps the chosen pair visible in the context of the surrounding head. Both viewports use this same construction.
-
-Intersecting the ray with three axis-aligned slabs gives an interval $[l,h]$ in the 192 mm cube. Given a signed cut depth $k$, the visible half-space satisfies $(p-b)\cdot n\le k$. The cut and ray meet at
-\[
- s_c=\frac{k-(o-b)\cdot n}{e\cdot n}.
-\]
-The camera stays on the side where $e\cdot n>0$. At $k=0$ the plane contains both endpoints. Moving the cut can hide them, so the viewer suppresses their projected markers away from zero.
-
-For a sample $p$ in the moving pane we evaluate
-\[
- F_t(p)=p+tD(p),\qquad S_t(p)=S(F_t(p)),
-\]
-where $S$ is the smooth T1-derived surface signal. The fixed pane uses $t=0$. Each texture lookup converts physical position to normalized texture coordinates using that volume's center and extent. The field grid and the MRI grid have different spacings. Sharing normalized indices between them would misplace the deformation.
-
-If $s_c$ lies inside the interval and $S_t(p(s_c))>0.115$, the shader displays T1 or FLAIR intensity on the cut. Tissue mode also admits a fluid mask response above 0.30 to reveal dark cavities. Otherwise we march inward from $\min(h,s_c)$ in steps of 0.75 mm, stopping at the first sample with $S_t\geq0.49$ or at the far bound. Five bisections refine a bracketed crossing to an interval of at most $0.75/32$ mm. Refinement cannot recover a feature skipped by the initial steps. Section~\ref{sec:accuracy} measures this loss.
-
-\subsection{Skipping empty space under deformation}
-Most samples along a ray lie in air or in tissue far below the surface threshold. We divide the 192 mm cube into $48^3$ bricks of 4 mm. A brick is occupied if any MRI texel it can interpolate reaches 123 of 255. This is two levels below the threshold of 0.49, to allow for GPU rounding. Each brick stores its Chebyshev distance $d$, in bricks, to the nearest occupied brick~[14]. Every brick closer than $d$ is then empty. A ray in such a brick jumps to the edge of that empty box, rounded down to a whole number of steps. Samples therefore stay on the positions of the full march, so the hit and its refinement are unchanged.
-
-The warped pane reads the MRI at $F_t(p)$, not at $p$. A map built from the original MRI would treat a brick as empty even when the warp brings anatomy into it. For each brick we take the per-axis minimum and maximum of the displacement over the field texels its samples can read. Every reachable lookup then lies in the box spanned by the brick and the brick shifted by those extremes, for any $t$ in $[0,1]$. The brick counts as occupied if that box contains an occupied MRI texel. Prefix sums answer each box query in constant time. One map per stage therefore stays valid throughout playback. The fixed pane uses the map of the original MRI. Both maps are built in about 1.6 s on first use. The option is off by default.
-
-\subsection{Lighting the warped exterior}
-At a hit $p$, the shader estimates the outward normal from the negative gradient of the deformed signal~[13]. With Cartesian unit vectors $e_j$ and $\epsilon=0.85$ mm, it evaluates
-\[
- g_j=S_t(p-\epsilon e_j)-S_t(p+\epsilon e_j),\qquad
- N=\frac{g}{\max(\|g\|,10^{-6})}.
-\]
-Each neighbor undergoes its own inverse lookup. Reusing the original gradient at a displaced center would ignore changes in the orientation of the surface. In differential form, the gradient of $S\circ F_t$ includes the transpose of the Jacobian of $F_t$.
-
-The light direction is proportional to $e-0.6r+0.86v$. A clamped diffuse term gives the folds their main contrast. A half-vector highlight with exponent 21 and a cubic rim term accentuate curvature and grazing angles. Six additional samples toward the light attenuate illumination near intervening folds. We stop these tests at the cut so the removed region casts no shadow on the exposed volume. This approximate lighting can amplify changes in shading even where displacement is small.
-
-\subsection{Drawing a moving section against a fixed reference}
-The grayscale mode displays the sampled contrast directly on the section. It preserves the intensity pattern but requires the viewer to find corresponding features. The other two modes assign colors in the original MRI coordinate system and transport them with the same $F_t$ used for the intensity.
-
-For an optional motion overlay, we deposit offset magnitudes at their corresponding MRI positions with trilinear weights, smooth the sums and weights separately and normalize. Cyan, amber and pink mark estimated endpoint magnitudes starting at 1, 3 and 6 mm. These display thresholds carry no anatomical or clinical interpretation. Dashed contours retain the original boundaries on the cut plane while the colors follow the MRI.
-
-To distinguish tissue appearance from movement, we segment the preoperative MRI once. A central connected region dark in both contrasts approximates ventricular fluid. Within the filtered brain support, we classify T1 signal above the local mean plus $0.23$ standard deviations as white-like and the remainder as gray-like. Gaussian weights use $\sigma=10$ mm. We smooth binary masks at $0.85$ mm and sample them at the same warped coordinates as the MRI. Sampling the original masks at $x$ retains fixed dashed contours. These case-specific rules can misclassify abnormal tissue and miss ventricular branches. We lack reference labels for accuracy assessment.
-
-For a smoothed tissue mask $M$, fill color depends on $M(F_t(p))$ while the reference edge depends on $M(p)$. The dashed lines in the moving pane trace the original white-like and fluid boundaries. To keep their width approximately constant in pixels under orbit, we differentiate the cut intersection along the screen axes. With $P$ pixels across the pane, one horizontal pixel corresponds to
-\[
- \Delta_r=\frac{W}{P}\left(r-e\,\frac{r\cdot n}{e\cdot n}\right).
-\]
-The vertical offset uses $v$ in place of $r$. Half differences at $p\pm\Delta_r$ and $p\pm\Delta_v$ give a screen gradient $G$. We approximate distance to the threshold in pixels by $|M(p)-0.5|/\max(\|G\|,0.001)$. Dashes repeat along the screen axis closest to the contour tangent. This inexpensive approximation can break at sharp bends or where the dominant gradient axis changes.
-
-\subsection{Visualizing sensitivity to landmark removal}
-The same fitted offset can arise from several mutually consistent points or depend on one influential annotation. To separate these cases we refit after removing each pair in turn. Let $D_{-i}(p)$ denote the inverse offset at the same destination $p$ after removing pair $i$, and let $\bar D$ be the mean of the $n$ refits. Two selectable scalar fields summarize the changes:
-\begin{align*}
- S_{\rm loo}(p)&=\sqrt{n^{-1}\textstyle\sum_i\|D_{-i}(p)-\bar D(p)\|^2},\\
- E_i(p)&=\|D_{-i}(p)-D(p)\|.
-\end{align*}
-The first shows disagreement across refits, including differences in direction. The second isolates a chosen pair. We evaluate both on a $108^3$ grid per stage and store scalar textures in increments of 0.05 mm. We interpolate these at $p$ before applying the inverse map to the MRI. Evaluating them at $F_t(p)$ would move the comparison away from the destination being tested.
-
-Both norms scale by the playback fraction $t$. The right pane maps a sensitivity $s$ in mm to a color coordinate $\sqrt{\min(s/4,1)}$, giving more space to small changes. Violet, magenta and yellow mark increasing sensitivity. Fading the tint near zero preserves grayscale context. Only color saturates at 4 mm. The numeric readout uses the continuous fit at the selected US point. The underlying MRI always uses the full fit. Low sensitivity can occur beyond all kernel supports, even with no observations nearby.
-
-\subsection{Comparing the panes and drawing displacement}
-Two panes at the same camera invite a side-by-side comparison, but the picture can change little while the tissue moves. To separate the two we keep, next to each pixel of the warped pane, the ray parameter $s_h$ of the first surface the ray meets, so the 3D point behind the pixel is $h=p(s_h)$. The warped pane shows at $h$ the MRI at $h+tD(h)$, so that tissue moved by $w(h)=-tD(h)$. A second pass reads $w$ from the field texture and counts a pixel as \emph{moved} if $\|w\|\ge1$ mm and as \emph{changed} if the brightness of the two panes differs by at least 8 of 255 levels. The image-difference pane shows that brightness gap. The hidden-motion pane colors each surface pixel by the pair (moved, changed).
-
-Arrows start from a grid of pixels about $P/14$ apart. Each runs from $h-\kappa w(h)$ to $h$, so its head lies on the surface drawn at that pixel. The viewer chooses $\kappa$ between 1 and 3, and it is reduced where an arrow would be longer than about 1.5 grid spacings. Because the arrow is a 3D segment, its tail can lie inside the brain. At every pixel the depth $e\cdot(x-o)$ of the arrow point $x$ under it is compared with the stored $s_h$ of that pixel, and the arrow is drawn only where it is at least $s_h-1.5$ mm. The head is drawn whole at the depth of its tip. Motion that is mostly along $e$ would shrink an arrow to a dot, so a ring is drawn instead. Both features cost one extra pass over the pixels and are off by default. The two original panes are rendered with the same shader as before, into a texture.
-
-\section{Implementation}
-\subsection{Data preparation and attribution}
-Direct NIRD file requests timed out. We obtained the four Case 1 volumes and both tag files from the MedOtter mirror~[11]. Its separate RESECT-SEG masks~[12] were unused. We verified file identifiers against the mirror and the landmark counts and distances against Table II of Xiao et al.~[9]. All four NIfTI files have an sform in millimetres and no coded qform. We checked both endpoint sets against their own image bounds. Using each sform, we resampled into right, anterior and superior axes. The MRI grid is $192^3$ at 1 mm and the local US grids are $128^3$ at 0.5 mm. The README specifies the windows, cropping, filtering and reproducibility checks.
-
-The browser decodes packed PNG arrays into 3D textures. The MRI texture stores windowed T1, the filtered surface signal and FLAIR. Each stage supplies a separate US texture, a motion overlay and an inverse field. A signed offset component $d$ is reconstructed from a stored byte $b_d$ as $(b_d-128)\lambda$, where $\lambda$ is the largest absolute component in that field divided by 127. This encoding preserves zero exactly. Trilinear filtering interpolates the field at ray samples. The outer grid faces encode zero, so texture clamping outside the grid leaves the MRI unchanged.
-
-\subsection{Interaction and drawing}
-The WebGL2 fragment shader draws two square viewports for the cutaway, three with the comparison pane, and three for the matched section. Selecting a bar changes the active pair and resets orbit and cut depth. Switching US stage selects an independently fitted field. The largest distance in the selected set determines the initial pair. The before and after US datasets provide two separate comparisons to the same MRI.
-
-A slider controls $t$. Playback uses a 5.6 second cosine cycle from zero to one and back. In 3D the left pane remains fixed while the right pane samples the changing volume. We render at $640^2$ pixels per pane at rest in 3D, $432^2$ during animation and $320^2$ during orbit. Pausing restores full resolution. GPU readback is confined to tests and measurements in this view.
-
-\subsection{Implementation sources}
-The graphics implementation is project-specific JavaScript and GLSL. WebGL2 provides texture filtering, rasterization and readback. Python, NumPy, SciPy and Pillow support preprocessing. The document uses the repository's ACM TOG class configuration. OpenAI Codex generated the prototype, revisions, test harnesses, figures via browser execution and draft text under the project owner's direction. Claude (Anthropic) wrote the shading and accuracy study in Section~\ref{sec:accuracy} for its task owner. Anthropic's Claude Code also wrote the comparison pass, its checks and its figure, and separately the empty-space skipping, its checks and its text, each under a team member's direction. No individual student implementation or review is asserted here.
-
-The optional synthetic mode uses a derivative of EASY-RESECT~[6], obtained through UCL-CANDI~[7] with download assistance from sykdive. The downloaded gzip file exactly matched the Git blob of the Case 1 training fixed image. DeepReg's preparation script~[8] assigns T1 volumes to fixed images and ultrasound to moving images. We never apply world-coordinate annotations to this processed demo copy.
-
-The optional EASY-RESECT crop has no usable world transform. We preserve its array order and use it only to check a known continuous warp. The README records source identifiers, filters and conversion commands. The procedural volume used for the projection tests is independent of both MRI textures.
-
-\section{Results and evaluation}
-\subsection{Matched visualization benchmark}
 \begin{figure}[t]
-\centering
-\includegraphics[width=.94\linewidth]{bench-off.png}\par
-\includegraphics[width=.94\linewidth]{bench-motion.png}\par
-\includegraphics[width=.94\linewidth]{bench-tissue.png}
-\caption{Chrome captures at $640^2$ pixels per pane. Left is preoperative MRI, right the fitted endpoint. Top shows FLAIR without overlays. Middle highlights estimated displacement from cyan through amber to pink. Bottom shows white-like tissue in gold, gray-like tissue in violet and candidate ventricular fluid in cyan. Dashes retain original boundaries. Bars indicate 10 mm. Derived from RESECT~[3,9,11], CC BY 4.0.}
-\Description{Three matched pairs of 3D cutaways. The motion overlay highlights a small central region while tissue colors extend across the section.}
-\label{fig:matched}
+\centering\includegraphics[width=\linewidth]{resect-after.png}
+\caption{Slice view through pair 9 after resection: pre-op FLAIR, the warped estimate and the observed ultrasound on one oblique plane. Amber and teal mark the paired points, 9.65 mm apart, the largest offset in this set. The warp cannot represent removed tissue. Bars span 5 mm. Adapted from RESECT~[1,2,3] under CC BY 4.0.}
+\Description{Three grayscale slices; the landmark moves from an amber circle to a teal circle that matches a feature in the ultrasound.}
+\label{fig:slices}
 \end{figure}
 
-We fixed Case 1 at post-resection pair 9, default camera, 100\% zoom, zero cut depth, FLAIR and markers off. Each mode replayed the same 36 samples $t_i=(1-\cos(2\pi i/36))/2$, $0\leq i<36$. We rotated mode order over three rounds per resolution and warmed up for 12 frames per run. Headless Chrome 159.0.8154.112 used ANGLE Metal on an Apple M1 running macOS 26.2.
+\subsection{Ray marching a clipped, deforming volume}
+Let $e$ point toward the camera, with orthonormal right and up vectors $r$ and $v$. For normalized image coordinates $(i,j)\in[-1,1]^2$ the orthographic ray through a pixel is
+\[
+ p(s)=o+s\,e,\qquad o=0.42\,b+0.58\,c+\tfrac{W}{2}(i\,r+j\,v),
+\]
+where $c$ is the MRI grid center and $W$ the image width, initially 168 mm. Blending the two centers keeps the chosen pair in view with the head around it. Clipping the ray to the 192 mm cube gives an interval $[s_0,s_1]$. A signed cut depth $k$ keeps the half-space $(p-b)\cdot n\le k$, which the ray meets at
+\[
+ s_c=\frac{k-(o-b)\cdot n}{e\cdot n},
+\]
+with the camera kept on the side where $e\cdot n>0$. At $k=0$ the plane contains both endpoints; away from zero the viewer hides their markers.
+
+The moving pane evaluates $S_t(p)=S(F_t(p))$ with $F_t(p)=p+tD(p)$, where $S$ is a smoothed T1-derived surface signal; the fixed pane uses $t=0$. Every lookup converts a physical position to texture coordinates with that volume's own center and extent, because the field and the MRI have different grids. If the cut point lies inside the interval and $S_t(p(s_c))>0.115$, the shader shows T1 or FLAIR intensity on the cut (the tissue mode also accepts a fluid-mask response above 0.30, to open dark cavities). Otherwise it marches inward from $\min(s_1,s_c)$ in 0.75 mm steps until $S_t\ge0.49$, and five bisections narrow the crossing to $0.75/32$ mm. Bisection cannot recover a feature that the coarse steps jumped over; Section~\ref{sec:accuracy} measures how often that happens.
+
+\subsection{Skipping empty space under deformation}
+Most samples on a ray land in air or in tissue far below the threshold. We cut the cube into $48^3$ bricks of 4 mm and mark a brick occupied if any surface-signal texel it can interpolate reaches 123 of 255, two levels below 0.49 to absorb GPU rounding. Each brick stores its Chebyshev distance $d$ to the nearest occupied brick~[7], so every brick closer than $d$ is empty. A ray inside such a brick jumps to the edge of the empty box, rounded down to whole steps. It therefore lands on the same sample positions as the full march and finds the same hit.
+
+The warped pane, however, reads the MRI at $F_t(p)$. A map built from the original MRI would call a brick empty even when the warp pulls anatomy into it. For each brick we take the per-axis minimum and maximum of $D$ over the field texels its samples can read. For any $t\in[0,1]$, every lookup then falls in the box spanned by the brick and the brick shifted by those extremes, and the brick counts as occupied if that box holds an occupied texel. Prefix sums answer each box query in constant time, so one map per stage stays valid during playback. The undeformed map and the two warped maps together take about 1.6 s to build when skipping is first switched on.
+
+\subsection{Lighting the warped exterior}
+At a hit $p$ the normal is the normalized negative gradient of the deformed signal~[8], from central differences with $\epsilon=0.85$ mm along the unit axes $\hat x_j$:
+\[
+ g_j=S_t(p-\epsilon \hat x_j)-S_t(p+\epsilon \hat x_j),\qquad N=g/\max(\|g\|,10^{-6}).
+\]
+Each neighbor goes through its own inverse lookup. Reusing the original gradient at the displaced point would miss how the warp turns the surface, since the gradient of $S\circ F_t$ includes the transpose of the Jacobian of $F_t$. The light comes from the normalized direction of $e-0.6r+0.86v$. A clamped diffuse term gives the folds their contrast, a half-vector highlight with exponent 21 and a cubic rim term bring out curvature, and six samples toward the light, spread from 1.6 to 10.6 mm, darken points behind other folds; the strongest occlusion among them counts. These shadow samples stop at the cut, so removed tissue casts no shadow. Lighting can exaggerate small changes in shape, which is one reason we also show the section.
+
+\subsection{Overlays on a moving section}
+Grayscale shows the sampled contrast and leaves it to the viewer to match features. The motion and tissue overlays instead assign colors in the original MRI coordinates and carry them with the same $F_t$. For motion we splat offset magnitudes at their MRI positions with trilinear weights, smooth sums and weights separately and normalize; cyan, amber and pink start at 1, 3 and 6 mm. These thresholds are display choices with no clinical meaning. For tissue we segment the pre-op MRI once: a central region dark in both contrasts approximates ventricular fluid, and within the brain we call T1 above the local mean plus 0.23 standard deviations ($\sigma=10$ mm) white-like and the rest gray-like. These case-specific rules can misclassify abnormal tissue, and we have no reference labels to measure them against.
+
+Fill colors use the mask at $F_t(p)$; dashed contours use the mask at $p$ and so keep the original boundary in place while the colors move. To keep dashes about one pixel wide under orbit, we differentiate the cut intersection along the screen axes. With $P$ pixels across the pane, one horizontal pixel is the step
+\[
+ \Delta_r=\frac{W}{P}\left(r-e\,\frac{r\cdot n}{e\cdot n}\right),
+\]
+and likewise $\Delta_v$. Half differences give a screen gradient $G$, and $|M(p)-0.5|/\max(\|G\|,0.001)$ approximates the distance to the contour in pixels. The approximation can break at sharp bends.
+
+\subsection{Sensitivity to one landmark (A)}
+The same offset can come from several consistent points or hinge on one annotation. We refit after removing each pair in turn. With $D_{-i}(p)$ the offset at destination $p$ without pair $i$, and $\bar D$ the mean of the $q$ refits, the viewer offers two fields:
+\[
+ S_{\rm loo}(p)=\sqrt{\tfrac1q\textstyle\sum_i\|D_{-i}(p)-\bar D(p)\|^2},\quad E_i(p)=\|D_{-i}(p)-D(p)\|.
+\]
+The first shows disagreement across all refits, including direction; the second isolates the selected pair. Both live on a $108^3$ grid per stage over the same extent as the field, with values stored in 0.05 mm steps, are scaled by $t$ and are read at $p$, not at $F_t(p)$, so that they describe the destination being shown. A sensitivity $\eta$ (mm) maps to the color coordinate $\sqrt{\min(\eta/4,1)}$, from violet through magenta to yellow, with the tint fading near zero. The MRI underneath always uses the full fit. Low sensitivity can also mean that no landmark is close.
+
+\subsection{Comparing the panes and drawing displacement (D)}
+Two panes from the same camera invite comparison by eye, yet the picture can change little while the tissue moves. To separate the two, the main shader also writes, for each pixel of the warped pane, the ray parameter $s_h$ of the first surface hit, so the point behind the pixel is $h=p(s_h)$. At each surface hit $h$, the warped pane samples the MRI at $h+tD(h)$. The estimated displacement from the sampled MRI position to the rendered surface position is therefore
+\[
+w(h)=-tD(h).
+\]
+ A second pass reads $w$ from the field and calls a pixel \emph{moved} if $\|w\|\ge1$ mm and \emph{changed} if the two panes differ in brightness by at least 8 of 255 levels. The difference pane shows the brightness gap; the hidden-motion pane colors each surface pixel by the pair (moved, changed).
+
+Arrows start on a grid of pixels about $P/14$ apart and run from $h-\kappa w(h)$ to $h$, so the head sits on the surface drawn at that pixel. The viewer sets $\kappa$ between 1 and 3, and long arrows are shortened to about 1.5 grid spacings. Because each arrow is a 3D segment, its tail can lie inside the brain. At every pixel the depth $e\cdot(x-o)$ of the arrow point $x$ under it is compared with that pixel's $s_h$, and the arrow is drawn only where it lies no more than 1.5 mm behind. The head is drawn whole at the depth of its tip, and motion mostly along $e$ becomes a ring instead of a dot. Both features add one pass over the pixels and are off by default; the two original panes are drawn by the same shader as before, into a texture.
+
+\section{Implementation}
+\label{sec:implementation}
+We use the four Case 1 volumes and both landmark files of RESECT, obtained from the MedOtter mirror~[3]; its RESECT-SEG masks~[11] are not used. We checked file identifiers against the mirror and landmark counts and distances against Table~II of Xiao et al.~[2]. All four NIfTI files carry an sform in millimetres and no coded qform; we resampled them into RAS axes, the MRI at $192^3$ and 1 mm and the US at $128^3$ and 0.5 mm, and checked each endpoint set against its image bounds. The browser decodes packed PNG arrays into 3D textures. The MRI texture holds windowed T1, the surface signal and FLAIR; each stage adds a US texture, a motion overlay and an inverse field. A signed offset component is stored as a byte $b_d$ and decoded as $(b_d-128)\lambda$, with $\lambda$ the largest absolute component divided by 127, which keeps zero exact. The outer faces of the field encode zero, so lookups outside the grid leave the MRI unchanged.
+
+The fragment shader draws two square panes for the cutaway, three with the comparison pane, and three for the slice view. Choosing a pair resets orbit and cut; switching US stage switches to the other fitted field. Playback runs a 5.6 s cosine cycle of $t$. We render $640^2$ pixels per pane at rest, $432^2$ during playback and $320^2$ while orbiting. The code is project-specific JavaScript and GLSL with Python, NumPy, SciPy and Pillow for preprocessing.
+
+Beside the panes the viewer prints each stage's mean held-out error and, for the selected pair, how far the fit misses its MRI point when that pair is left out (Section~\ref{sec:fit}). An optional synthetic mode uses an EASY-RESECT derivative~[12] distributed by UCL-CANDI~[13] and prepared with DeepReg~[14]; we thank sykdive for help with the download. It has no usable world transform, so we use it only to check a known continuous warp. A procedural phantom mode draws the controlled volume of Section~\ref{sec:controlled}.
+
+\paragraph{Use of AI assistance.} OpenAI Codex generated the initial viewer, subsequent revisions, test harnesses, figures, and portions of the manuscript. Claude (Anthropic) generated the shading and accuracy study described in Section~\ref{sec:accuracy}. Claude Code implemented empty-space skipping and comparative visualization, including their tests and figure-generation scripts, and contributed to the manuscript. The corresponding team members directed these tasks as described in Section~\ref{sec:members}.
+
+\section{Results and evaluation}
+We evaluate the viewer using scripted benchmarks, held-out landmark tests, and image comparisons against reference renders. The evaluation scripts generate the measurements used in the following tables and figures.
+
+\subsection{Drawing cost of the original modes}
+We fixed Case 1 at post-resection pair 9, the default camera, 100\% zoom, zero cut, FLAIR and markers off. Each mode replayed the same 36 values $t_i=(1-\cos(2\pi i/36))/2$, with the order of modes rotated over three rounds per size and 12 warm-up frames per run, in headless Chrome 159 (ANGLE Metal) on an Apple M1 with macOS 26.2. Table~\ref{tab:bench} reports the callback rate over 108 intervals and, in a separate pass, the time of 108 draws closed by a blocking one-pixel readback.
 
 \begin{table}[h]
-\caption{Both panes together. Size is pixels per side per pane. FPS is pooled callback rate. Mean and 95th percentile (P95) are synchronized render times in ms from a separate pass.}
+\caption{Both panes together. Size is pixels per side per pane. FPS is the pooled callback rate. Mean and 95th percentile (P95) are synchronized render times in ms from a separate pass.}
+\label{tab:bench}
 \centering\small
 \begin{tabular}{rlrrr}
 \toprule
@@ -181,58 +170,55 @@ Size & Mode & FPS & Mean & P95\\
 \end{tabular}
 \end{table}
 
-For each row we divided 108 animation intervals by their total duration in seconds. Separately we timed 108 draws through a blocking one-pixel readback, including JavaScript and synchronization. We excluded capture and loading. Chrome reported display-link errors in headless mode. Callback rate cannot establish physical presentation rate, and the readback does not isolate GPU execution.
+At playback size every mode stayed near 60 FPS. At 640 the motion mode ran at 50.18, 60.04 and 60.00 FPS in its three rounds, so its lower pooled rate is weak evidence of a real penalty. Going from 432 to 640 raised the synchronized time by 5.46--6.08 ms, more than any difference between modes. In headless Chrome the callback rate is not a physical refresh rate, and the readback includes JavaScript and synchronization rather than isolating the GPU. Against MRI only, the motion overlay changed 10,027 of 409,600 pixels at full warp and the tissue overlay 104,597, counting a difference of eight or more levels in any channel, dashes included.
 
-At playback resolution all modes approached 60 FPS. At 640, motion ran at 50.18, 60.04 and 60.00 FPS. Its lower pooled rate therefore offers weak evidence of a recurring penalty. Increasing resolution raised mean synchronized cost by 5.46--6.08 ms, more than any within-size mode difference.
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig-charts.pdf}
+\caption{Left: share of surface pixels that differ by at least eight levels in any RGB channel from the 0.05 mm reference against frame time, for each ray step $\Delta$, with all samples and with empty-space skipping. Skipping moves the whole curve to lower cost without changing any image. Times from one AMD laptop, errors from software rendering. Middle and right: share of moved surface pixels below the brightness threshold, before and after resection, when one limit varies and the other keeps its default; cut depths 0 and 30 mm (after resection, no surface pixel moved at 30 mm).}
+\Description{Three line plots: error against frame time with and without skipping, and the hidden share of moved pixels against the picture-change limit and the movement limit.}
+\label{fig:charts}
+\end{figure*}
 
-In Figure~\ref{fig:matched}, motion emphasizes local displacement while tissue colors emphasize section boundaries. Compared with MRI only, motion changed 10,027 of 409,600 endpoint pixels and tissue changed 104,597, counting a difference of eight or more in any RGB channel. These counts describe the overlay footprint, including dashes. They do not measure motion magnitude or observer performance.
+\subsection{Landmark fit and sensitivity (A)}
+\label{sec:fit}
+To test prediction we removed one pair, refit with a recomputed $R$, and predicted its MRI point from its US position, for every pair in turn. Table~\ref{tab:loo} compares the result with the identity map ($\|m_i-u_i\|$) and with a single translation by the mean MRI-minus-US offset of the remaining pairs.
 
-\subsection{Landmark fit and prediction}
-To test spatial prediction, we removed one pair, recomputed $R$ and all coefficients and predicted the MRI point from its US position. We repeated this for every pair. The identity baseline uses the unwarped distance $\|m_i-u_i\|$. The table reports means and the worst held-out error in millimetres.
 \begin{table}[h]
-\caption{Case 1 MRI prediction from US. Each stage uses its own pair set.}
-\centering\small
-\begin{tabular}{lrrrr}
+\caption{Mean Euclidean prediction error (mm) under leave-one-out validation on RESECT Case 1. The final column reports the maximum held-out error of the spatial warp. Bold entries indicate the lowest mean error in each row.}
+\label{tab:loo}
+\centering\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrr}
 \toprule
-US stage & Pairs & Identity & Held out & Worst\\
+US stage & Pairs & Identity & Translation & Warp & \shortstack{Max. warp\\error}\\
 \midrule
-Before resection & 15 & 1.820 & 1.421 & 2.692\\
-After resection & 12 & 3.559 & 3.600 & 10.155\\
+Before resection & 15 & 1.820 & 1.571 & \textbf{1.421} & 2.692\\
+After resection & 12 & 3.559 & \textbf{2.865} & 3.600 & 10.155\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Mean error improved before resection. After resection the mean was slightly worse than the identity baseline. The illustrated pair produced the largest held-out error. This highlights a risk of judging a fit from a point used to construct it. The offsets can include registration and annotation errors as well as tissue motion.
+Before resection the warp beats both baselines. After resection it is slightly worse than no warp and clearly worse than a translation. The pair shown in our figures produced the largest held-out error: the other points predicted it poorly, a risk one misses when judging a fit at points used to build it. The offsets may also contain registration and annotation error, not only tissue motion. With all pairs kept, the stored fields reproduce the landmarks within 0.024 and 0.068 mm, and the smallest sampled Jacobian determinants at interior nodes are 0.575 and 0.328, which cannot exclude folding between nodes.
 
-With all pairs retained, interpolation of the stored fields gave maximum landmark residuals of 0.024 and 0.068 mm. These measure representation error. The sampled minimum Jacobian determinants were 0.575 and 0.328 at interior grid nodes. This check cannot exclude folding between nodes after quantization. Across both three-panel slice captures a separate CPU implementation checked 10,999 off-marker pixels against the decoded textures. All agreed within one grayscale level.
+Does disagreement among refits warn of a bad prediction? At $u_i$ the full fit returns $m_i$, so $E_i(u_i)$ is the held-out error by construction, and even the all-refit spread uses pair $i$ in $q-1$ fits. We therefore withheld pair $i$ first and computed the spread of refits that each drop one more of the remaining pairs. Its rank correlation with the held-out error was $-0.425$ before and $-0.196$ after resection. Both are negative: a larger spread came with a smaller error, the opposite of a warning. For pair 9 after resection the displayed all-refit spread is 2.807 mm, but with the pair excluded throughout the inner spread is only 0.198 mm against a 10.155 mm error: the remaining points agree on a poor prediction. With 12 and 15 pairs, these numbers give no calibration.
 
-At the default cutaway, changing the warp from zero to full with tissue colors and fixed dashes changed the red channel by at least eight levels in 8,957 of 409,600 pixels before resection and 6,409 after. The reference pane matched byte for byte at midpoint and endpoint. Pixel changes verify rendering response. A controlled observer study would be needed to test whether dashes improve motion detection.
-
-\subsection{Does refit spread predict error?}
-At $u_i$ the full interpolant returns $m_i$, so $E_i(u_i)$ equals the held-out error by construction. Even the all-refit spread uses the tested pair in $n-1$ fits. To avoid this dependence we withheld pair $i$ first, then removed one additional pair from the remaining set for each inner refit. We compared their RMS spread at $u_i$ with the outer held-out error by rank within each stage.
-
-Spearman correlations were $-0.425$ before and $-0.196$ after resection. For post-resection pair 9, the displayed all-refit spread was 2.807 mm. With that pair excluded throughout, the inner spread was only 0.198 mm despite a 10.155 mm error. The remaining points agreed on a poor prediction. These small, overlapping samples provide no calibration evidence.
-
-As a second baseline we added the mean MRI-minus-US offset of the training pairs to each withheld US position. Mean translation errors were 1.571 and 2.865 mm. The full spatial model performed better before resection but worse than translation and identity after resection. All comparisons use Case 1. The three-mode timing table excludes the sensitivity overlay.
-
-\subsection{Empty-space skipping}
-Skipping must not change the image. In headless Chrome with software rendering, we compared 768 views with and without it. They cover both stages, two pairs, four orbits, four cut depths, warp amounts of 0, 0.37 and 1, and all four overlays at the 0.75 mm step. A further 128 views used 3 mm and 0.1875 mm steps, and 128 used an exaggerated warp. All 1,024 pairs had identical RGB values. As a control, a map that ignores the warp also gave identical images in all 512 warped Case 1 views. The deformation-aware bound is therefore a safeguard here, not a measured improvement. With the warp exaggerated four times, the same control lost pixels in 16 of 128 views, so the comparison can detect a wrong map.
-
-At full warp the main march took 90.2 to 153.0 MRI samples per pixel without skipping. It took 3.0 to 7.4 with skipping, plus 7.6 to 15.4 brick reads. Time falls less than this, because shading, shadows and fixed costs remain. Section~\ref{sec:accuracy} reports the times.
-
-\subsection{Ray step, shadows and normals}
-\label{sec:accuracy}
+\subsection{Empty-space skipping (B)}
 \begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{accuracy-steps.png}
-\caption{Detail of the warped surface at three ray steps and the reference. White marks pixels that differ from the reference by at least eight levels in any RGB channel. Derived from RESECT~[3,9,11], CC BY 4.0.}
-\Description{Large ray steps break thin vessels and folds into fragments. The standard step closely matches the reference.}
-\label{fig:steps}
+\centering\includegraphics[width=\linewidth]{figures/fig-samples.pdf}
+\caption{Main-march samples per pixel in the warped pane of Figure~\ref{fig:teaser} (pair 9 after resection, cut 0, 135\% zoom, $640^2$), without and with skipping, on one square-root color scale. Means are over every pixel of the pane. The cut face needs no march and fills much of this view, so the means are lower than in Table~\ref{tab:steps}. Rays that miss the head no longer sample it at all.}
+\Description{Two heat maps of the same view; the left is dark where rays cross empty space, the right is nearly white everywhere.}
+\label{fig:samples}
 \end{figure}
 
-We rendered a reference with 0.05 mm steps and eight bisections. Halving that step again moved the hit by more than 1 mm in only 0.027\% of surface pixels. Table~\ref{tab:steps} compares larger steps over 12 views: both stages, three orbits and two cut depths at full warp. Large steps jump over thin folds and vessels (Figure~\ref{fig:steps}).
+Skipping must not change the image. In headless Chrome with software rendering we compared 768 views with and without it, covering both stages, two pairs, four orbits, four cut depths, warp amounts of 0, 0.37 and 1, and all four display modes (MRI only, tissue, motion and sensitivity) at the 0.75 mm step; 128 more used 3 mm and 0.1875 mm steps and 128 an exaggerated warp. All 1,024 pairs of images were identical. As a control, a map that ignores the warp also gave identical images in all 512 warped Case 1 views, so for this case the swept bound is a safeguard rather than a measured improvement. With the warp exaggerated four times the same control lost pixels in 16 of 128 views, which shows the comparison can catch a wrong map. At full warp, averaged over every pixel of both $320^2$ panes for the first pair at cuts 0 and 85 mm, the main march took 90.2--153.0 samples per pixel without skipping and 3.0--7.4 with it, plus 7.6--15.4 brick reads. Figure~\ref{fig:samples} shows where they go. Frame time falls less than the sample count, because shading, shadows and fixed costs remain (Table~\ref{tab:steps}).
+
+\subsection{Ray step, shadows and normals (C)}
+\label{sec:accuracy}
+Our reference used 0.05 mm steps and eight bisections; halving that step again moved the hit by more than 1 mm in only 0.027\% of surface pixels. Table~\ref{tab:steps} compares larger steps over 12 views: both stages, the first landmark pair, three orbits and cut depths 0 and 85 mm at full warp, with $320^2$ panes and MRI only. Large steps jump over thin folds and vessels (Figure~\ref{fig:raysteps}).
+
+
 
 \begin{table}[h]
-\caption{Error against the 0.05 mm reference over 904,377 surface pixels. Visible means a difference of at least eight levels. Far means a hit more than 1 mm away. Both are percentages. Steps are in mm. Samples are per pixel in the main march, taking all samples or skipping empty space. Times are median synchronized times for both $640^2$ panes on an AMD Radeon laptop.}
+\caption{Error against the 0.05 mm reference over 904,377 surface pixels. Visible: a difference of at least eight levels in any RGB channel. Far: a hit more than 1 mm away. Both in percent. Steps in mm. Samples per pixel in the main march, all or with skipping, averaged over every pixel of the panes. Times are median synchronized times for both $640^2$ panes on an AMD Radeon laptop, for one view after resection.}
 \label{tab:steps}
 \centering\small
 \begin{tabular}{rrrrrrr}
@@ -250,70 +236,69 @@ Step & Visible & Far & all & skip & all & skip\\
 \end{tabular}
 \end{table}
 
-Skipping gave identical images at every step. With it, 0.1875 mm steps took 51.6 ms, less than the 58.3 ms of the standard step without it, and left about a fifth of the visible error. The finer setting was faster in all six timing rounds. Timing used one view on one laptop.
-
-For shadows we compared against 181 samples over the same 9 mm range. The standard six samples visibly changed 4.5\% of surface pixels and twelve changed 0.5\%, at 23.4 and 29.4 ms with skipping. To test normals we stored a bumpy sphere with a known formula in the same 1 mm, 8-bit grid. Mean angular error at 0.85 mm spacing was 1.0$^\circ$ for central differences, 2.8$^\circ$ for forward, 3.7$^\circ$ for tetrahedral and 1.7$^\circ$ for Sobel. Adding Gaussian noise with a standard deviation of four levels changed these to 4.7, 7.5, 6.5 and 3.2$^\circ$. Central differences suit clean data, while the 26-sample Sobel filter suits noisy data. All image errors here were measured with software rendering, separately from the timings.
-
-\subsection{What a side-by-side pair hides}
-We measured the gap between movement and visible change on the surface pixels of the warped pane, MRI only, at $432^2$, over four orbits and two pairs per stage (Figure~\ref{fig:compare}). With the 1 mm and 8-level limits, 4.1\% of the surface pixels moved before resection and 3.6\% after, because most of the exterior lies far from the landmarks. Of those, 43\% before and 32\% after resection moved without changing the two pictures. Only 1.4\% and 0.5\% of the surface changed without moving. The camera is built around the selected pair, so most of the displacement lies across the view (82\% by length at cut depth zero) and motion along the line of sight explains little of what is hidden here. We did not test whether small or smooth motion does. The shares depend on the limits. Over cut depths 0 and 30 mm and both stages, the hidden share of moved pixels was 22\% at 4 levels, 39\% at 8 and 60\% at 16, and 29\%, 39\% and 54\% at 2, 1 and 0.5 mm. We chose the limits ourselves and tested no observer, so ``hidden'' means the rendered pictures differ by less than the limit.
-
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{compare-after-resection.png}
-\caption{Case 1 after resection, pair 9, cut 0, full warp. Left to right: preoperative MRI, warped MRI, third pane. Top: image difference, with displacement arrows on the warped pane. Bottom: hidden motion, where teal is moved and changed, hatched amber is moved but not changed, and violet is changed without moving. Derived from RESECT~[3,9,11] under CC BY 4.0.}
-\Description{Three panes of the same cutaway. The image difference lights up thin bands inside the section while the hidden motion pane marks a much larger region as moved, mostly hatched.}
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig-compare.pdf}
+\caption{Comparison of the enlarged region in Figure~\ref{fig:teaser} at full warp. (c) Brightness differences concentrate along thin bands. (d) Hatching indicates estimated displacement of at least 1 mm and a brightness difference below eight levels. Across eight post-resection views at zero cut depth, 32\% of the pixels displaced by at least 1 mm changed by less than eight levels. (e, f) Arrows at threefold scale with depth testing off and on. Arrow pixel counts are means over the same eight views. Derived from RESECT~[1,2,3] under CC BY 4.0.}
+\Description{Six enlarged views: the two MRI panes, a difference image, a hidden-motion map and two images with arrows.}
 \label{fig:compare}
-\end{figure}
+\end{figure*}
 
-Against an independent CPU lookup of the field, the displacement at 1487 random pixels agreed within 0.025 mm and the image difference within 0.5 levels. In 48 views the two original panes matched the viewer without the third pane to within one grayscale level, and exactly in about half of the runs. We drew arrows with and without the depth test and followed 866 points on their center lines, judging the arrowhead by the depth at its tip. Of 622 points in front of the surface, 620 were drawn. Of 244 behind it, 3 were drawn and all 244 were drawn without the test. On short, steep arrows the back of a head can lie behind the surface and is still drawn, which is deliberate: 17 of 299 head points. Part of these points come from a warp exaggerated four times, which is not anatomical. At cut depth zero the depth test removed 15--16\% of the arrow pixels, and the arrows changed about 15\% as many pixels as the existing color map of movement (483--648 against 3362--4234 per view). Compared with the viewer without the comparison pane, synchronized frame time was between 0.97 and 1.16 times at $432^2$ and $640^2$ in the saved run, and up to 1.24 times in an earlier run on the same Intel laptop. Values below one are measurement noise. The color map costs the same as the plain viewer.
+Skipping gave identical images at all six steps in all 12 views, and it moves the whole error--time curve to the left (Figure~\ref{fig:charts}, left). With it, 0.1875 mm steps took 51.6 ms, less than the 58.3 ms of the standard step without it, and left about a fifth of the visible error; the finer setting was faster in all six timing rounds, on one view and one laptop. For shadows we compared against 181 samples over the same 1.6--10.6 mm range: the standard six visibly changed 4.5\% of surface pixels and twelve changed 0.5\%, at 23.4 and 29.4 ms with skipping in a separate timing group (the same standard setting gave 23.7 ms in Table~\ref{tab:steps}). For normals we stored a bumpy sphere with a known formula in the same 1 mm, 8-bit grid. At 0.85 mm spacing the mean angular error was 1.0$^\circ$ for central differences, 2.8$^\circ$ forward, 3.7$^\circ$ tetrahedral and 1.7$^\circ$ for Sobel; with Gaussian noise of four levels it became 4.7, 7.5, 6.5 and 3.2$^\circ$. Central differences do best on clean data. With noise, a wider spacing or more samples helps: central differences at 1.5 mm reached 3.1$^\circ$ with 6 samples, against 3.2$^\circ$ for the 26-sample Sobel filter at 0.85 mm. The viewer keeps central differences at 0.85 mm as a compromise; we have not measured the noise of our surface signal. All image errors here come from software rendering, measured separately from the timings.
+
+\subsection{What a side-by-side pair hides (D)}
+We counted surface pixels of the warped pane, MRI only, at $432^2$, over four orbits and two pairs per stage at cut depth 0. With the 1 mm and 8-level limits, 4.1\% of surface pixels moved before resection and 3.6\% after, since most of the exterior is far from any landmark. Among pixels with an estimated displacement of at least 1 mm, 43\% before resection and 32\% after resection had a brightness difference below eight levels (Figure~\ref{fig:compare}d). Conversely, 1.4\% and 0.5\% of all surface pixels, respectively, met the brightness threshold while remaining below the displacement threshold. The camera is built around the selected pair, so most displacement lies across the view (82\% by length at cut depth zero), and motion along the line of sight explains little of what is hidden here; we did not test whether small or smooth motion does. The share depends on both limits (Figure~\ref{fig:charts}, middle and right): over cut depths 0 and 30 mm and both stages it was 22\%, 39\% and 60\% at 4, 8 and 16 levels, and 29\%, 39\% and 54\% at 2, 1 and 0.5 mm. We chose the limits and tested no observer, so ``hidden'' means the rendered pictures differ by less than the limit, not that a person would miss it.
+
+The readings agree with an independent CPU lookup: displacement within 0.025 mm and image difference within 0.5 levels at 1487 random surface pixels. In 48 views the two original panes matched the viewer without the third pane within one grayscale level. Following 866 points on arrow center lines and judging each head by its tip, 620 of 622 points in front of the surface were drawn and 3 of 244 behind it, against all 244 with the test off; part of these views use a warp exaggerated four times. On short, steep arrows the back of a head can lie behind the surface and is still drawn, which is deliberate: 17 of 299 head points. At cut depth zero the depth test removed 15--16\% of arrow pixels (Figure~\ref{fig:compare}e,f), and the arrows changed about 15\% as many pixels as the motion overlay (483--648 against 3362--4234 per view). On one Intel laptop, frame time with the comparison pane was 0.97--1.16 times that of the viewer without it at $432^2$ and $640^2$ in the saved run, and arrows ranged from 0.91 to 1.24 times across runs; ratios below one reflect timing noise.
 
 \section{Controlled validation of the renderer}
 \label{sec:controlled}
-A real landmark file cannot tell us all the voxels a viewing ray should encounter. We therefore use two independent controls. A procedural target tests projection of discrete cells. A prescribed deformation of the EASY-RESECT crop tests interpolation of continuous intensities. Neither supplies a displacement prior for the Case 1 fit.
+We used two synthetic tests to evaluate rendering accuracy independently of landmark fitting.
 
-\paragraph{Projection and context.}
-On a $96^3$ grid, five integer shears translate an ellipsoidal target along X. We checked inverse lookup against independent forward enumeration for three probe locations. All nine principal projections recovered the full union. At probe $(56,50)$, the zero-shift view along Z missed 450 of 698 union pixels. Showing the union increased the number of tinted pixels overlapping nonzero context from 239 to 679. Along X both footprints contained 224 pixels. Overlap measures the area affected by tint, not how much anatomy a viewer can recognize.
+The first test applied five known shifts to an ellipsoidal target on a $96^3$ grid. Inverse sampling agreed with independent forward enumeration at all three probe locations, and all nine principal projections recovered the full target union. In three oblique views, midpoint sampling missed five to six intersecting rays per view. Cell-boundary traversal~[15] recovered every intersection identified by exhaustive enumeration. Section~\ref{sec:accuracy} evaluates the fixed steps used in the Case 1 cutaway.
 
-\paragraph{Sampling checks.}
-A midpoint sampler with a half-cell maximum step missed 6, 5 and 5 rays in three oblique views. Traversing cell boundaries~[5] matched the exhaustive ray--box counts of 712, 590 and 438. Equal totals can hide compensating errors. In a separate synthetic MRI test, all 92,160 GPU slice samples agreed with CPU trilinear interpolation within one grayscale level. The README gives the geometry, complete tables and commands.
+The second test evaluated MRI interpolation using a synthetic volume. All 92,160 GPU samples agreed with CPU trilinear interpolation within one grayscale level. In two Case 1 slice captures, 10,999 off-marker pixels agreed with the decoded textures within the same tolerance.
+
+Finally, we verified that changing the warp affected only the intended pane. At the default cut depth with tissue colors enabled, increasing the warp from zero to full changed the red channel by at least eight levels in 8,957 of 409,600 pixels before resection and 6,409 after resection. The reference pane remained byte-identical in both cases.
 
 \section{Discussion}
-\subsection{What the cutaway makes visible}
-Figure~\ref{fig:pair} shows why a nearly stationary exterior is a poor guide to motion inside the volume. The comparison pane adds a measured version of this point: for 32--43\% of the moved surface at the default cut, the two pictures differed by less than our limit, although most of that motion lay across the view. Two images that differ little are therefore weak evidence that nothing moved. On the cut, motion colors identify where the fitted displacement is large. Tissue colors instead follow the appearance of the MRI across a wider area. The gap between a moving color boundary and a fixed dash depends on the section orientation. Motion through the plane can replace one cross-section with another. Measuring the gap as a three-dimensional displacement would be misleading.
+Figure~\ref{fig:teaser} shows why a nearly still exterior is a poor guide to motion inside. At the default cut, 32--43\% of displaced surface pixels fell below the brightness threshold, even though most of the estimated motion ran across the view. On the cut, motion colors show where the fitted displacement is large, while tissue colors follow the MRI's appearance over a wider area. The gap between a moving color boundary and a fixed dash depends on the section's orientation, and motion through the plane swaps one cross-section for another, so that gap is not a 3D displacement.
 
-In the matched benchmark, resolution affected synchronized draw time more than overlay choice. This supports reducing resolution during interaction on the tested system. Skipping changes the trade-off between speed and accuracy: with it, a step four times finer than the standard one cost less on our AMD test laptop than the standard march without it. All three modes use the same field, so changing the colors cannot improve spatial prediction.
+Resolution affected draw time more than the choice of overlay, which supports drawing smaller while the user interacts. Skipping changes the trade-off between speed and accuracy: with it, a step four times finer than the standard one cost less on our AMD laptop than the standard march without it. Colors cannot improve prediction, since all modes use the same field. For pair 9 after resection, the remaining landmarks produced similar refits despite a held-out error of 10.155 mm.
 
-The controlled example isolates one way motion disappears. Translating a row along the viewing ray preserves its footprint. Rotating the camera reveals the lateral separation. Even the union covers only the five prescribed cases and discards depth ordering.
+The results cover one case, one patient and a handful of landmarks. Timings come from single laptops and vary between runs, the hidden-motion share depends on limits we chose, and no observer study tests whether any encoding helps a person judge motion. The tissue rules are unvalidated, the warp cannot represent removed tissue, and nothing here supports a clinical or calibrated-uncertainty claim.
 
-\subsection{Practical limits and next experiments}
-The three-mode benchmark covers one cutaway on one device. Interactive orbit and visible browser sessions remain untested for timing. Assessing tissue accuracy requires independently reviewed labels. Assessing prediction and readability requires more cases, withheld annotations and observer studies. The warp cannot represent tissue removal. No clinical safety or calibrated uncertainty claim follows from this example.
+A piecewise deformation model could account for the cavity created by tissue removal. Evaluating additional RESECT cases and the ReMIND dataset~[9] would help assess how well the results generalize across patients. ReMIND also provides intraoperative MRI for dense spatial comparisons. An observer study could measure whether displacement arrows and the comparison pane improve users' ability to estimate the location and magnitude of tissue displacement.
 
 \section{Conclusion}
-A linked pair of cutaways lets the viewer inspect a local change without losing the shaded exterior. In this example, switching overlays changed which parts of the image were emphasized at a small measured cost, and drawing the displacement directly flagged motion that changed the two pictures by less than our limit. The strongest caution comes from the same landmark used in the demonstration. Its conspicuous motion makes it easy to illustrate the warp, yet the other points predicted it poorly. Showing the observed ultrasound and the held-out error alongside the animation gives viewers a way to check that distinction.
+We developed a WebGL2 viewer that combines interactive MRI cutaways with landmark-based deformation and displacement visualization. On RESECT Case 1, deformation-aware empty-space skipping preserved the rendered output across all 1,024 image comparisons. On the tested AMD laptop, a 0.1875 mm ray step with skipping took 51.6 ms per frame, compared with 58.3 ms for the standard 0.75 mm step without skipping.
 
-\section{Member contributions}
+At the default cut depth, 32--43\% of surface pixels with an estimated displacement of at least 1 mm showed brightness differences below eight intensity levels. The comparison pane identifies these regions directly.
+
+Accurate rendering does not guarantee accurate deformation estimates. After resection, the spatial warp produced a mean held-out error of 3.60 mm, compared with 2.87 mm for a global translation. These results highlight the importance of displaying landmark prediction errors alongside the estimated deformation.
+
+\section{Member contributions}\label{sec:members}
 \begin{itemize}
-\item Muhammad Aldo Fahrezy (2406423055): task A, landmark sensitivity.
-\item Naufal Zafran Fadil (2406402542): task B, empty-space skipping.
-\item Sean Marcello Maheron (2406401792): task C, shading and accuracy. He ran the GPU timings on his own laptop, pushed the first task C branch, and approved each change, review and merge that Claude prepared for him.
-\item Ganesha Taqwa (2406425640): task D, comparative visualization.
+\item Muhammad Aldo Fahrezy (2406423055) directed the landmark sensitivity analysis, including leave-one-out refitting, spatial sensitivity visualization, and the evaluation of refit spread against held-out prediction error.
+\item Naufal Zafran Fadil (2406402542) directed the development of deformation-aware empty-space skipping and its evaluation through image comparisons, ray sample counts, and rendering benchmarks.
+\item Sean Marcello Maheron (2406401792) directed the evaluation of ray step size, shadow sampling, and surface normal estimation using reference renders and frame-time measurements, and ran the GPU timings on a personal laptop.
+\item Ganesha Taqwa (2406425640) directed the development of comparative visualization, including image difference maps, hidden-motion detection, and depth-tested displacement arrows.
 \end{itemize}
-Each member is responsible for the listed task and presents it in the video. The implementation section describes the AI assistance used for the code and text.
 
 \section*{References}
 \raggedright
-\noindent [1] M. Geshvadi et al. 2025. Optimizing registration uncertainty visualization to support intraoperative decision-making during brain tumor resection. \emph{International Journal of Computer Assisted Radiology and Surgery} 20, 1749--1757. \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12239872/}\par
-\noindent [2] S. Frisken et al. 2021. Incorporating Uncertainty into Path Planning for Minimally Invasive Robotic Neurosurgery. \emph{IEEE Transactions on Medical Robotics and Bionics}. \url{https://doi.org/10.1109/TMRB.2021.3122357}\par
-\noindent [3] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. RESECT, a clinical database of pre-operative MRI and intra-operative ultrasound in low-grade glioma surgeries. NIRD RDA. \url{https://doi.org/10.11582/2017.00004}. \url{https://creativecommons.org/licenses/by/4.0/}\par
-\noindent [4] The Cancer Imaging Archive. ReMIND, The Brain Resection Multimodal Imaging Database. \url{https://www.cancerimagingarchive.net/collection/remind/}\par
-\noindent [5] J. Amanatides and A. Woo. 1987. A Fast Voxel Traversal Algorithm for Ray Tracing. Eurographics.\par
-\noindent [6] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2020. EASY-RESECT. NIRD RDA. \url{https://doi.org/10.11582/2020.00025}. \url{https://creativecommons.org/licenses/by/4.0/}\par
-\noindent [7] UCL-CANDI. DeepReg demo data, training fixed image Case 1. \url{https://github.com/ucl-candi/dataset_resect}\par
-\noindent [8] DeepReg contributors. Paired brain MR and ultrasound preprocessing. \url{https://github.com/DeepRegNet/DeepReg/blob/main/demos/paired_mrus_brain/demo_data.py}\par
-\noindent [9] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. REtroSpective Evaluation of Cerebral Tumors (RESECT). \emph{Medical Physics} 44, 3875--3882. \url{https://doi.org/10.1002/mp.12268}\par
+\noindent [1] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. RESECT, a clinical database of pre-operative MRI and intra-operative ultrasound in low-grade glioma surgeries. NIRD RDA. \url{https://doi.org/10.11582/2017.00004}\par
+\noindent [2] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. REtroSpective Evaluation of Cerebral Tumors (RESECT). \emph{Medical Physics} 44, 3875--3882. \url{https://doi.org/10.1002/mp.12268}\par
+\noindent [3] MedOtter. RESECT and RESECT-SEG mirror, revision \texttt{e86fb37}. \url{https://huggingface.co/datasets/MedOtter/RESECT-SEG}\par
+\noindent [4] M. Geshvadi et al. 2025. Optimizing registration uncertainty visualization to support intraoperative decision-making during brain tumor resection. \emph{International Journal of Computer Assisted Radiology and Surgery} 20, 8, 1749--1757. \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12239872/}\par
+\noindent [5] S. Frisken et al. 2022. Incorporating Uncertainty into Path Planning for Minimally Invasive Robotic Neurosurgery. \emph{IEEE Transactions on Medical Robotics and Bionics} 4, 1, 5--16. \url{https://doi.org/10.1109/TMRB.2021.3122357}\par
+\noindent [6] M. Gleicher, D. Albers, R. Walker, I. Jusufi, C. D. Hansen and J. C. Roberts. 2011. Visual comparison for information visualization. \emph{Information Visualization} 10, 4, 289--309. \url{https://doi.org/10.1177/1473871611416549}\par
+\noindent [7] L. Deakin and M. Knackstedt. 2019. Accelerated Volume Rendering with Chebyshev Distance Maps. In \emph{SIGGRAPH Asia 2019 Technical Briefs}. \url{https://doi.org/10.1145/3355088.3365164}\par
+\noindent [8] M. Levoy. 1988. Display of Surfaces from Volume Data. \emph{IEEE Computer Graphics and Applications} 8, 3, 29--37. \url{https://doi.org/10.1109/38.511}\par
+\noindent [9] P. Juvekar et al. 2024. ReMIND: The Brain Resection Multimodal Imaging Database. \emph{Scientific Data} 11, 494. \url{https://doi.org/10.1038/s41597-024-03295-z}\par
 \noindent [10] H. Wendland. 1995. Piecewise polynomial, positive definite and compactly supported radial functions of minimal degree. \emph{Advances in Computational Mathematics} 4, 389--396. \url{https://doi.org/10.1007/BF02123482}\par
-\noindent [11] MedOtter. RESECT and RESECT-SEG mirror, revision \texttt{e86fb37}. \url{https://huggingface.co/datasets/MedOtter/RESECT-SEG}\par
-\noindent [12] B. Behboodi et al. 2024. Open access annotations of intra-operative brain tumor ultrasound images. \emph{Medical Physics} 51, 6525--6532. \url{https://doi.org/10.1002/mp.17317}\par
-\noindent [13] M. Levoy. 1988. Display of Surfaces from Volume Data. \emph{IEEE Computer Graphics and Applications} 8, 3, 29--37. \url{https://doi.org/10.1109/38.511}\par
-\noindent [14] L. Deakin and M. Knackstedt. 2019. Accelerated Volume Rendering with Chebyshev Distance Maps. In \emph{SIGGRAPH Asia 2019 Technical Briefs}. \url{https://doi.org/10.1145/3355088.3365164}\par
-\noindent [15] M. Gleicher, D. Albers, R. Walker, I. Jusufi, C. D. Hansen and J. C. Roberts. 2011. Visual comparison for information visualization. \emph{Information Visualization} 10, 4, 289--309. \url{https://doi.org/10.1177/1473871611416549}\par
+\noindent [11] B. Behboodi et al. 2024. Open access annotations of intra-operative brain tumor ultrasound images. \emph{Medical Physics} 51, 6525--6532. \url{https://doi.org/10.1002/mp.17317}\par
+\noindent [12] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2020. EASY-RESECT. NIRD RDA. \url{https://doi.org/10.11582/2020.00025}\par
+\noindent [13] UCL-CANDI. DeepReg demo data, training fixed image Case 1. \url{https://github.com/ucl-candi/dataset_resect}\par
+\noindent [14] DeepReg contributors. Paired brain MR and ultrasound preprocessing. \url{https://github.com/DeepRegNet/DeepReg/blob/main/demos/paired_mrus_brain/demo_data.py}\par
+\noindent [15] J. Amanatides and A. Woo. 1987. A Fast Voxel Traversal Algorithm for Ray Tracing. Eurographics.\par
 \end{document}
