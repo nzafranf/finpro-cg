@@ -81,7 +81,7 @@ The maps are built the first time skipping is switched on, which pauses the view
 
 ## Shading and rendering accuracy
 
-In the 3D cutaway, **Surface shading** shows the lighting one term at a time and **Ray step** changes the distance between samples. The standard values draw the original image. Against a 0.05 mm reference, the standard 0.75 mm step visibly changes about 1% of surface pixels, and 6 mm changes 17%.
+In the 3D cutaway, **Surface shading** shows the lighting one term at a time and **Ray step** changes the distance between samples. The standard values draw the original image. Against a 0.05 mm reference, the standard 0.75 mm step visibly changes about 1% of surface pixels, and 6 mm changes 17%. On one AMD laptop, a 0.1875 mm step with skipping took 51.6 ms against 58.3 ms for the original renderer, with about a fifth of the visible error.
 
 ![Surface detail lost with larger steps](accuracy-steps.png)
 

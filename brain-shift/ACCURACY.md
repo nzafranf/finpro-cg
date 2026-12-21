@@ -34,8 +34,36 @@ Percentages are over the 904,377 pixels where the reference ray ends on the oute
 ![Error against samples per pixel](accuracy-cost.png)
 
 - The standard 0.75 mm step is a reasonable choice: 0.95% of surface pixels visibly differ.
-- **With task B's skipping, a 0.1875 mm step needs 22.9 samples per pixel.** The standard step without skipping needs 110.5. The finer image has about a fifth of the visible error. Sample counts are not frame times, so timing on a GPU has to confirm the gain.
+- **With task B's skipping, a 0.1875 mm step needs 22.9 samples per pixel.** The standard step without skipping needs 110.5. The finer image has about a fifth of the visible error. It is also faster on the GPU we tested (see below).
 - Skipping gave an identical image at all six step sizes in all 12 views. This needed one change in `emptySteps`: the fixed 0.75 became `stepMM`.
+
+## Time on a GPU
+
+Sean's laptop: integrated AMD Radeon graphics, Windows, Chrome 159. Median synchronized time in ms for both 640² panes, after resection, whole surface, full warp, MRI only. Each value covers 36 frames over six rounds, with the order of settings rotated every round.
+
+| Step (mm) | Every sample | With skipping | Speedup |
+|---:|---:|---:|---:|
+| 6 | 15.9 | 12.5 | 1.3× |
+| 3 | 23.4 | 13.9 | 1.7× |
+| 1.5 | 36.5 | 17.0 | 2.1× |
+| **0.75** | 58.3 | 23.7 | 2.5× |
+| 0.375 | 100.4 | 33.7 | 3.0× |
+| 0.1875 | 184.1 | 51.6 | 3.6× |
+
+**Skipping can pay for accuracy.** A 0.1875 mm step with skipping took 51.6 ms. The original renderer, 0.75 mm without skipping, took 58.3 ms. The finer setting was faster in all six rounds, by 6 to 25%, and has about a fifth of the visible error. Time falls less than the sample count because shading, shadows and map lookups remain.
+
+The rest was measured at 0.75 mm with skipping on:
+
+| Setting | Time (ms) |
+|---|---|
+| Shading: unlit / diffuse / no shadows / full | 15.7 / 18.0 / 17.9 / 22.9 |
+| Shadow samples: 1 / 2 / 3 / 6 / 12 / 24 | 19.8 / 20.7 / 21.1 / 23.4 / 29.4 / 39.6 |
+| Normals: forward / tetrahedral / central / Sobel | 22.2 / 22.0 / 23.5 / 35.1 |
+
+- Twelve shadow samples cost about 6 ms more than six and cut the visible shadow error from 4.5% to 0.5%.
+- The 4-sample normals save about 1 ms over central differences and are less accurate, so they are not worth it here. Sobel adds about 12 ms.
+
+This is one laptop and one view. An earlier run on it was disturbed partway and is not used. Raw times are in [accuracy-times.json](accuracy-times.json).
 
 ## Shadow samples
 
@@ -75,7 +103,7 @@ python3 -B accuracy_figures.py      # the three figures, needs NumPy, Pillow and
 node check-accuracy.mjs --time      # timing on a computer with a GPU, writes accuracy-times.json
 ```
 
-Set `CHROME` if Chrome is not in its usual place. The saved numbers come from Chrome 158 on Linux with **software rendering**, which took about 15 minutes. Image errors can differ slightly on a GPU because its texture filtering has limited precision. No GPU timings exist for these settings yet.
+Set `CHROME` if Chrome is not in its usual place. The saved numbers come from Chrome 158 on Linux with **software rendering**, which took about 15 minutes. Image errors can differ slightly on a GPU because its texture filtering has limited precision.
 
 ## Limits
 
