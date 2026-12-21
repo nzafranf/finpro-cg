@@ -1,4 +1,4 @@
-// Renders the panels used by the report figures, all from one camera, in installed Chrome.
+// Renders every panel used by the report figures, in installed Chrome.
 //   node capture_figures.mjs        writes figures/raw/*.png and figures/raw/samples.json
 // Then run `python -B make_figures.py`. Set CHROME to use another browser binary.
 import {spawn} from 'node:child_process';
@@ -15,50 +15,80 @@ mkdirSync(out,{recursive:true});
 async function capture(){
   while(!window.benchCase)await new Promise(r=>setTimeout(r,200));
   const by=id=>document.getElementById(id);
-  const {gl,display,draw,orbit,set}=window.benchCase;
-  const SIZE=640;
-  by('stage').value='after';by('stage').dispatchEvent(new Event('change'));
-  by('pairs').children[8].click();          // pair 9, the largest offset after resection
-  orbit(0,0);by('mag').value=135;by('clip').value=0;
-  const reset=()=>{by('compareMode').value='off';by('arrows').checked=false;by('hideBehind').checked=true;
+  const {gl,display,draw,orbit,set,quality}=window.benchCase;
+  const choose=stage=>{by('stage').value=stage;by('stage').dispatchEvent(new Event('change'))};
+  const reset=()=>{quality({});by('compareMode').value='off';by('arrows').checked=false;by('hideBehind').checked=true;
     by('arrowScale').value=1.5;by('skip').checked=false};
-  // Copy pane i of the canvas into its own image, in the same JS turn as the draw.
-  const panes=()=>{
-    const n=display.width/SIZE,result=[];
-    for(let i=0;i<n;i++){
-      const c=document.createElement('canvas');c.width=c.height=SIZE;
-      c.getContext('2d').drawImage(display,i*SIZE,0,SIZE,SIZE,0,0,SIZE,SIZE);
-      result.push(c.toDataURL('image/png'));
+
+  // Draw, in tiles when one draw could be long enough for a GPU watchdog, and return
+  // pane `which` as a PNG data URL. The canvas holds the panes side by side.
+  function shot(mode,t,px,which,tiles=1){
+    draw(mode,t,px);                       // sizes the canvas
+    const width=display.width,data=new Uint8Array(width*px*4);
+    if(tiles>1)gl.enable(gl.SCISSOR_TEST);
+    const tw=width/tiles,th=px/tiles;
+    for(let y=0;y<tiles;y++)for(let x=0;x<tiles;x++){
+      if(tiles>1){gl.scissor(x*tw,y*th,tw,th);draw(mode,t,px)}
+      const part=new Uint8Array(tw*th*4);
+      gl.readPixels(x*tw,y*th,tw,th,gl.RGBA,gl.UNSIGNED_BYTE,part);
+      for(let r=0;r<th;r++)data.set(part.subarray(r*tw*4,(r+1)*tw*4),((y*th+r)*width+x*tw)*4);
     }
-    return result;
-  };
+    gl.disable(gl.SCISSOR_TEST);
+    if(gl.getError()||gl.isContextLost())throw Error('Invalid render');
+    const c=document.createElement('canvas');c.width=c.height=px;
+    const ctx=c.getContext('2d'),img=ctx.createImageData(px,px);
+    for(let y=0;y<px;y++)for(let x=0;x<px;x++){
+      const i=4*((px-1-y)*width+which*px+x),o=4*(y*px+x);   // readPixels starts at the bottom row
+      img.data[o]=data[i];img.data[o+1]=data[i+1];img.data[o+2]=data[i+2];img.data[o+3]=255;
+    }
+    ctx.putImageData(img,0,0);
+    return c.toDataURL('image/png');
+  }
   const shots={};
-  reset();draw('off',1,SIZE);[shots.pre,shots.warped]=panes();
-  reset();draw('motion',1,SIZE);shots.motion=panes()[1];
-  reset();draw('tissue',1,SIZE);shots.tissue=panes()[1];
-  reset();by('effect').click();draw('sensitivity',1,SIZE);shots.omit=panes()[1];
-  reset();by('spread').click();draw('sensitivity',1,SIZE);shots.spread=panes()[1];
-  reset();by('compareMode').value='diff';by('arrows').checked=true;draw('off',1,SIZE);
-  {const p=panes();shots.arrows=p[1];shots.difference=p[2]}
-  reset();by('arrows').checked=true;by('hideBehind').checked=false;by('arrowScale').value=3;draw('off',1,SIZE);
-  shots.arrowsNoDepth=panes()[1];
-  reset();by('arrows').checked=true;by('arrowScale').value=3;draw('off',1,SIZE);shots.arrowsDepth=panes()[1];
-  reset();by('compareMode').value='hidden';draw('off',1,SIZE);shots.hidden=panes()[2];
+
+  // Figure 1, 4 and 5: after resection, pair 9, zoom 135%, cut 0.
+  choose('after');by('pairs').children[8].click();orbit(0,0);by('mag').value=135;by('clip').value=0;
+  const BIG=960;
+  const amounts=[0,1/3,2/3,1];
+  for(const [row,mode,setup,pane] of [
+    ['mri','off',()=>{},1],
+    ['tissue','tissue',()=>{},1],
+    ['sens','sensitivity',()=>by('effect').click(),1],
+    ['hidden','off',()=>{by('compareMode').value='hidden'},2]]){
+    amounts.forEach((t,k)=>{reset();setup();shots[`${row}${k}`]=shot(mode,t,BIG,pane)});
+  }
+  reset();shots.pre=shot('off',1,BIG,0);
+  reset();by('compareMode').value='diff';shots.difference=shot('off',1,BIG,2);
+  reset();by('compareMode').value='hidden';shots.hidden=shot('off',1,BIG,2);
+  // Arrows have a fixed width in pixels, so they are drawn at 640 px to stay legible when printed.
+  reset();by('arrows').checked=true;by('hideBehind').checked=false;by('arrowScale').value=3;
+  shots.arrowsNoDepth=shot('off',1,640,1);
+  reset();by('arrows').checked=true;by('arrowScale').value=3;shots.arrowsDepth=shot('off',1,640,1);
 
   // Main-march samples per pixel in the warped pane, without and with skipping.
+  const SMALL=640;
   const counts=skip=>{
-    reset();by('skip').checked=skip;set('checkPoint',2);draw('off',1,SIZE);set('checkPoint',0);
-    const w=display.width,d=new Uint8Array(w*SIZE*4);
-    gl.readPixels(0,0,w,SIZE,gl.RGBA,gl.UNSIGNED_BYTE,d);
-    const v=new Array(SIZE*SIZE);
-    for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
-      const i=4*((SIZE-1-y)*w+SIZE+x);    // readPixels starts at the bottom row; pane 1
-      v[y*SIZE+x]=d[i]*256+d[i+1];
+    reset();by('skip').checked=skip;set('checkPoint',2);draw('off',1,SMALL);set('checkPoint',0);
+    const w=display.width,d=new Uint8Array(w*SMALL*4);
+    gl.readPixels(0,0,w,SMALL,gl.RGBA,gl.UNSIGNED_BYTE,d);
+    const v=new Array(SMALL*SMALL);
+    for(let y=0;y<SMALL;y++)for(let x=0;x<SMALL;x++){
+      const i=4*((SMALL-1-y)*w+SMALL+x);
+      v[y*SMALL+x]=d[i]*256+d[i+1];
     }
     return v;
   };
-  const samples={size:SIZE,plain:counts(false),skip:counts(true)};
-  reset();draw('off',1,SIZE);
+  const samples={size:SMALL,plain:counts(false),skip:counts(true)};
+
+  // Figure 2: the view of the ray-step timing in check-accuracy.mjs (after resection,
+  // first pair, default camera, cut 85), at each step and against the reference.
+  choose('after');by('pairs').children[0].click();orbit(0,0);by('mag').value=100;by('clip').value=85;
+  for(const [name,q,skip] of [['step6',{step:6},false],['step3',{step:3},false],['step1.5',{step:1.5},false],
+    ['step0.75',{step:.75},false],['step0.1875',{step:.1875},true],['reference',{step:.05,refine:8},false]]){
+    reset();quality(q);by('skip').checked=skip;
+    shots[name]=shot('off',1,SMALL,1,q.step<.3?8:1);
+  }
+  reset();by('mag').value=100;draw('off',1,SMALL);
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   return {shots,samples,renderer:gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER)};
 }

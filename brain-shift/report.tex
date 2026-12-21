@@ -1,5 +1,5 @@
 % Figures: node capture_figures.mjs, then python -B make_figures.py. Older captures: browser-test.py, benchmark.mjs.
-\documentclass[sigconf,nonacm]{acmart}
+\documentclass[acmtog,nonacm]{acmart}
 \setcopyright{none}
 \settopmatter{printacmref=false}
 \begin{document}
@@ -23,8 +23,8 @@ Brain tissue moves during surgery, so a preoperative MRI gradually stops matchin
 \keywords{volume rendering, ray marching, brain shift, deformation, empty-space skipping, comparative visualization, WebGL2}
 \begin{teaserfigure}
 \includegraphics[width=\textwidth]{figures/fig-teaser.pdf}
-\caption{RESECT Case 1 after resection, landmark pair 9, rendered by our viewer from one camera. The pre-op MRI and its warped copy share a cutting plane through the pair. Overlays show the estimated movement, approximate tissues, and (A) how much the warp changes when pair 9 is left out. The last two panels enlarge the dashed box: (D) displacement arrows drawn in 3D and hidden behind the surface, and the hidden-motion map, where teal moved and changed the picture, hatched amber moved without changing it and violet changed without moving. Derived from RESECT~[3,9,11] under CC BY 4.0.}
-\Description{Seven views of the same brain cutaway: the original MRI, the warped MRI, colored overlays for motion, tissue and landmark sensitivity, and two enlarged views with arrows and a hidden-motion map.}
+\caption{Our viewer warps a preoperative MRI toward landmarks measured in intraoperative ultrasound and renders it in a cutaway through a chosen landmark pair. RESECT Case 1 after resection, pair 9, one camera. The first two columns show the whole view without and with the full warp, the other four enlarge the red box as the warp grows. \emph{MRI} shows the tissue sliding. \emph{Tissue estimates} carry their colors with the warp. \emph{Sensitivity (A)} shows how much the fit changes when pair 9 is left out. \emph{Hidden motion (D)} marks each surface pixel that moved: teal where the picture changed, hatched amber where it did not, violet where it changed without moving. Derived from RESECT~[3,9,11] under CC BY 4.0.}
+\Description{A grid of four rows and six columns of brain cutaways. Each row is one display mode; the columns go from no warp to full warp, first for the whole view and then enlarged around a landmark.}
 \label{fig:teaser}
 \end{teaserfigure}
 \maketitle
@@ -34,7 +34,7 @@ Rotate a shaded brain until a feature seems to move, and it is hard to say how m
 
 Our data come from RESECT Case 1~[3,9]: a preoperative MRI and two sets of landmarks that pair MRI positions with positions in intraoperative ultrasound (US), one before and one after resection. Both rendered brains in Figure~\ref{fig:teaser} come from the same MRI; only a separate slice view shows the acquired ultrasound (Figure~\ref{fig:slices}). The landmarks constrain a smooth three-dimensional field, and the warped pane samples the MRI through it. The graphics question is how to draw such an estimated deformation so that the reference stays readable, and how far the pictures can be trusted.
 
-Figure~\ref{fig:architecture} shows the pipeline. On top of the base viewer, each team member built and evaluated one extension:
+Figure~\ref{fig:overview} walks through one frame. On top of the base viewer, each team member built and evaluated one extension:
 \begin{itemize}
 \item \textbf{A. Landmark sensitivity.} Refits with one pair left out, shown as a color map of how much the warp changes, and a check of whether that spread predicts held-out error.
 \item \textbf{B. Empty-space skipping under deformation.} A Chebyshev distance map whose bricks are widened by the range of the warp, so rays skip empty space and still produce the same image at every warp amount.
@@ -44,10 +44,17 @@ Figure~\ref{fig:architecture} shows the pipeline. On top of the base viewer, eac
 We also test the fit itself on held-out landmarks, and use a procedural volume with known shifts to separate errors of projection and sampling from errors of the fit.
 
 \begin{figure*}[t]
-\centering\includegraphics[width=\textwidth]{figures/fig-architecture.pdf}
-\caption{System overview. Offline, we resample the RESECT volumes, fit an inverse warp to each landmark set and, for A, compute leave-one-out sensitivity volumes. In the browser every pixel casts a ray through the cut, skips empty bricks (B), marches the warped MRI and shades the hit (C), then colors the section. The comparison pass (D) reads the colors of both panes and the hit depth of the warped one. Colored boxes mark the four extensions.}
-\Description{A flow diagram with an offline row of preprocessing steps and a per-pixel row of shader steps, connected by 3D texture uploads.}
-\label{fig:architecture}
+\centering\includegraphics[width=\textwidth]{figures/fig-overview.pdf}
+\caption{Illustration of one frame in 2D. (1) The camera looks at a plane through the selected pair $m,u$; the half-space in front of it is cut away. (2) Each ray jumps across bricks that a distance map proves empty and lands on the samples of the full march (B). (3) In the warped pane a sample at $p$ reads the MRI at $p+tD(p)$, so the surface appears moved against the field. (4) Five bisections refine the hit, central differences of the warped signal give the normal $N$, and six samples toward the light give a shadow (C). (5) The comparison pass stores the hit depth $s_h$ per pixel and draws a displacement arrow only where it is no more than 1.5 mm behind the surface (D). The landmark sensitivity of A is precomputed and read at $p$.}
+\Description{Five schematic panels: a camera above a cut plane through two points, a ray jumping over empty grid cells, a sample reading from a displaced position, a surface hit with its normal and light samples, and an arrow partly hidden behind a surface.}
+\label{fig:overview}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig-raysteps.pdf}
+\caption{The warped surface of Case 1 rendered with ray steps from 6 mm down to the reference, cut depth 85 mm, with two enlarged regions. Large steps jump over thin folds and vessels. Each configuration lists the main-march samples per pixel, the median frame time for both $640^2$ panes on an AMD Radeon laptop and the share of surface pixels that differ visibly from the reference, all averaged over the 12 views of Table~\ref{tab:steps} except the time. With empty-space skipping (B), the 0.1875 mm step (e) needs fewer samples and less time than the standard 0.75 mm march (d) and leaves a fifth of its error. Derived from RESECT~[3,9,11] under CC BY 4.0.}
+\Description{Six renderings of the same brain surface with two enlarged insets each; coarse steps break the surface into fragments, fine steps match the reference.}
+\label{fig:raysteps}
 \end{figure*}
 
 \section{Related work}
@@ -159,10 +166,10 @@ Size & Mode & FPS & Mean & P95\\
 At playback size every mode stayed near 60 FPS. At 640 the motion mode ran at 50.18, 60.04 and 60.00 FPS in its three rounds, so its lower pooled rate is weak evidence of a real penalty. Going from 432 to 640 raised the synchronized time by 5.46--6.08 ms, more than any difference between modes. Headless Chrome reported display-link errors, so callback rate is not a physical refresh rate, and the readback includes JavaScript and synchronization rather than isolating the GPU. Against MRI only, the motion overlay changed 10,027 of 409,600 pixels at full warp and the tissue overlay 104,597, counting a difference of eight or more levels in any channel, dashes included.
 
 \begin{figure*}[t]
-\centering\includegraphics[width=\textwidth]{figures/fig-results.pdf}
-\caption{Results for the four extensions. (a, b) B: main-march samples per pixel in the warped pane of Figure~\ref{fig:teaser}, on one color scale; the cut face needs no march samples, and skipping removes nearly all samples in empty space. (c, d) D: arrows at three times their length with the depth test off and on, in the enlarged box; the test hides the parts that pass behind the surface. (e) A: error at each held-out landmark after resection, with and without the warp. (f) A: the spread of inner refits against held-out error, with Spearman's $\rho$ per stage. (g) C: visibly wrong surface pixels against frame time for each ray step, on an AMD laptop; errors come from software rendering. (h) D: share of moved surface pixels whose picture did not change, for five pairs of limits (moved at least, in mm; changed at least, in levels of 255), cut depths 0 and 30 mm, both stages. Derived from RESECT~[3,9,11] under CC BY 4.0.}
-\Description{Eight panels: two heat maps of samples per pixel, two enlarged views of arrows, and four charts of landmark error, refit spread, error versus frame time, and the hidden share of moved pixels.}
-\label{fig:results}
+\centering\includegraphics[width=\textwidth]{figures/fig-charts.pdf}
+\caption{(a) Error at each held-out landmark after resection, with the warp and without it. (b) The spread of inner refits against held-out error, with Spearman's $\rho$ per stage. (c) Visibly wrong surface pixels against frame time for each ray step in mm, on an AMD laptop; errors from software rendering. (d) Share of moved surface pixels whose picture did not change, for five pairs of limits (moved at least, in mm; changed at least, in levels of 255), over cut depths 0 and 30 mm and both stages; dark blue marks the default.}
+\Description{Four charts: per-landmark errors, a scatter of refit spread versus error, error versus frame time with and without skipping, and a bar chart of the hidden share under different limits.}
+\label{fig:charts}
 \end{figure*}
 
 \subsection{Landmark fit and sensitivity (A)}
@@ -182,23 +189,25 @@ After resection & 12 & 3.559 & 2.865 & 3.600 & 10.155\\
 \end{tabular}
 \end{table}
 
-Before resection the warp beats both baselines. After resection it is slightly worse than no warp and clearly worse than a translation (Figure~\ref{fig:results}e). The pair shown in our figures produced the largest held-out error: the other points predicted it poorly, a risk one misses when judging a fit at points used to build it. The offsets may also contain registration and annotation error, not only tissue motion. With all pairs kept, the stored fields reproduce the landmarks within 0.024 and 0.068 mm, and the smallest sampled Jacobian determinants at interior nodes are 0.575 and 0.328, which cannot exclude folding between nodes.
+Before resection the warp beats both baselines. After resection it is slightly worse than no warp and clearly worse than a translation (Figure~\ref{fig:charts}a). The pair shown in our figures produced the largest held-out error: the other points predicted it poorly, a risk one misses when judging a fit at points used to build it. The offsets may also contain registration and annotation error, not only tissue motion. With all pairs kept, the stored fields reproduce the landmarks within 0.024 and 0.068 mm, and the smallest sampled Jacobian determinants at interior nodes are 0.575 and 0.328, which cannot exclude folding between nodes.
 
-Does disagreement among refits warn of a bad prediction? At $u_i$ the full fit returns $m_i$, so $E_i(u_i)$ is the held-out error by construction, and even the all-refit spread uses pair $i$ in $n-1$ fits. We therefore withheld pair $i$ first and computed the spread of refits that each drop one more of the remaining pairs. Its rank correlation with the held-out error was $-0.425$ before and $-0.196$ after resection (Figure~\ref{fig:results}f). For pair 9 after resection the displayed all-refit spread is 2.807 mm, but with the pair excluded throughout the inner spread is only 0.198 mm against a 10.155 mm error: the remaining points agree on a poor prediction. With 12 and 15 pairs, these numbers give no calibration.
+Does disagreement among refits warn of a bad prediction? At $u_i$ the full fit returns $m_i$, so $E_i(u_i)$ is the held-out error by construction, and even the all-refit spread uses pair $i$ in $n-1$ fits. We therefore withheld pair $i$ first and computed the spread of refits that each drop one more of the remaining pairs. Its rank correlation with the held-out error was $-0.425$ before and $-0.196$ after resection (Figure~\ref{fig:charts}b). For pair 9 after resection the displayed all-refit spread is 2.807 mm, but with the pair excluded throughout the inner spread is only 0.198 mm against a 10.155 mm error: the remaining points agree on a poor prediction. With 12 and 15 pairs, these numbers give no calibration.
 
 \subsection{Empty-space skipping (B)}
-Skipping must not change the image. In headless Chrome with software rendering we compared 768 views with and without it, covering both stages, two pairs, four orbits, four cut depths, warp amounts of 0, 0.37 and 1, and all four overlays at the 0.75 mm step; 128 more used 3 mm and 0.1875 mm steps and 128 an exaggerated warp. All 1,024 pairs of images were identical. As a control, a map that ignores the warp also gave identical images in all 512 warped Case 1 views, so for this case the swept bound is a safeguard rather than a measured improvement. With the warp exaggerated four times the same control lost pixels in 16 of 128 views, which shows the comparison can catch a wrong map. At full warp the main march took 90.2--153.0 samples per pixel without skipping and 3.0--7.4 with it, plus 7.6--15.4 brick reads. Figure~\ref{fig:results}a,b shows where they go: rays that miss the head no longer sample it at all. Frame time falls less than the sample count, because shading, shadows and fixed costs remain (Table~\ref{tab:steps}).
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig-samples.pdf}
+\caption{Main-march samples per pixel in the warped pane of Figure~\ref{fig:teaser}, without and with skipping, on one color scale. The cut face needs no march. Rays that miss the head no longer sample it at all.}
+\Description{Two heat maps of the same view; the left is dark where rays cross empty space, the right is nearly white everywhere.}
+\label{fig:samples}
+\end{figure}
+
+Skipping must not change the image. In headless Chrome with software rendering we compared 768 views with and without it, covering both stages, two pairs, four orbits, four cut depths, warp amounts of 0, 0.37 and 1, and all four overlays at the 0.75 mm step; 128 more used 3 mm and 0.1875 mm steps and 128 an exaggerated warp. All 1,024 pairs of images were identical. As a control, a map that ignores the warp also gave identical images in all 512 warped Case 1 views, so for this case the swept bound is a safeguard rather than a measured improvement. With the warp exaggerated four times the same control lost pixels in 16 of 128 views, which shows the comparison can catch a wrong map. At full warp the main march took 90.2--153.0 samples per pixel without skipping and 3.0--7.4 with it, plus 7.6--15.4 brick reads. Figure~\ref{fig:samples} shows where they go. Frame time falls less than the sample count, because shading, shadows and fixed costs remain (Table~\ref{tab:steps}).
 
 \subsection{Ray step, shadows and normals (C)}
 \label{sec:accuracy}
-Our reference used 0.05 mm steps and eight bisections; halving that step again moved the hit by more than 1 mm in only 0.027\% of surface pixels. Table~\ref{tab:steps} compares larger steps over 12 views: both stages, three orbits and two cut depths at full warp. Large steps jump over thin folds and vessels (Figure~\ref{fig:steps}).
+Our reference used 0.05 mm steps and eight bisections; halving that step again moved the hit by more than 1 mm in only 0.027\% of surface pixels. Table~\ref{tab:steps} compares larger steps over 12 views: both stages, three orbits and two cut depths at full warp. Large steps jump over thin folds and vessels (Figure~\ref{fig:raysteps}).
 
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{accuracy-steps.png}
-\caption{Detail of the warped surface at three ray steps and the reference. White marks pixels that differ from the reference by at least eight levels in any channel. Derived from RESECT~[3,9,11], CC BY 4.0.}
-\Description{Large ray steps break thin vessels and folds into fragments. The standard step closely matches the reference.}
-\label{fig:steps}
-\end{figure}
+
 
 \begin{table}[h]
 \caption{Error against the 0.05 mm reference over 904,377 surface pixels. Visible: a difference of at least eight levels. Far: a hit more than 1 mm away. Both in percent. Steps in mm. Samples per pixel in the main march, all or with skipping. Times are median synchronized times for both $640^2$ panes on an AMD Radeon laptop.}
@@ -219,12 +228,19 @@ Step & Visible & Far & all & skip & all & skip\\
 \end{tabular}
 \end{table}
 
-Skipping gave identical images at every step, and it moves the whole error--time curve to the left (Figure~\ref{fig:results}g). With it, 0.1875 mm steps took 51.6 ms, less than the 58.3 ms of the standard step without it, and left about a fifth of the visible error; the finer setting was faster in all six timing rounds, on one view and one laptop. For shadows we compared against 181 samples over the same 9 mm: the standard six visibly changed 4.5\% of surface pixels and twelve changed 0.5\%, at 23.4 and 29.4 ms with skipping. For normals we stored a bumpy sphere with a known formula in the same 1 mm, 8-bit grid. At 0.85 mm spacing the mean angular error was 1.0$^\circ$ for central differences, 2.8$^\circ$ forward, 3.7$^\circ$ tetrahedral and 1.7$^\circ$ for Sobel; with Gaussian noise of four levels it became 4.7, 7.5, 6.5 and 3.2$^\circ$. Central differences suit clean data and the 26-sample Sobel filter noisy data. All image errors here come from software rendering, measured separately from the timings.
+Skipping gave identical images at every step, and it moves the whole error--time curve to the left (Figure~\ref{fig:charts}c). With it, 0.1875 mm steps took 51.6 ms, less than the 58.3 ms of the standard step without it, and left about a fifth of the visible error; the finer setting was faster in all six timing rounds, on one view and one laptop. For shadows we compared against 181 samples over the same 9 mm: the standard six visibly changed 4.5\% of surface pixels and twelve changed 0.5\%, at 23.4 and 29.4 ms with skipping. For normals we stored a bumpy sphere with a known formula in the same 1 mm, 8-bit grid. At 0.85 mm spacing the mean angular error was 1.0$^\circ$ for central differences, 2.8$^\circ$ forward, 3.7$^\circ$ tetrahedral and 1.7$^\circ$ for Sobel; with Gaussian noise of four levels it became 4.7, 7.5, 6.5 and 3.2$^\circ$. Central differences suit clean data and the 26-sample Sobel filter noisy data. All image errors here come from software rendering, measured separately from the timings.
 
 \subsection{What a side-by-side pair hides (D)}
-We counted surface pixels of the warped pane, MRI only, at $432^2$, over four orbits and two pairs per stage. With the 1 mm and 8-level limits, 4.1\% of surface pixels moved before resection and 3.6\% after, since most of the exterior is far from any landmark. Of those, 43\% before and 32\% after resection moved without changing the two pictures, while only 1.4\% and 0.5\% of the surface changed without moving. The camera is built around the selected pair, so most displacement lies across the view (82\% by length at cut depth zero), and motion along the line of sight explains little of what is hidden here; we did not test whether small or smooth motion does. The share depends on both limits (Figure~\ref{fig:results}h): over cut depths 0 and 30 mm and both stages it was 22\%, 39\% and 60\% at 4, 8 and 16 levels, and 29\%, 39\% and 54\% at 2, 1 and 0.5 mm. We chose the limits and tested no observer, so ``hidden'' means the rendered pictures differ by less than the limit, not that a person would miss it.
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig-compare.pdf}
+\caption{The comparison pass on the enlarged box of Figure~\ref{fig:teaser}, full warp. (c) The brightness gap between the panes is large on thin bands only. (d) Most of the moved surface is hatched: it moved by at least 1 mm without changing the picture by 8 levels. (e, f) Arrows at three times their length, with the depth test off and on; the test removes the parts that pass behind the surface. Counts are means over the 8 views of the after-resection, cut-0 setting. Derived from RESECT~[3,9,11] under CC BY 4.0.}
+\Description{Six enlarged views: the two MRI panes, a difference image, a hidden-motion map and two images with arrows.}
+\label{fig:compare}
+\end{figure*}
 
-The readings agree with an independent CPU lookup: displacement within 0.025 mm and image difference within 0.5 levels at 1487 random surface pixels. In 48 views the two original panes matched the viewer without the third pane within one level, and exactly in about half of the runs. Following 866 points on arrow center lines and judging each head by its tip, 620 of 622 points in front of the surface were drawn and 3 of 244 behind it, against all 244 with the test off; part of these views use a warp exaggerated four times. On short, steep arrows the back of a head can lie behind the surface and is still drawn, which is deliberate: 17 of 299 head points. At cut depth zero the depth test removed 15--16\% of arrow pixels (Figure~\ref{fig:results}c,d), and the arrows changed about 15\% as many pixels as the motion overlay (483--648 against 3362--4234 per view). Frame time with the comparison pane was 0.97--1.16 times that of the viewer without it at $432^2$ and $640^2$, and up to 1.24 times in an earlier run on the same Intel laptop; values below one are noise.
+We counted surface pixels of the warped pane, MRI only, at $432^2$, over four orbits and two pairs per stage. With the 1 mm and 8-level limits, 4.1\% of surface pixels moved before resection and 3.6\% after, since most of the exterior is far from any landmark. Of those, 43\% before and 32\% after resection moved without changing the two pictures (Figure~\ref{fig:compare}d), while only 1.4\% and 0.5\% of the surface changed without moving. The camera is built around the selected pair, so most displacement lies across the view (82\% by length at cut depth zero), and motion along the line of sight explains little of what is hidden here; we did not test whether small or smooth motion does. The share depends on both limits (Figure~\ref{fig:charts}d): over cut depths 0 and 30 mm and both stages it was 22\%, 39\% and 60\% at 4, 8 and 16 levels, and 29\%, 39\% and 54\% at 2, 1 and 0.5 mm. We chose the limits and tested no observer, so ``hidden'' means the rendered pictures differ by less than the limit, not that a person would miss it.
+
+The readings agree with an independent CPU lookup: displacement within 0.025 mm and image difference within 0.5 levels at 1487 random surface pixels. In 48 views the two original panes matched the viewer without the third pane within one level, and exactly in about half of the runs. Following 866 points on arrow center lines and judging each head by its tip, 620 of 622 points in front of the surface were drawn and 3 of 244 behind it, against all 244 with the test off; part of these views use a warp exaggerated four times. On short, steep arrows the back of a head can lie behind the surface and is still drawn, which is deliberate: 17 of 299 head points. At cut depth zero the depth test removed 15--16\% of arrow pixels (Figure~\ref{fig:compare}e,f), and the arrows changed about 15\% as many pixels as the motion overlay (483--648 against 3362--4234 per view). Frame time with the comparison pane was 0.97--1.16 times that of the viewer without it at $432^2$ and $640^2$, and up to 1.24 times in an earlier run on the same Intel laptop; values below one are noise.
 
 \section{Controlled validation of the renderer}
 \label{sec:controlled}

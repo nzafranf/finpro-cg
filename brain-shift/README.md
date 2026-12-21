@@ -42,7 +42,7 @@ Run these from this folder.
 | Empty-space skipping (B) | `node test-occupancy.js`, `node check-skipping.mjs` | `skipping.json` |
 | Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
 | Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
-| Report figures 1, 2 and 4 | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/raw/`, `figures/fig-*.pdf` |
+| Report figures (teaser, ray steps, overview, comparison, charts, samples) | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/raw/` (not committed), `figures/fig-*.pdf` |
 | Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
 
 Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
