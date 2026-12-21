@@ -141,7 +141,7 @@ An optional synthetic mode uses an EASY-RESECT derivative~[6] distributed by UCL
 
 \paragraph{Use of AI assistance.} We used AI coding assistants throughout and disclose them in full. OpenAI Codex generated the prototype viewer, its revisions, test harnesses, figures and draft text. Claude (Anthropic) wrote the shading and accuracy study of Section~\ref{sec:accuracy}, and Claude Code wrote the empty-space skipping, the comparison pass, their checks, the figure scripts and parts of this text. Each part was directed by the member listed for it in the contributions section.
 
-\section{Results}
+\section{Results and evaluation}
 Every check and measurement below is a script in our code release, and every plotted number is read from its saved output.
 
 \subsection{Drawing cost of the original modes}
@@ -249,12 +249,14 @@ The readings agree with an independent CPU lookup: displacement within 0.025 mm 
 \label{sec:controlled}
 A landmark file cannot tell us which voxels a ray should meet, so we use two controls with known answers. On a $96^3$ grid, five integer shears move an ellipsoidal target along X. Inverse lookup agreed with independent forward enumeration at three probe locations, and all nine principal projections recovered the full union. At probe $(56,50)$ the zero-shift view along Z missed 450 of 698 union pixels, and showing the union raised the number of tinted pixels over nonzero context from 239 to 679; along X both footprints had 224 pixels. A midpoint sampler with a half-cell step missed 6, 5 and 5 rays in three oblique views, while traversing cell boundaries~[5] matched the exhaustive counts of 712, 590 and 438. In a separate synthetic MRI test all 92,160 GPU slice samples agreed with CPU trilinear interpolation within one grayscale level, and in both three-panel slice captures 10,999 off-marker pixels agreed with the decoded textures within one level. At the default cutaway, moving the warp from zero to full with tissue colors changed the red channel by eight or more levels in 8,957 of 409,600 pixels before resection and 6,409 after, while the reference pane stayed identical byte for byte.
 
-\section{Discussion and limitations}
+\section{Discussion}
 Figure~\ref{fig:teaser} shows why a nearly still exterior is a poor guide to motion inside. The comparison pane turns this into a number: at the default cut, 32--43\% of the moved surface changed the two pictures by less than our limit, even though most of that motion ran across the view. Two images that differ little are weak evidence that nothing moved. On the cut, motion colors show where the fitted displacement is large, while tissue colors follow the MRI's appearance over a wider area. The gap between a moving color boundary and a fixed dash depends on the section's orientation, and motion through the plane swaps one cross-section for another, so that gap is not a 3D displacement.
 
 Resolution affected draw time more than the choice of overlay, which supports drawing smaller while the user interacts. Skipping changes the trade-off between speed and accuracy: with it, a step four times finer than the standard one cost less on our AMD laptop than the standard march without it. Colors cannot improve prediction, since all modes use the same field. The strongest caution comes from the held-out test. After resection the warp did no better than no warp, a translation did better, and the pair whose motion is easiest to show was predicted worst, while the refits agreed with one another.
 
 The results cover one case, one patient and a handful of landmarks. Timings come from single laptops and vary between runs, the hidden-motion share depends on limits we chose, and no observer study tests whether any encoding helps a person judge motion. The tissue rules are unvalidated, the warp cannot represent removed tissue, and nothing here supports a clinical or calibrated-uncertainty claim.
+
+Three extensions would address these limits most directly. A warp that can open a cavity, for example one fitted piecewise around the resection, could represent removed tissue. The same viewer could run on the other RESECT cases and on ReMIND~[4], whose intraoperative MRI gives a dense reference rather than a few landmarks. Finally, a small observer study could test whether the comparison pane and the arrows help people judge where and how far tissue moved.
 
 \section{Conclusion}
 A linked pair of cutaways lets a viewer follow a local change without losing the shaded exterior. Skipping that respects the warp makes finer, more accurate marching affordable, and drawing the displacement directly flags motion that the two pictures alone barely show. The same tools also show their limits: the landmark that makes the warp easiest to illustrate is the one the other landmarks predict worst. Showing the observed ultrasound and the held-out error next to the animation gives viewers a way to see that difference.
@@ -266,7 +268,6 @@ A linked pair of cutaways lets a viewer follow a local change without losing the
 \item Sean Marcello Maheron (2406401792): task C, shading and accuracy.
 \item Ganesha Taqwa (2406425640): task D, comparative visualization.
 \end{itemize}
-AI assistance is disclosed in Section~\ref{sec:implementation}.
 
 \section*{References}
 \raggedright
