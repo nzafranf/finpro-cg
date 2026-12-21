@@ -43,6 +43,7 @@ Run these from this folder.
 | Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
 | Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
 | Report figures (teaser, ray steps, overview, comparison, charts, samples) | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/raw/` (not committed), `figures/fig-*.pdf` |
+| Video picture tracks (title card, section cards, parts 2 and 8) | `node video/capture_video.mjs`, then `python -B video/make_video.py`. Needs `pip install imageio-ffmpeg` for H.264 | `video/frames/`, `video/out/*.mp4` (neither committed) |
 | Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
 
 Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
