@@ -152,7 +152,7 @@ The check takes under two minutes on a laptop. Its CPU side decodes the MRI and 
 
 | Check | Result |
 |---|---|
-| Pre-op and warped panes with the third pane on, against the viewer without it | 48 views. Identical in about half of the runs on the Intel laptop; in the others up to 12 of 35.8 million pixel comparisons differ by one level in one channel. Identical on software rendering. The check allows a one-level difference |
+| Pre-op and warped panes with the third pane on, against the viewer without it | 48 views. Identical in about half of the runs on the Intel laptop; in the others up to 82 of 35.8 million pixel comparisons (0.0002%) differ by one level in one channel. Identical on software rendering. The check allows a one-level difference |
 | Switching the comparison off restores the overlay chosen before | Passes |
 | Image difference at 1487 random pixels, against the two panes read back | Within 0.5 of 255 levels |
 | Displacement at the same pixels, against a CPU lookup of the field | Within 0.025 mm |
@@ -182,15 +182,18 @@ Most of the surface is far from the landmarks and does not move, so only a few p
 
 These pool cuts 0 and 30 over both stages. The thresholds are our choice, and no observer was tested, so "hidden" means the rendered pictures differ by less than the limit, not that a person would miss it. The share across the view is the sum of the in-plane displacement over the sum of the 3D displacement, for moved pixels. The depth test removes 16% of arrow pixels in the cut 0 views before resection (648 against 773 per view) and 15% after (483 against 570).
 
+**Footprint against the colour map.** The viewer's existing Motion overlay tints every moved pixel and draws dashed contours. In the cut 0 views it changes 4234 pixels per view before resection and 3362 after, against 3795 and 2979 pixels that moved by 1 mm or more. The arrows change 648 and 483 pixels, about 15% of the colour map's footprint, so they leave most of the MRI visible. The price is that they show the movement only at a sparse grid of points. The colour map gives a value everywhere but cannot show direction.
+
 | Time for all panes, after resection, cut 0 | 432² | 640² |
 |---|---:|---:|
-| Viewer without Task D | 13.60 ms | 22.40 ms |
-| Difference | 14.40 (1.06×) | 22.10 (0.99×) |
-| Hidden motion | 14.40 (1.06×) | 19.55 (0.87×) |
-| Arrows | 14.55 (1.07×) | 20.45 (0.91×) |
-| Difference and arrows | 14.95 (1.10×) | 20.45 (0.91×) |
+| Viewer without Task D | 12.80 ms | 25.40 ms |
+| Colour map (the existing Motion overlay) | 12.75 (1.00×) | 25.55 (1.01×) |
+| Difference | 13.05 (1.02×) | 28.00 (1.10×) |
+| Hidden motion | 12.40 (0.97×) | 28.05 (1.10×) |
+| Arrows | 13.45 (1.05×) | 29.15 (1.15×) |
+| Difference and arrows | 12.45 (0.97×) | 29.50 (1.16×) |
 
-Median synchronized time of 48 frames, four alternating rounds, Intel Iris Xe laptop, Chrome 159 on Windows. The overhead is the extra pass over the pixels, plus 25 field lookups per pixel for arrows. Ratios below 1 are noise, not a speedup: the baseline at 640² was slower in this run than in the previous one (14.55 ms), and across runs on this laptop arrows have ranged from 0.91× to 1.24×. Read the overhead as "between 0 and about 25%". The panes are drawn into a texture first when any of this is on, and straight to the canvas otherwise, so the viewer is unchanged with Compare off.
+Median synchronized time of 48 frames, four alternating rounds, Intel Iris Xe laptop, Chrome 159 on Windows. The overhead is the extra pass over the pixels, plus 25 field lookups per pixel for arrows. Ratios below 1 are noise, not a speedup. The 640² baseline took 14.55, 22.40 and 25.40 ms in three runs on this laptop, so only the ratios inside one run mean anything, and across runs arrows have ranged from 0.91× to 1.24×. Read the overhead as "between 0 and about 25%". The colour map is drawn inside the main shader, so it adds no pass and costs about nothing. The panes are drawn into a texture first when any of this is on, and straight to the canvas otherwise, so the viewer is unchanged with Compare off.
 
 ## Case 1 landmark comparison
 
