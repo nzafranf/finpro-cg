@@ -89,6 +89,20 @@ words and records them. Draft format:
    as Zafran decided on 21 December. Are the speakers for the shared parts and the times OK?
 4. Which comparisons with earlier work can we finish by 23 December? See
    [deliverables.md](deliverables.md#comparisons-with-previous-work).
-5. Partly settled: each member prepares the video for their own part, including its animation and voice-over
-   (Zafran, 21 December). See [part-b-script.md](part-b-script.md) for a format to copy. One person still
-   has to join the parts, balance the sound and upload the result.
+5. Settled: there is no single editor (Zafran, 21 December). Each member prepares the video for their own
+   part, including its animation and voice-over, and the group edits and polishes the whole together.
+   [part-b-script.md](part-b-script.md) has a format to copy.
+
+## Shared format, so the parts fit together
+
+Proposed by Claude. Please object before 23 December if something doesn't work for you.
+
+- One MP4 per part: 1920x1080, 30 fps, H.264, sound at 48 kHz. Name it `<part number>-<topic>-<name>.mp4`.
+- The voice-over is also a separate WAV file without music, so volume can be matched later.
+- Colours and text follow the animation prompt template above. A small caption names the speaker.
+- Stay within the time in the structure table. The total must be 10 to 15 minutes.
+- Leave half a second of silence at the start and end of each part. No intro, logo or music inside a part.
+- Large video files stay out of Git. Share them in a folder the group agrees on.
+
+When all parts are in, the group watches the joined version once together, lists the fixes, and each
+member fixes their own part.
