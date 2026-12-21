@@ -2,21 +2,25 @@
 <style>
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -35,35 +39,35 @@ table.t td.best { color: #6aead5; }
 <div id="root" data-composition-id="s08" data-width="1920" data-height="1080">
 <div id="s08-t1" class="clip kicker" style="" data-start="0.300" data-duration="74.700" data-track-index="5"><b>07</b>Light and accuracy</div>
 <div id="s08-t2" class="clip who" style="" data-start="0.600" data-duration="74.400" data-track-index="5">Sean Marcello Maheron</div>
-<div id="s08-p3" class="pane" style="left:0px;top:0px;width:1920px;height:1080px"><video id="s08-v4" class="clip" src="assets/clips/d-normal.mp4" muted playsinline data-start="0.000" data-duration="20.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s08-p3" class="pane" style="left:0px;top:0px;width:1920px;height:1080px"><div class="inner"><video id="s08-v4" class="clip" src="assets/clips/d-normal.mp4" muted playsinline data-start="0.000" data-duration="20.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s08-t5" class="clip cap" style="" data-start="1.000" data-duration="11.800" data-track-index="5"><span class="w">Brightness</span> <span class="w">falls</span> <span class="w">fastest</span> <span class="w">straight</span> <span class="w">out</span> <span class="w">of</span> <span class="w">the</span> <span class="w">surface:</span> <span class="w">that</span> <span class="w">is</span> <span class="w">the</span> <span class="w">normal.</span></div>
 <div id="s08-t6" class="clip cap" style="" data-start="13.200" data-duration="6.400" data-track-index="5"><span class="w">Light</span> <span class="w">is</span> <span class="w">the</span> <span class="w">cosine</span> <span class="w">between</span> <span class="w">the</span> <span class="w">normal</span> <span class="w">and</span> <span class="w">the</span> <span class="w">light.</span></div>
 <div id="s08-t7" class="clip src" style="" data-start="0.500" data-duration="19.000" data-track-index="5">2D slice of the scan · RESECT Case 1</div>
-<div id="s08-p8" class="pane" style="left:84px;top:300px;width:420px;height:420px"><video id="s08-v9" class="clip" src="assets/clips/shade-3.mp4" muted playsinline data-start="20.000" data-duration="15.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
-<div id="s08-t10" class="clip label" style="left:84px;top:250px;width:420px" data-start="20.200" data-duration="14.600" data-track-index="5">Unlit</div>
-<div id="s08-p11" class="pane" style="left:528px;top:300px;width:420px;height:420px"><video id="s08-v12" class="clip" src="assets/clips/shade-2.mp4" muted playsinline data-start="20.500" data-duration="14.500" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
-<div id="s08-t13" class="clip label" style="left:528px;top:250px;width:420px" data-start="20.700" data-duration="14.100" data-track-index="5">Diffuse</div>
-<div id="s08-p14" class="pane" style="left:972px;top:300px;width:420px;height:420px"><video id="s08-v15" class="clip" src="assets/clips/shade-1.mp4" muted playsinline data-start="21.000" data-duration="14.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
-<div id="s08-t16" class="clip label" style="left:972px;top:250px;width:420px" data-start="21.200" data-duration="13.600" data-track-index="5">Diffuse and highlight</div>
-<div id="s08-p17" class="pane" style="left:1416px;top:300px;width:420px;height:420px"><video id="s08-v18" class="clip" src="assets/clips/shade-0.mp4" muted playsinline data-start="21.500" data-duration="13.500" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
-<div id="s08-t19" class="clip label" style="left:1416px;top:250px;width:420px" data-start="21.700" data-duration="13.100" data-track-index="5">With shadows</div>
-<div id="s08-p20" class="pane" style="left:164px;top:130px;width:380px;height:380px"><img id="s08-v21" class="clip" src="assets/stills/step6.png" alt="" data-start="35.000" data-duration="20.000" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s08-t22" class="clip label" style="left:164px;top:80px;width:380px" data-start="35.200" data-duration="19.600" data-track-index="5">6 mm</div>
-<div id="s08-p23" class="pane" style="left:164px;top:540px;width:380px;height:380px"><img id="s08-v24" class="clip" src="assets/stills/step6-diff.png" alt="" data-start="37.000" data-duration="18.000" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s08-t25" class="clip note" style="left:164px;top:935px;width:380px" data-start="37.400" data-duration="17.400" data-track-index="5">17% of surface pixels differ</div>
-<div id="s08-p26" class="pane" style="left:568px;top:130px;width:380px;height:380px"><img id="s08-v27" class="clip" src="assets/stills/step3.png" alt="" data-start="35.400" data-duration="19.600" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s08-t28" class="clip label" style="left:568px;top:80px;width:380px" data-start="35.600" data-duration="19.200" data-track-index="5">3 mm</div>
-<div id="s08-p29" class="pane" style="left:568px;top:540px;width:380px;height:380px"><img id="s08-v30" class="clip" src="assets/stills/step3-diff.png" alt="" data-start="37.400" data-duration="17.600" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s08-t31" class="clip note" style="left:568px;top:935px;width:380px" data-start="37.800" data-duration="17.000" data-track-index="5">6.1%</div>
-<div id="s08-p32" class="pane" style="left:972px;top:130px;width:380px;height:380px"><img id="s08-v33" class="clip" src="assets/stills/step0.75.png" alt="" data-start="35.800" data-duration="19.200" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s08-t34" class="clip label" style="left:972px;top:80px;width:380px" data-start="36.000" data-duration="18.800" data-track-index="5">0.75 mm (standard)</div>
-<div id="s08-p35" class="pane" style="left:972px;top:540px;width:380px;height:380px"><img id="s08-v36" class="clip" src="assets/stills/step0.75-diff.png" alt="" data-start="37.800" data-duration="17.200" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s08-t37" class="clip note" style="left:972px;top:935px;width:380px" data-start="38.200" data-duration="16.600" data-track-index="5">0.95%</div>
-<div id="s08-p38" class="pane" style="left:1376px;top:130px;width:380px;height:380px"><img id="s08-v39" class="clip" src="assets/stills/reference.png" alt="" data-start="36.200" data-duration="18.800" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s08-t40" class="clip label" style="left:1376px;top:80px;width:380px" data-start="36.400" data-duration="18.400" data-track-index="5">Reference, 0.05 mm</div>
-<div id="s08-t41" class="clip note" style="left:1376px;top:690px;width:380px;white-space:normal" data-start="37.800" data-duration="17.000" data-track-index="5">white: differs from the reference by 8 levels or more</div>
+<div id="s08-p8" class="pane" style="left:84px;top:300px;width:420px;height:420px"><div class="inner"><video id="s08-v9" class="clip" src="assets/clips/shade-3.mp4" muted playsinline data-start="20.000" data-duration="14.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
+<div id="s08-t10" class="clip label" style="left:84px;top:250px;width:420px" data-start="20.200" data-duration="13.600" data-track-index="5">Unlit</div>
+<div id="s08-p11" class="pane" style="left:528px;top:300px;width:420px;height:420px"><div class="inner"><video id="s08-v12" class="clip" src="assets/clips/shade-2.mp4" muted playsinline data-start="20.500" data-duration="13.500" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
+<div id="s08-t13" class="clip label" style="left:528px;top:250px;width:420px" data-start="20.700" data-duration="13.100" data-track-index="5">Diffuse</div>
+<div id="s08-p14" class="pane" style="left:972px;top:300px;width:420px;height:420px"><div class="inner"><video id="s08-v15" class="clip" src="assets/clips/shade-1.mp4" muted playsinline data-start="21.000" data-duration="13.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
+<div id="s08-t16" class="clip label" style="left:972px;top:250px;width:420px" data-start="21.200" data-duration="12.600" data-track-index="5">Diffuse and highlight</div>
+<div id="s08-p17" class="pane" style="left:1416px;top:300px;width:420px;height:420px"><div class="inner"><video id="s08-v18" class="clip" src="assets/clips/shade-0.mp4" muted playsinline data-start="21.500" data-duration="12.500" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
+<div id="s08-t19" class="clip label" style="left:1416px;top:250px;width:420px" data-start="21.700" data-duration="12.100" data-track-index="5">With shadows</div>
+<div id="s08-p20" class="pane" style="left:198px;top:170px;width:360px;height:360px"><div class="inner"><img id="s08-v21" class="clip" src="assets/stills/step6.png" alt="" data-start="35.000" data-duration="20.000" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s08-t22" class="clip label" style="left:198px;top:120px;width:360px" data-start="35.200" data-duration="19.600" data-track-index="5">6 mm</div>
+<div id="s08-p23" class="pane" style="left:198px;top:550px;width:360px;height:360px"><div class="inner"><img id="s08-v24" class="clip" src="assets/stills/step6-diff.png" alt="" data-start="37.000" data-duration="18.000" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s08-t25" class="clip note" style="left:198px;top:922px;width:360px" data-start="37.400" data-duration="17.400" data-track-index="5">17% of surface pixels differ</div>
+<div id="s08-p26" class="pane" style="left:586px;top:170px;width:360px;height:360px"><div class="inner"><img id="s08-v27" class="clip" src="assets/stills/step3.png" alt="" data-start="35.400" data-duration="19.600" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s08-t28" class="clip label" style="left:586px;top:120px;width:360px" data-start="35.600" data-duration="19.200" data-track-index="5">3 mm</div>
+<div id="s08-p29" class="pane" style="left:586px;top:550px;width:360px;height:360px"><div class="inner"><img id="s08-v30" class="clip" src="assets/stills/step3-diff.png" alt="" data-start="37.400" data-duration="17.600" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s08-t31" class="clip note" style="left:586px;top:922px;width:360px" data-start="37.800" data-duration="17.000" data-track-index="5">6.1%</div>
+<div id="s08-p32" class="pane" style="left:974px;top:170px;width:360px;height:360px"><div class="inner"><img id="s08-v33" class="clip" src="assets/stills/step0.75.png" alt="" data-start="35.800" data-duration="19.200" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s08-t34" class="clip label" style="left:974px;top:120px;width:360px" data-start="36.000" data-duration="18.800" data-track-index="5">0.75 mm (standard)</div>
+<div id="s08-p35" class="pane" style="left:974px;top:550px;width:360px;height:360px"><div class="inner"><img id="s08-v36" class="clip" src="assets/stills/step0.75-diff.png" alt="" data-start="37.800" data-duration="17.200" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s08-t37" class="clip note" style="left:974px;top:922px;width:360px" data-start="38.200" data-duration="16.600" data-track-index="5">0.95%</div>
+<div id="s08-p38" class="pane" style="left:1362px;top:170px;width:360px;height:360px"><div class="inner"><img id="s08-v39" class="clip" src="assets/stills/reference.png" alt="" data-start="36.200" data-duration="18.800" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s08-t40" class="clip label" style="left:1362px;top:120px;width:360px" data-start="36.400" data-duration="18.400" data-track-index="5">Reference, 0.05 mm</div>
+<div id="s08-t41" class="clip note" style="left:1362px;top:690px;width:360px;white-space:normal" data-start="37.800" data-duration="17.000" data-track-index="5">white: differs from the reference by 8 levels or more</div>
 <div id="s08-t42" class="clip head" style="top:150px" data-start="55.200" data-duration="19.400" data-track-index="5">Smaller steps cost time. Skipping pays for them.</div>
-<table id="s08-tab" class="clip t" style="left:360px;top:260px" data-start="55.5" data-duration="19.3" data-track-index="6"><tr><th>Ray step</th><th>Pixels that differ</th><th>Samples per pixel</th><th>All samples</th><th>With skipping</th></tr><tr id="s08-r0"><td>6 mm</td><td>16.97%</td><td>15</td><td>15.9 ms</td><td>12.5 ms</td></tr><tr id="s08-r1"><td>3 mm</td><td>6.14%</td><td>28</td><td>23.4 ms</td><td>13.9 ms</td></tr><tr id="s08-r2"><td>1.5 mm</td><td>2.15%</td><td>56</td><td>36.4 ms</td><td>17.0 ms</td></tr><tr id="s08-r3"><td>0.75 mm</td><td>0.95%</td><td>110</td><td class=best>58.2 ms</td><td>23.7 ms</td></tr><tr id="s08-r4"><td>0.375 mm</td><td>0.43%</td><td>220</td><td>100.3 ms</td><td>33.7 ms</td></tr><tr id="s08-r5"><td>0.1875 mm</td><td>0.19%</td><td>439</td><td>184.0 ms</td><td class=best>51.6 ms</td></tr></table>
+<table id="s08-tab" class="clip t" data-hold style="left:360px;top:260px" data-start="55.5" data-duration="19.3" data-track-index="6"><tr><th>Ray step</th><th>Pixels that differ</th><th>Samples per pixel</th><th>All samples</th><th>With skipping</th></tr><tr id="s08-r0"><td>6 mm</td><td>16.97%</td><td>15</td><td>15.9 ms</td><td>12.5 ms</td></tr><tr id="s08-r1"><td>3 mm</td><td>6.14%</td><td>28</td><td>23.4 ms</td><td>13.9 ms</td></tr><tr id="s08-r2"><td>1.5 mm</td><td>2.15%</td><td>56</td><td>36.4 ms</td><td>17.0 ms</td></tr><tr id="s08-r3"><td>0.75 mm</td><td>0.95%</td><td>110</td><td class=best>58.2 ms</td><td>23.7 ms</td></tr><tr id="s08-r4"><td>0.375 mm</td><td>0.43%</td><td>220</td><td>100.3 ms</td><td>33.7 ms</td></tr><tr id="s08-r5"><td>0.1875 mm</td><td>0.19%</td><td>439</td><td>184.0 ms</td><td class=best>51.6 ms</td></tr></table>
 <div id="s08-t43" class="clip note" style="left:0;right:0;top:860px" data-start="59.000" data-duration="15.600" data-track-index="5">Error: 12 views against a 0.05 mm reference. Times: median frame, one AMD Radeon laptop, Chrome.</div>
 </div>
 <script>
@@ -81,46 +85,53 @@ tl.to("#s08-t6", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2
 tl.fromTo("#s08-t7", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 0.500);
 tl.to("#s08-t7", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 19.280);
 tl.fromTo("#s08-p8", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 20.000);
-tl.to("#s08-p8", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 34.700);
+tl.to("#s08-p8", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 33.700);
 tl.fromTo("#s08-t10", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 20.220);
-tl.to("#s08-t10", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 34.580);
+tl.to("#s08-t10", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
 tl.fromTo("#s08-p11", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 20.500);
-tl.to("#s08-p11", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 34.700);
+tl.to("#s08-p11", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 33.700);
 tl.fromTo("#s08-t13", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 20.720);
-tl.to("#s08-t13", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 34.580);
+tl.to("#s08-t13", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
 tl.fromTo("#s08-p14", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 21.000);
-tl.to("#s08-p14", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 34.700);
+tl.to("#s08-p14", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 33.700);
 tl.fromTo("#s08-t16", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 21.220);
-tl.to("#s08-t16", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 34.580);
+tl.to("#s08-t16", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
 tl.fromTo("#s08-p17", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 21.500);
-tl.to("#s08-p17", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 34.700);
+tl.to("#s08-p17", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 33.700);
 tl.fromTo("#s08-t19", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 21.720);
-tl.to("#s08-t19", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 34.580);
+tl.to("#s08-t19", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 33.580);
 tl.fromTo("#s08-p20", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 35.000);
+tl.fromTo("#s08-p20 .inner", {scale: 1.0}, {scale: 1.05, duration: 20.000, ease: "none"}, 35.000);
 tl.to("#s08-p20", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 54.700);
 tl.fromTo("#s08-t22", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 35.220);
 tl.to("#s08-t22", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 54.580);
 tl.fromTo("#s08-p23", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 37.000);
+tl.fromTo("#s08-p23 .inner", {scale: 1.0}, {scale: 1.05, duration: 18.000, ease: "none"}, 37.000);
 tl.to("#s08-p23", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 54.700);
 tl.fromTo("#s08-t25", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 37.420);
 tl.to("#s08-t25", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 54.580);
 tl.fromTo("#s08-p26", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 35.400);
+tl.fromTo("#s08-p26 .inner", {scale: 1.0}, {scale: 1.05, duration: 19.600, ease: "none"}, 35.400);
 tl.to("#s08-p26", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 54.700);
 tl.fromTo("#s08-t28", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 35.620);
 tl.to("#s08-t28", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 54.580);
 tl.fromTo("#s08-p29", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 37.400);
+tl.fromTo("#s08-p29 .inner", {scale: 1.0}, {scale: 1.05, duration: 17.600, ease: "none"}, 37.400);
 tl.to("#s08-p29", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 54.700);
 tl.fromTo("#s08-t31", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 37.820);
 tl.to("#s08-t31", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 54.580);
 tl.fromTo("#s08-p32", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 35.800);
+tl.fromTo("#s08-p32 .inner", {scale: 1.0}, {scale: 1.05, duration: 19.200, ease: "none"}, 35.800);
 tl.to("#s08-p32", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 54.700);
 tl.fromTo("#s08-t34", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 36.020);
 tl.to("#s08-t34", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 54.580);
 tl.fromTo("#s08-p35", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 37.800);
+tl.fromTo("#s08-p35 .inner", {scale: 1.0}, {scale: 1.05, duration: 17.200, ease: "none"}, 37.800);
 tl.to("#s08-p35", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 54.700);
 tl.fromTo("#s08-t37", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 38.220);
 tl.to("#s08-t37", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 54.580);
 tl.fromTo("#s08-p38", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 36.200);
+tl.fromTo("#s08-p38 .inner", {scale: 1.0}, {scale: 1.05, duration: 18.800, ease: "none"}, 36.200);
 tl.to("#s08-p38", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 54.700);
 tl.fromTo("#s08-t40", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 36.420);
 tl.to("#s08-t40", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 54.580);

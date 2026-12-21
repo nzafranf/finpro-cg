@@ -2,21 +2,25 @@
 <style>
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -35,21 +39,21 @@ table.t td.best { color: #6aead5; }
 <div id="root" data-composition-id="s07" data-width="1920" data-height="1080">
 <div id="s07-t1" class="clip kicker" style="" data-start="0.300" data-duration="89.700" data-track-index="5"><b>06</b>Skipping empty space</div>
 <div id="s07-t2" class="clip who" style="" data-start="0.600" data-duration="89.400" data-track-index="5">Naufal Zafran Fadil</div>
-<div id="s07-p3" class="pane" style="left:0px;top:0px;width:1920px;height:1080px"><video id="s07-v4" class="clip" src="assets/clips/d-skip.mp4" muted playsinline data-start="0.000" data-duration="68.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s07-p3" class="pane" style="left:0px;top:0px;width:1920px;height:1080px"><div class="inner"><video id="s07-v4" class="clip" src="assets/clips/d-skip.mp4" muted playsinline data-start="0.000" data-duration="68.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s07-t5" class="clip cap" style="" data-start="1.000" data-duration="15.600" data-track-index="5"><span class="w">Most</span> <span class="w">samples</span> <span class="w">land</span> <span class="w">in</span> <span class="w">empty</span> <span class="w">space.</span></div>
 <div id="s07-t6" class="clip cap" style="" data-start="17.400" data-duration="20.200" data-track-index="5"><span class="w">Each</span> <span class="w">4</span> <span class="w">mm</span> <span class="w">brick</span> <span class="w">stores</span> <span class="w">the</span> <span class="w">distance</span> <span class="w">to</span> <span class="w">the</span> <span class="w">nearest</span> <span class="w">brick</span> <span class="w">that</span> <span class="w">may</span> <span class="w">hold</span> <span class="w">the</span> <span class="w">surface.</span></div>
 <div id="s07-t7" class="clip cap" style="" data-start="38.400" data-duration="11.200" data-track-index="5"><span class="w">So</span> <span class="w">the</span> <span class="w">ray</span> <span class="w">jumps,</span> <span class="w">and</span> <span class="w">lands</span> <span class="w">on</span> <span class="w">one</span> <span class="w">of</span> <span class="w">the</span> <span class="w">original</span> <span class="w">samples.</span></div>
 <div id="s07-t8" class="clip cap" style="" data-start="50.400" data-duration="17.200" data-track-index="5"><span class="w">With</span> <span class="w">the</span> <span class="w">warp,</span> <span class="w">a</span> <span class="w">brick</span> <span class="w">is</span> <span class="w">empty</span> <span class="w">only</span> <span class="w">if</span> <span class="w">everywhere</span> <span class="w">it</span> <span class="w">can</span> <span class="w">look</span> <span class="w">is</span> <span class="w">empty.</span></div>
 <div id="s07-t9" class="clip src" style="" data-start="0.500" data-duration="67.000" data-track-index="5">2D slice of the scan · RESECT Case 1</div>
-<div id="s07-p10" class="pane" style="left:180px;top:170px;width:720px;height:720px"><img id="s07-v11" class="clip" src="assets/stills/samples-plain.png" alt="" data-start="68.000" data-duration="12.000" data-hf-media-start-basis="local" data-track-index="2"></div>
+<div id="s07-p10" class="pane" style="left:180px;top:170px;width:720px;height:720px"><div class="inner"><img id="s07-v11" class="clip" src="assets/stills/samples-plain.png" alt="" data-start="68.000" data-duration="12.000" data-hf-media-start-basis="local" data-track-index="2"></div></div>
 <div id="s07-t12" class="clip label" style="left:180px;top:120px;width:720px" data-start="68.200" data-duration="11.600" data-track-index="5">All samples</div>
 <div id="s07-t13" class="clip note" style="left:180px;top:910px;width:720px" data-start="68.800" data-duration="11.000" data-track-index="5">53.7 samples per pixel in this view</div>
-<div id="s07-p14" class="pane" style="left:1020px;top:170px;width:720px;height:720px"><img id="s07-v15" class="clip" src="assets/stills/samples-skip.png" alt="" data-start="68.300" data-duration="11.700" data-hf-media-start-basis="local" data-track-index="2"></div>
+<div id="s07-p14" class="pane" style="left:1020px;top:170px;width:720px;height:720px"><div class="inner"><img id="s07-v15" class="clip" src="assets/stills/samples-skip.png" alt="" data-start="68.300" data-duration="11.700" data-hf-media-start-basis="local" data-track-index="2"></div></div>
 <div id="s07-t16" class="clip label" style="left:1020px;top:120px;width:720px" data-start="68.200" data-duration="11.600" data-track-index="5">With skipping</div>
 <div id="s07-t17" class="clip note" style="left:1020px;top:910px;width:720px" data-start="68.800" data-duration="11.000" data-track-index="5">5.3 samples per pixel in this view</div>
-<div id="s07-n0" class="clip num" style="left:160px;width:560px;top:400px" data-start="80.20" data-duration="9.60" data-track-index="6"><div class="v aqua" style="font-size:84px">110 → 6</div><div class="d">samples per pixel, mean of 12 views</div></div>
-<div id="s07-n1" class="clip num" style="left:720px;width:560px;top:400px" data-start="80.65" data-duration="9.15" data-track-index="6"><div class="v " style="font-size:84px">58 → 24 ms</div><div class="d">frame time on one laptop</div></div>
-<div id="s07-n2" class="clip num" style="left:1280px;width:560px;top:400px" data-start="81.10" data-duration="8.70" data-track-index="6"><div class="v " style="font-size:84px">0 of 896</div><div class="d">test views with any pixel changed</div></div>
+<div id="s07-n0" class="clip num" data-hold style="left:160px;width:560px;top:400px" data-start="80.20" data-duration="9.60" data-track-index="6"><div class="v aqua" style="font-size:84px">110 → 6</div><div class="d">samples per pixel, mean of 12 views</div></div>
+<div id="s07-n1" class="clip num" data-hold style="left:720px;width:560px;top:400px" data-start="80.65" data-duration="9.15" data-track-index="6"><div class="v " style="font-size:84px">58 → 24 ms</div><div class="d">frame time on one laptop</div></div>
+<div id="s07-n2" class="clip num" data-hold style="left:1280px;width:560px;top:400px" data-start="81.10" data-duration="8.70" data-track-index="6"><div class="v " style="font-size:84px">0 of 896</div><div class="d">test views with any pixel changed</div></div>
 <div id="s07-t18" class="clip note" style="left:0;right:0;top:720px" data-start="81.500" data-duration="8.200" data-track-index="5">Frame times: one AMD Radeon laptop in Chrome; they vary between runs.</div>
 </div>
 <script>
@@ -71,14 +75,14 @@ tl.to("#s07-t8", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2
 tl.fromTo("#s07-t9", {opacity: 0}, {opacity: 1, duration: 0.5, ease: "power2.out"}, 0.500);
 tl.to("#s07-t9", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 67.280);
 tl.fromTo("#s07-p10", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 68.000);
-tl.fromTo("#s07-p10 > *", {scale: 1.0}, {scale: 1.04, duration: 12.000, ease: "none"}, 68.000);
+tl.fromTo("#s07-p10 .inner", {scale: 1.0}, {scale: 1.04, duration: 12.000, ease: "none"}, 68.000);
 tl.to("#s07-p10", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 79.700);
 tl.fromTo("#s07-t12", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 68.220);
 tl.to("#s07-t12", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 79.580);
 tl.fromTo("#s07-t13", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 68.820);
 tl.to("#s07-t13", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 79.580);
 tl.fromTo("#s07-p14", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 68.300);
-tl.fromTo("#s07-p14 > *", {scale: 1.0}, {scale: 1.04, duration: 11.700, ease: "none"}, 68.300);
+tl.fromTo("#s07-p14 .inner", {scale: 1.0}, {scale: 1.04, duration: 11.700, ease: "none"}, 68.300);
 tl.to("#s07-p14", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 79.700);
 tl.fromTo("#s07-t16", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 68.220);
 tl.to("#s07-t16", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 79.580);

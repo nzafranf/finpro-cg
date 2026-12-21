@@ -2,21 +2,25 @@
 <style>
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -33,7 +37,7 @@ table.t td:first-child { font-family: 'Roboto', sans-serif; color: #e9f0f6; }
 table.t td.best { color: #6aead5; }
 </style>
 <div id="root" data-composition-id="s01" data-width="1920" data-height="1080">
-<div id="s01-p1" class="pane" style="left:460px;top:40px;width:1000px;height:1000px"><video id="s01-v2" class="clip" src="assets/clips/open.mp4" muted playsinline data-start="0.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s01-p1" class="pane" style="left:460px;top:40px;width:1000px;height:1000px"><div class="inner"><video id="s01-v2" class="clip" src="assets/clips/open.mp4" muted playsinline data-start="0.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s01-t3" class="clip label" style="left:96px;top:380px;width:900px;font:500 64px Roboto;line-height:1.12;white-space:normal;text-align:left" data-start="3.700" data-duration="7.100" data-track-index="5"><span class="w">Rendering</span> <span class="w">Brain</span> <span class="w">Shift</span> <span class="w">from</span> <span class="w">Sparse</span> <span class="w">Landmarks</span></div>
 <div id="s01-t4" class="clip label" style="left:96px;top:540px;font:300 34px Roboto;color:#a5b3c1;text-align:left" data-start="4.600" data-duration="6.200" data-track-index="5">Interactive MRI cutaways for RESECT Case 1</div>
 <div id="s01-t5" class="clip label" style="left:96px;top:640px;font:400 22px Roboto;color:#e9f0f6;text-align:left" data-start="6.000" data-duration="4.800" data-track-index="5">Muhammad Aldo Fahrezy · Naufal Zafran Fadil · Sean Marcello Maheron · Ganesha Taqwa</div>
@@ -41,7 +45,7 @@ table.t td.best { color: #6aead5; }
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
-tl.fromTo("#s01-p1", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out"}, 0.000);
+tl.set("#s01-p1", {opacity: 1}, 0.000);
 tl.fromTo("#s01-p1", {x: 0, scale: 1}, {x: 380, scale: .86, duration: 1.1, ease: "power2.inOut"}, 3.2);
 tl.to("#s01-p1", {x: 0, scale: 1, duration: 1.0, ease: "power2.inOut"}, 10.9);
 tl.fromTo("#s01-t3 .w", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power4.out"}, 3.750);

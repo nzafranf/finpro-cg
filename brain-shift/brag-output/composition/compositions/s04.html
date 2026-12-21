@@ -2,21 +2,25 @@
 <style>
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -35,7 +39,7 @@ table.t td.best { color: #6aead5; }
 <div id="root" data-composition-id="s04" data-width="1920" data-height="1080">
 <div id="s04-t1" class="clip kicker" style="" data-start="0.300" data-duration="59.700" data-track-index="5"><b>03</b>Drawing a volume</div>
 <div id="s04-t2" class="clip who" style="" data-start="0.600" data-duration="59.400" data-track-index="5">Sean Marcello Maheron</div>
-<div id="s04-p3" class="pane" style="left:0px;top:0px;width:1920px;height:1080px"><video id="s04-v4" class="clip" src="assets/clips/d-ray.mp4" muted playsinline data-start="0.000" data-duration="60.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s04-p3" class="pane" style="left:0px;top:0px;width:1920px;height:1080px"><div class="inner"><video id="s04-v4" class="clip" src="assets/clips/d-ray.mp4" muted playsinline data-start="0.000" data-duration="60.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s04-t5" class="clip cap" style="" data-start="1.000" data-duration="13.600" data-track-index="5"><span class="w">An</span> <span class="w">MRI</span> <span class="w">is</span> <span class="w">a</span> <span class="w">grid</span> <span class="w">of</span> <span class="w">values,</span> <span class="w">one</span> <span class="w">millimetre</span> <span class="w">apart.</span></div>
 <div id="s04-t6" class="clip cap" style="" data-start="16.000" data-duration="14.800" data-track-index="5"><span class="w">One</span> <span class="w">sample</span> <span class="w">every</span> <span class="w">0.75</span> <span class="w">mm,</span> <span class="w">until</span> <span class="w">one</span> <span class="w">lands</span> <span class="w">inside</span> <span class="w">the</span> <span class="w">surface.</span></div>
 <div id="s04-t7" class="clip cap" style="" data-start="31.200" data-duration="6.000" data-track-index="5"><span class="w">The</span> <span class="w">surface</span> <span class="w">lies</span> <span class="w">somewhere</span> <span class="w">inside</span> <span class="w">the</span> <span class="w">last</span> <span class="w">step.</span></div>

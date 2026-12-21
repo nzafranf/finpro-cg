@@ -2,21 +2,25 @@
 <style>
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -35,22 +39,22 @@ table.t td.best { color: #6aead5; }
 <div id="root" data-composition-id="s11" data-width="1920" data-height="1080">
 <div id="s11-t1" class="clip kicker" style="" data-start="0.300" data-duration="39.700" data-track-index="5"><b>10</b>Results</div>
 <div id="s11-t2" class="clip who" style="" data-start="0.600" data-duration="39.400" data-track-index="5">Naufal Zafran Fadil and Sean Marcello Maheron</div>
-<div id="s11-p3" class="pane" style="left:140px;top:150px;width:760px;height:760px"><video id="s11-v4" class="clip" src="assets/clips/before.mp4" muted playsinline data-start="0.000" data-duration="10.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s11-p3" class="pane" style="left:140px;top:150px;width:760px;height:760px"><div class="inner"><video id="s11-v4" class="clip" src="assets/clips/before.mp4" muted playsinline data-start="0.000" data-duration="10.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s11-t5" class="clip label" style="left:140px;top:100px;width:760px" data-start="0.200" data-duration="9.600" data-track-index="5">Before resection</div>
 <div id="s11-t6" class="clip note" style="left:140px;top:930px;width:760px" data-start="0.800" data-duration="9.000" data-track-index="5">15 landmark pairs</div>
-<div id="s11-p7" class="pane" style="left:1020px;top:150px;width:760px;height:760px"><video id="s11-v8" class="clip" src="assets/clips/after.mp4" muted playsinline data-start="0.300" data-duration="9.700" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s11-p7" class="pane" style="left:1020px;top:150px;width:760px;height:760px"><div class="inner"><video id="s11-v8" class="clip" src="assets/clips/after.mp4" muted playsinline data-start="0.300" data-duration="9.700" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s11-t9" class="clip label" style="left:1020px;top:100px;width:760px" data-start="0.200" data-duration="9.600" data-track-index="5">After resection</div>
 <div id="s11-t10" class="clip note" style="left:1020px;top:930px;width:760px" data-start="0.800" data-duration="9.000" data-track-index="5">12 landmark pairs</div>
-<div id="s11-p11" class="pane" style="left:84px;top:330px;width:420px;height:420px"><video id="s11-v12" class="clip" src="assets/clips/g-tissue.mp4" muted playsinline data-start="10.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s11-p11" class="pane" style="left:84px;top:330px;width:420px;height:420px"><div class="inner"><video id="s11-v12" class="clip" src="assets/clips/g-tissue.mp4" muted playsinline data-start="10.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s11-t13" class="clip label" style="left:84px;top:280px;width:420px" data-start="10.200" data-duration="11.600" data-track-index="5">Tissue estimates</div>
-<div id="s11-p14" class="pane" style="left:528px;top:330px;width:420px;height:420px"><video id="s11-v15" class="clip" src="assets/clips/g-motion.mp4" muted playsinline data-start="10.400" data-duration="11.600" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s11-p14" class="pane" style="left:528px;top:330px;width:420px;height:420px"><div class="inner"><video id="s11-v15" class="clip" src="assets/clips/g-motion.mp4" muted playsinline data-start="10.400" data-duration="11.600" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s11-t16" class="clip label" style="left:528px;top:280px;width:420px" data-start="10.600" data-duration="11.200" data-track-index="5">Motion regions</div>
-<div id="s11-p17" class="pane" style="left:972px;top:330px;width:420px;height:420px"><video id="s11-v18" class="clip" src="assets/clips/g-sens.mp4" muted playsinline data-start="10.800" data-duration="11.200" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s11-p17" class="pane" style="left:972px;top:330px;width:420px;height:420px"><div class="inner"><video id="s11-v18" class="clip" src="assets/clips/g-sens.mp4" muted playsinline data-start="10.800" data-duration="11.200" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s11-t19" class="clip label" style="left:972px;top:280px;width:420px" data-start="11.000" data-duration="10.800" data-track-index="5">Landmark sensitivity</div>
-<div id="s11-p20" class="pane" style="left:1416px;top:330px;width:420px;height:420px"><video id="s11-v21" class="clip" src="assets/clips/g-hidden.mp4" muted playsinline data-start="11.200" data-duration="10.800" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s11-p20" class="pane" style="left:1416px;top:330px;width:420px;height:420px"><div class="inner"><video id="s11-v21" class="clip" src="assets/clips/g-hidden.mp4" muted playsinline data-start="11.200" data-duration="10.800" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s11-t22" class="clip label" style="left:1416px;top:280px;width:420px" data-start="11.400" data-duration="10.400" data-track-index="5">Hidden motion</div>
 <div id="s11-t23" class="clip head" style="top:200px" data-start="22.200" data-duration="17.400" data-track-index="5">Mean error predicting each left-out landmark (mm)</div>
-<table id="s11-tab" class="clip t" style="left:330px;top:330px;font-size:40px" data-start="22.5" data-duration="17.2" data-track-index="6"><tr><th></th><th>No warp</th><th>One fixed shift</th><th>Our 3D warp</th></tr><tr id="s11-r0"><td>Before resection · 15 pairs</td><td>1.82</td><td>1.57</td><td class=best>1.42</td></tr><tr id="s11-r1"><td>After resection · 12 pairs</td><td>3.56</td><td class=best>2.86</td><td>3.60</td></tr></table>
+<table id="s11-tab" class="clip t" data-hold style="left:330px;top:330px;font-size:40px" data-start="22.5" data-duration="17.2" data-track-index="6"><tr><th></th><th>No warp</th><th>One fixed shift</th><th>Our 3D warp</th></tr><tr id="s11-r0"><td>Before resection · 15 pairs</td><td>1.82</td><td>1.57</td><td class=best>1.42</td></tr><tr id="s11-r1"><td>After resection · 12 pairs</td><td>3.56</td><td class=best>2.86</td><td>3.60</td></tr></table>
 <div id="s11-t24" class="clip note" style="left:0;right:0;top:640px;color:#e9f0f6;font-size:30px" data-start="26.000" data-duration="13.600" data-track-index="5">After resection, one fixed shift predicts better than our warp.</div>
 <div id="s11-t25" class="clip note" style="left:0;right:0;top:700px" data-start="27.000" data-duration="12.600" data-track-index="5">All three are our own baselines on the same points. One patient.</div>
 </div>

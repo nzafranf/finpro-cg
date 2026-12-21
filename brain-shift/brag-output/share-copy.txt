@@ -1,0 +1,1 @@
+Rendering brain shift from twelve matched points: a WebGL2 cutaway of RESECT Case 1 that bends where each ray reads the scan, with landmark sensitivity, empty-space skipping and views that show what a side-by-side pair hides.

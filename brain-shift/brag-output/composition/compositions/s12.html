@@ -2,21 +2,25 @@
 <style>
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -35,7 +39,7 @@ table.t td.best { color: #6aead5; }
 <div id="root" data-composition-id="s12" data-width="1920" data-height="1080">
 <div id="s12-t1" class="clip kicker" style="" data-start="0.300" data-duration="14.700" data-track-index="5"><b>11</b>Limits and conclusion</div>
 <div id="s12-t2" class="clip who" style="" data-start="0.600" data-duration="14.400" data-track-index="5">Ganesha Taqwa</div>
-<div id="s12-p3" class="pane" style="left:510px;top:60px;width:900px;height:900px"><video id="s12-v4" class="clip" src="assets/clips/wide.mp4" muted playsinline data-start="0.000" data-duration="15.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s12-p3" class="pane" style="left:510px;top:60px;width:900px;height:900px"><div class="inner"><video id="s12-v4" class="clip" src="assets/clips/wide.mp4" muted playsinline data-start="0.000" data-duration="15.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s12-t5" class="clip cap" style="bottom:70px" data-start="0.600" data-duration="3.500" data-track-index="5"><span class="w">One</span> <span class="w">patient:</span> <span class="w">RESECT</span> <span class="w">Case</span> <span class="w">1.</span></div>
 <div id="s12-t6" class="clip cap" style="bottom:70px" data-start="4.200" data-duration="3.500" data-track-index="5"><span class="w">The</span> <span class="w">warp</span> <span class="w">is</span> <span class="w">an</span> <span class="w">estimate</span> <span class="w">from</span> <span class="w">12</span> <span class="w">matched</span> <span class="w">points.</span></div>
 <div id="s12-t7" class="clip cap" style="bottom:70px" data-start="7.800" data-duration="3.500" data-track-index="5"><span class="w">After</span> <span class="w">resection,</span> <span class="w">one</span> <span class="w">fixed</span> <span class="w">shift</span> <span class="w">predicts</span> <span class="w">better</span> <span class="w">(2.86</span> <span class="w">against</span> <span class="w">3.60</span> <span class="w">mm).</span></div>

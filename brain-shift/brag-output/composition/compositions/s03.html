@@ -2,21 +2,25 @@
 <style>
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -35,35 +39,35 @@ table.t td.best { color: #6aead5; }
 <div id="root" data-composition-id="s03" data-width="1920" data-height="1080">
 <div id="s03-t1" class="clip kicker" style="" data-start="0.300" data-duration="59.700" data-track-index="5"><b>02</b>Problem and data</div>
 <div id="s03-t2" class="clip who" style="" data-start="0.600" data-duration="59.400" data-track-index="5">Ganesha Taqwa</div>
-<div id="s03-p3" class="pane" style="left:480px;top:100px;width:900px;height:900px"><video id="s03-v4" class="clip" src="assets/clips/preop.mp4" muted playsinline data-start="0.000" data-duration="10.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s03-p3" class="pane" style="left:480px;top:100px;width:900px;height:900px"><div class="inner"><video id="s03-v4" class="clip" src="assets/clips/preop.mp4" muted playsinline data-start="0.000" data-duration="10.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s03-t5" class="clip label" style="left:480px;top:50px;width:900px" data-start="0.400" data-duration="9.400" data-track-index="5">Preoperative MRI</div>
-<div id="s03-p6" class="pane" style="left:480px;top:100px;width:900px;height:900px"><video id="s03-v7" class="clip" src="assets/clips/shift.mp4" muted playsinline data-start="10.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s03-p6" class="pane" style="left:480px;top:100px;width:900px;height:900px"><div class="inner"><video id="s03-v7" class="clip" src="assets/clips/shift.mp4" muted playsinline data-start="10.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s03-t8" class="clip label" style="left:480px;top:50px;width:900px" data-start="10.000" data-duration="1.900" data-track-index="5">Preoperative MRI</div>
 <div id="s03-t9" class="clip label" style="left:480px;top:50px;width:900px" data-start="11.900" data-duration="7.700" data-track-index="5">Interpolated MRI</div>
 <div id="s03-t10" class="clip label" style="left:480px;top:50px;width:900px" data-start="19.600" data-duration="2.400" data-track-index="5">Warped MRI · estimate</div>
-<div id="s03-p11" class="pane" style="left:92px;top:230px;width:560px;height:560px"><img id="s03-v12" class="clip" src="assets/stills/p2-planes-9-0.png" alt="" data-start="22.000" data-duration="9.000" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s03-p13" class="pane" style="left:680px;top:230px;width:560px;height:560px"><img id="s03-v14" class="clip" src="assets/stills/p2-planes-9-1.png" alt="" data-start="22.250" data-duration="8.750" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s03-p15" class="pane" style="left:1268px;top:230px;width:560px;height:560px"><img id="s03-v16" class="clip" src="assets/stills/p2-planes-9-2.png" alt="" data-start="22.500" data-duration="8.500" data-hf-media-start-basis="local" data-track-index="2"></div>
+<div id="s03-p11" class="pane" style="left:92px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v12" class="clip" src="assets/stills/p2-planes-9-0.png" alt="" data-start="22.000" data-duration="9.000" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s03-p13" class="pane" style="left:680px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v14" class="clip" src="assets/stills/p2-planes-9-1.png" alt="" data-start="22.250" data-duration="8.750" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s03-p15" class="pane" style="left:1268px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v16" class="clip" src="assets/stills/p2-planes-9-2.png" alt="" data-start="22.500" data-duration="8.500" data-hf-media-start-basis="local" data-track-index="2"></div></div>
 <div id="s03-t17" class="clip label" style="left:92px;top:180px;width:560px" data-start="22.000" data-duration="9.000" data-track-index="5">Preoperative MRI</div>
 <div id="s03-t18" class="clip label" style="left:680px;top:180px;width:560px" data-start="22.000" data-duration="9.000" data-track-index="5">Warped MRI · estimate</div>
 <div id="s03-t19" class="clip label" style="left:1268px;top:180px;width:560px" data-start="22.000" data-duration="9.000" data-track-index="5">Intraoperative ultrasound</div>
 <div id="s03-t20" class="clip note" style="left:0;right:0;top:820px;color:#e9f0f6;font-size:26px" data-start="22.600" data-duration="8.400" data-track-index="5">After resection · pair 9 of 12 · 9.7 mm apart</div>
-<div id="s03-p21" class="pane" style="left:92px;top:230px;width:560px;height:560px"><img id="s03-v22" class="clip" src="assets/stills/p2-planes-3-0.png" alt="" data-start="31.000" data-duration="9.000" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s03-p23" class="pane" style="left:680px;top:230px;width:560px;height:560px"><img id="s03-v24" class="clip" src="assets/stills/p2-planes-3-1.png" alt="" data-start="31.250" data-duration="8.750" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s03-p25" class="pane" style="left:1268px;top:230px;width:560px;height:560px"><img id="s03-v26" class="clip" src="assets/stills/p2-planes-3-2.png" alt="" data-start="31.500" data-duration="8.500" data-hf-media-start-basis="local" data-track-index="2"></div>
+<div id="s03-p21" class="pane" style="left:92px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v22" class="clip" src="assets/stills/p2-planes-3-0.png" alt="" data-start="31.000" data-duration="9.000" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s03-p23" class="pane" style="left:680px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v24" class="clip" src="assets/stills/p2-planes-3-1.png" alt="" data-start="31.250" data-duration="8.750" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s03-p25" class="pane" style="left:1268px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v26" class="clip" src="assets/stills/p2-planes-3-2.png" alt="" data-start="31.500" data-duration="8.500" data-hf-media-start-basis="local" data-track-index="2"></div></div>
 <div id="s03-t27" class="clip label" style="left:92px;top:180px;width:560px" data-start="31.000" data-duration="9.000" data-track-index="5">Preoperative MRI</div>
 <div id="s03-t28" class="clip label" style="left:680px;top:180px;width:560px" data-start="31.000" data-duration="9.000" data-track-index="5">Warped MRI · estimate</div>
 <div id="s03-t29" class="clip label" style="left:1268px;top:180px;width:560px" data-start="31.000" data-duration="9.000" data-track-index="5">Intraoperative ultrasound</div>
 <div id="s03-t30" class="clip note" style="left:0;right:0;top:820px;color:#e9f0f6;font-size:26px" data-start="31.600" data-duration="8.400" data-track-index="5">After resection · pair 3 of 12 · 2.8 mm apart</div>
-<div id="s03-p31" class="pane" style="left:92px;top:230px;width:560px;height:560px"><img id="s03-v32" class="clip" src="assets/stills/p2-planes-b-0.png" alt="" data-start="40.000" data-duration="8.000" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s03-p33" class="pane" style="left:680px;top:230px;width:560px;height:560px"><img id="s03-v34" class="clip" src="assets/stills/p2-planes-b-1.png" alt="" data-start="40.250" data-duration="7.750" data-hf-media-start-basis="local" data-track-index="2"></div>
-<div id="s03-p35" class="pane" style="left:1268px;top:230px;width:560px;height:560px"><img id="s03-v36" class="clip" src="assets/stills/p2-planes-b-2.png" alt="" data-start="40.500" data-duration="7.500" data-hf-media-start-basis="local" data-track-index="2"></div>
+<div id="s03-p31" class="pane" style="left:92px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v32" class="clip" src="assets/stills/p2-planes-b-0.png" alt="" data-start="40.000" data-duration="8.000" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s03-p33" class="pane" style="left:680px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v34" class="clip" src="assets/stills/p2-planes-b-1.png" alt="" data-start="40.250" data-duration="7.750" data-hf-media-start-basis="local" data-track-index="2"></div></div>
+<div id="s03-p35" class="pane" style="left:1268px;top:230px;width:560px;height:560px"><div class="inner"><img id="s03-v36" class="clip" src="assets/stills/p2-planes-b-2.png" alt="" data-start="40.500" data-duration="7.500" data-hf-media-start-basis="local" data-track-index="2"></div></div>
 <div id="s03-t37" class="clip label" style="left:92px;top:180px;width:560px" data-start="40.000" data-duration="8.000" data-track-index="5">Preoperative MRI</div>
 <div id="s03-t38" class="clip label" style="left:680px;top:180px;width:560px" data-start="40.000" data-duration="8.000" data-track-index="5">Warped MRI · estimate</div>
 <div id="s03-t39" class="clip label" style="left:1268px;top:180px;width:560px" data-start="40.000" data-duration="8.000" data-track-index="5">Intraoperative ultrasound</div>
 <div id="s03-t40" class="clip note" style="left:0;right:0;top:820px;color:#e9f0f6;font-size:26px" data-start="40.600" data-duration="7.400" data-track-index="5">Before resection · pair 6 of 15 · 1.9 mm apart</div>
 <div id="s03-t41" class="clip chips" style="top:880px" data-start="22.500" data-duration="25.500" data-track-index="5"><i style="background:#ffb033"></i>point marked in the MRI<i style="background:#33e6cc"></i>same point in the ultrasound</div>
-<div id="s03-p42" class="pane" style="left:480px;top:100px;width:900px;height:900px"><video id="s03-v43" class="clip" src="assets/clips/points.mp4" muted playsinline data-start="48.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div>
+<div id="s03-p42" class="pane" style="left:480px;top:100px;width:900px;height:900px"><div class="inner"><video id="s03-v43" class="clip" src="assets/clips/points.mp4" muted playsinline data-start="48.000" data-duration="12.000" data-media-start="0.000" data-hf-media-start-basis="local" data-track-index="1"></video></div></div>
 <div id="s03-t44" class="clip label" style="left:480px;top:50px;width:900px" data-start="48.300" data-duration="11.500" data-track-index="5">Landmark pair 9 of 12, on the cutaway</div>
 <div id="s03-t45" class="clip chips" style="top:1012px" data-start="48.600" data-duration="11.200" data-track-index="5"><i style="background:#ffb033"></i>MRI point<i style="background:#33e6cc"></i>ultrasound point</div>
 </div>
@@ -86,10 +90,13 @@ tl.to("#s03-t9", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2
 tl.fromTo("#s03-t10", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 19.620);
 tl.to("#s03-t10", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 21.780);
 tl.fromTo("#s03-p11", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 22.000);
+tl.fromTo("#s03-p11 .inner", {scale: 1.0}, {scale: 1.06, duration: 9.000, ease: "none"}, 22.000);
 tl.to("#s03-p11", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 30.700);
 tl.fromTo("#s03-p13", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 22.250);
+tl.fromTo("#s03-p13 .inner", {scale: 1.0}, {scale: 1.06, duration: 8.750, ease: "none"}, 22.250);
 tl.to("#s03-p13", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 30.700);
 tl.fromTo("#s03-p15", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 22.500);
+tl.fromTo("#s03-p15 .inner", {scale: 1.0}, {scale: 1.06, duration: 8.500, ease: "none"}, 22.500);
 tl.to("#s03-p15", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 30.700);
 tl.fromTo("#s03-t17", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 22.020);
 tl.to("#s03-t17", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 30.780);
@@ -100,10 +107,13 @@ tl.to("#s03-t19", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power
 tl.fromTo("#s03-t20", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 22.620);
 tl.to("#s03-t20", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 30.780);
 tl.fromTo("#s03-p21", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 31.000);
+tl.fromTo("#s03-p21 .inner", {scale: 1.0}, {scale: 1.06, duration: 9.000, ease: "none"}, 31.000);
 tl.to("#s03-p21", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 39.700);
 tl.fromTo("#s03-p23", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 31.250);
+tl.fromTo("#s03-p23 .inner", {scale: 1.0}, {scale: 1.06, duration: 8.750, ease: "none"}, 31.250);
 tl.to("#s03-p23", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 39.700);
 tl.fromTo("#s03-p25", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 31.500);
+tl.fromTo("#s03-p25 .inner", {scale: 1.0}, {scale: 1.06, duration: 8.500, ease: "none"}, 31.500);
 tl.to("#s03-p25", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 39.700);
 tl.fromTo("#s03-t27", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 31.020);
 tl.to("#s03-t27", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 39.780);
@@ -114,10 +124,13 @@ tl.to("#s03-t29", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power
 tl.fromTo("#s03-t30", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 31.620);
 tl.to("#s03-t30", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 39.780);
 tl.fromTo("#s03-p31", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 40.000);
+tl.fromTo("#s03-p31 .inner", {scale: 1.0}, {scale: 1.06, duration: 8.000, ease: "none"}, 40.000);
 tl.to("#s03-p31", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 47.700);
 tl.fromTo("#s03-p33", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 40.250);
+tl.fromTo("#s03-p33 .inner", {scale: 1.0}, {scale: 1.06, duration: 7.750, ease: "none"}, 40.250);
 tl.to("#s03-p33", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 47.700);
 tl.fromTo("#s03-p35", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.7, ease: "expo.out"}, 40.500);
+tl.fromTo("#s03-p35 .inner", {scale: 1.0}, {scale: 1.06, duration: 7.500, ease: "none"}, 40.500);
 tl.to("#s03-p35", {opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 47.700);
 tl.fromTo("#s03-t37", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out"}, 40.020);
 tl.to("#s03-t37", {opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in"}, 47.780);

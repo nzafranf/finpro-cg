@@ -43,21 +43,25 @@ SAMPLES_MEAN = {k: float(np.mean(SAMPLES[k])) for k in ('plain', 'skip')}
 CSS = """
 #root { position: absolute; inset: 0; background: #080d13; overflow: hidden;
   font-family: 'Roboto', sans-serif; color: #e9f0f6; }
-.kicker { position: absolute; left: 96px; top: 64px; font: 500 22px 'IBM Plex Mono', monospace;
+
+.kicker { position: absolute; left: 96px; top: 64px; font: 500 24px 'IBM Plex Mono', monospace;
   color: #a5b3c1; letter-spacing: .02em; white-space: nowrap; }
 .kicker b { color: #6aead5; font-weight: 500; margin-right: 14px; }
-.who { position: absolute; left: 96px; bottom: 56px; font: 400 20px 'Roboto', sans-serif; color: #a5b3c1; }
+.who { position: absolute; left: 96px; bottom: 56px; font: 400 24px 'Roboto', sans-serif; color: #b3bfca; }
+.kicker, .who, .src { text-shadow: 0 0 12px #080d13, 0 0 5px #080d13, 0 0 2px #080d13; }
 .label { position: absolute; font: 400 28px 'Roboto', sans-serif; color: #e9f0f6; text-align: center;
   white-space: nowrap; }
-.note { position: absolute; font: 400 22px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
+.note { position: absolute; font: 400 26px 'Roboto', sans-serif; color: #a5b3c1; text-align: center; white-space: nowrap; }
 .cap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font: 400 32px 'Roboto', sans-serif;
   color: #e9f0f6; white-space: nowrap; text-shadow: 0 0 14px #080d13, 0 0 6px #080d13, 0 0 2px #080d13; }
 .side { position: absolute; left: 96px; width: 640px; font: 400 44px 'Roboto', sans-serif; line-height: 1.2; color: #e9f0f6;
   white-space: normal; text-align: left; }
-.src { position: absolute; right: 96px; bottom: 56px; font: 400 18px 'IBM Plex Mono', monospace; color: #a5b3c1; }
-.pane { position: absolute; overflow: hidden; }
+.src { position: absolute; right: 96px; bottom: 56px; font: 400 22px 'IBM Plex Mono', monospace; color: #b3bfca; }
+.pane { position: absolute; overflow: hidden; z-index: 1; }
+.kicker, .who, .label, .note, .cap, .src, .side, .chips, .num, .head, table.t { z-index: 5; }
+.pane .inner { position: absolute; inset: 0; }
 .pane video, .pane img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 22px 'Roboto', sans-serif; color: #e9f0f6;
+.chips { position: absolute; left: 0; right: 0; text-align: center; font: 400 26px 'Roboto', sans-serif; color: #e9f0f6;
   white-space: nowrap; }
 .chips i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; margin: 0 10px 0 34px; vertical-align: 1px; }
 .num { position: absolute; text-align: center; white-space: nowrap; }
@@ -126,7 +130,9 @@ class Scene:
             tag = (f'<video id="{i}" class="clip" src="assets/{src}" muted playsinline data-start="{start:.3f}" '
                    f'data-duration="{dur:.3f}" data-media-start="{media_start:.3f}" data-hf-media-start-basis="local" '
                    f'data-track-index="1"></video>')
-        self.html.append(f'<div id="{wrap}" class="pane" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">{tag}</div>')
+        # An untimed inner layer carries the push, so the timed media element itself is never transformed.
+        self.html.append(f'<div id="{wrap}" class="pane" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'
+                         f'<div class="inner">{tag}</div></div>')
         if enter == 'blur':
             self.js.append(f'tl.fromTo("#{wrap}", {{opacity: 0, filter: "blur(10px)"}}, {{opacity: 1, filter: "blur(0px)", '
                            f'duration: 0.45, ease: "power3.out"}}, {start:.3f});')
@@ -136,7 +142,7 @@ class Scene:
             self.js.append(f'tl.set("#{wrap}", {{opacity: 1}}, {start:.3f});')
         if push:
             s0, s1 = push
-            self.js.append(f'tl.fromTo("#{wrap} > *", {{scale: {s0}}}, {{scale: {s1}, duration: {dur:.3f}, ease: "none"}}, {start:.3f});')
+            self.js.append(f'tl.fromTo("#{wrap} .inner", {{scale: {s0}}}, {{scale: {s1}, duration: {dur:.3f}, ease: "none"}}, {start:.3f});')
         if exit:
             self.js.append(f'tl.to("#{wrap}", {{opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}}, {start + dur - 0.3:.3f});')
         return wrap
@@ -181,7 +187,7 @@ def labels_over(sc, items, size, start, dur, enter='blur'):
 
 def s01():
     sc = Scene('s01', 12)
-    sc.media('clips/open.mp4', 460, 40, 1000, 1000, 0, 12, enter='blur', exit=False)
+    sc.media('clips/open.mp4', 460, 40, 1000, 1000, 0, 12, enter='cut', exit=False)
     # The footage moves aside for the title, then comes back for scene 2.
     sc.js.append('tl.fromTo("#s01-p1", {x: 0, scale: 1}, {x: 380, scale: .86, duration: 1.1, ease: "power2.inOut"}, 3.2);')
     sc.js.append('tl.to("#s01-p1", {x: 0, scale: 1, duration: 1.0, ease: "power2.inOut"}, 10.9);')
@@ -225,7 +231,8 @@ def s03():
                                                    ('p2-planes-b', 'before', 6, 8)]):
         spots = row(3, 560, 28, 230)
         for j, (px, py) in enumerate(spots):
-            sc.media(f'stills/{shot}-{j}.png', px, py, 560, 560, t0 + .25 * j, secs - .25 * j, enter='rise', image=True)
+            sc.media(f'stills/{shot}-{j}.png', px, py, 560, 560, t0 + .25 * j, secs - .25 * j, enter='rise', image=True,
+                     push=(1.0, 1.06))
         labels_over(sc, zip(spots, ['Preoperative MRI', 'Warped MRI · estimate', 'Intraoperative ultrasound']), 560, t0, secs)
         mm = PAIRS['mm'][stage][pair - 1]
         n = PAIRS[stage]
@@ -264,7 +271,7 @@ def s04():
 def s05():
     def counter(sc):
         # The amount the diagram applies: ease((t - 2) / 14) over its 30-50 s stretch.
-        sc.raw('<div id="s05-amt" class="clip num" style="left:0;right:0;top:120px" data-start="30" data-duration="20" '
+        sc.raw('<div id="s05-amt" class="clip num" data-hold style="left:0;right:0;top:120px" data-start="30" data-duration="20" '
                'data-track-index="6"><div class="v aqua" style="font-size:72px"><span id="s05-amtv">0</span>%</div></div>',
                'tl.fromTo("#s05-amt", {opacity: 0}, {opacity: 1, duration: .4}, 30);'
                '(function(){const o={v:0};const el=document.querySelector("#s05-amtv");'
@@ -295,7 +302,7 @@ def s06():
     for k, (val, dec, line, colour) in enumerate([(R9['nested'], 2, 'spread of the refits without pair 9', ''),
                                                   (R9['held'], 2, 'how far those refits miss pair 9', 'amber')]):
         x = [420, 1100][k]
-        sc.raw(f'<div id="s06-n{k}" class="clip num" style="left:{x - 250}px;width:900px;top:420px;transform:none" '
+        sc.raw(f'<div id="s06-n{k}" class="clip num" data-hold style="left:{x - 250}px;width:900px;top:420px;transform:none" '
                f'data-start="{46.8 + .4 * k}" data-duration="{13.9 - .4 * k}" data-track-index="6">'
                f'<div class="v {colour}"><span id="s06-n{k}v">0</span> mm</div><div class="d">{line}</div></div>',
                f'tl.fromTo("#s06-n{k}", {{opacity: 0, filter: "blur(8px)"}}, {{opacity: 1, filter: "blur(0px)", duration: .3}}, {46.8 + .4 * k});'
@@ -308,7 +315,7 @@ def s06():
     for k, stage in enumerate(('before', 'after')):
         x = [420, 1100][k]
         n = len(SENS[stage]['rows'])
-        sc.raw(f'<div id="s06-h{k}" class="clip num" style="left:{x - 250}px;width:900px;top:420px" '
+        sc.raw(f'<div id="s06-h{k}" class="clip num" data-hold style="left:{x - 250}px;width:900px;top:420px" '
                f'data-start="{61.6 + .4 * k}" data-duration="{13.1 - .4 * k}" data-track-index="6">'
                f'<div class="v"><span id="s06-h{k}v">0</span> mm</div><div class="d">mean error · {stage} resection · {n} pairs</div></div>',
                f'tl.fromTo("#s06-h{k}", {{opacity: 0, filter: "blur(8px)"}}, {{opacity: 1, filter: "blur(0px)", duration: .3}}, {61.6 + .4 * k});'
@@ -335,7 +342,7 @@ def s07():
              (f'{SKIP["differing"]} of {SKIP["views"]}', 'test views with any pixel changed', '')]
     for k, (v, d, colour) in enumerate(items):
         x = 160 + k * 560
-        sc.raw(f'<div id="s07-n{k}" class="clip num" style="left:{x}px;width:560px;top:400px" data-start="{80.2 + .45 * k:.2f}" '
+        sc.raw(f'<div id="s07-n{k}" class="clip num" data-hold style="left:{x}px;width:560px;top:400px" data-start="{80.2 + .45 * k:.2f}" '
                f'data-duration="{9.6 - .45 * k:.2f}" data-track-index="6"><div class="v {colour}" style="font-size:84px">{v}</div>'
                f'<div class="d">{d}</div></div>',
                f'tl.fromTo("#s07-n{k}", {{opacity: 0, y: 30}}, {{opacity: 1, y: 0, duration: .6, ease: "expo.out"}}, {80.2 + .45 * k:.2f});'
@@ -350,27 +357,28 @@ def s08():
         (13.2, 19.6, 'Light is the cosine between the normal and the light.')], media_dur=20)
     spots = row(4, 420, 24, 300)
     for j, ((px, py), k, label) in enumerate(zip(spots, (3, 2, 1, 0), ('Unlit', 'Diffuse', 'Diffuse and highlight', 'With shadows'))):
-        sc.media(f'clips/shade-{k}.mp4', px, py, 420, 420, 20 + .5 * j, 15 - .5 * j, enter='rise')
-        sc.text(label, 20.2 + .5 * j, 14.6 - .5 * j, style=f'left:{px}px;top:{py - 50}px;width:420px')
+        sc.media(f'clips/shade-{k}.mp4', px, py, 420, 420, 20 + .5 * j, 14 - .5 * j, enter='rise')
+        sc.text(label, 20.2 + .5 * j, 13.6 - .5 * j, style=f'left:{px}px;top:{py - 50}px;width:420px')
     pct = {r['step']: r['visiblePercent'] for r in ACC['steps']}
-    spots = row(4, 380, 24, 130)
+    spots = row(4, 360, 28, 170)
     cols = [('step6', '6 mm', f'{pct[6]:.0f}% of surface pixels differ'), ('step3', '3 mm', f'{pct[3]:.1f}%'),
             ('step0.75', '0.75 mm (standard)', f'{pct[0.75]:.2f}%'), ('reference', 'Reference, 0.05 mm', '')]
     for j, ((px, py), (name, label, line)) in enumerate(zip(spots, cols)):
-        sc.media(f'stills/{name}.png', px, py, 380, 380, 35 + .4 * j, 20 - .4 * j, enter='rise', image=True)
-        sc.text(label, 35.2 + .4 * j, 19.6 - .4 * j, style=f'left:{px}px;top:{py - 50}px;width:380px')
+        sc.media(f'stills/{name}.png', px, py, 360, 360, 35 + .4 * j, 20 - .4 * j, enter='rise', image=True, push=(1.0, 1.05))
+        sc.text(label, 35.2 + .4 * j, 19.6 - .4 * j, style=f'left:{px}px;top:{py - 50}px;width:360px')
         if name != 'reference':
-            sc.media(f'stills/{name}-diff.png', px, py + 410, 380, 380, 37 + .4 * j, 18 - .4 * j, enter='blur', image=True)
-            sc.text(line, 37.4 + .4 * j, 17.4 - .4 * j, cls='note', style=f'left:{px}px;top:{py + 805}px;width:380px')
+            sc.media(f'stills/{name}-diff.png', px, py + 380, 360, 360, 37 + .4 * j, 18 - .4 * j, enter='blur', image=True,
+                     push=(1.0, 1.05))
+            sc.text(line, 37.4 + .4 * j, 17.4 - .4 * j, cls='note', style=f'left:{px}px;top:{py + 752}px;width:360px')
     sc.text('white: differs from the reference by 8 levels or more', 37.8, 17, cls='note',
-            style=f'left:{spots[3][0]}px;top:{spots[3][1] + 560}px;width:380px;white-space:normal')
+            style=f'left:{spots[3][0]}px;top:{spots[3][1] + 520}px;width:360px;white-space:normal')
     rows = ''.join(f'<tr id="s08-r{k}"><td>{r["step"]:g} mm</td><td>{r["visiblePercent"]:.2f}%</td>'
                    f'<td>{r["samples"]:.0f}</td>'
                    f'<td{" class=best" if r["step"] == .75 else ""}>{TIMES[(f"{r["step"]:g}", False)]:.1f} ms</td>'
                    f'<td{" class=best" if r["step"] == .1875 else ""}>{TIMES[(f"{r["step"]:g}", True)]:.1f} ms</td></tr>'
                    for k, r in enumerate(ACC['steps']))
     sc.text('Smaller steps cost time. Skipping pays for them.', 55.2, 19.4, cls='head', style='top:150px')
-    sc.raw(f'<table id="s08-tab" class="clip t" style="left:360px;top:260px" data-start="55.5" data-duration="19.3" data-track-index="6">'
+    sc.raw(f'<table id="s08-tab" class="clip t" data-hold style="left:360px;top:260px" data-start="55.5" data-duration="19.3" data-track-index="6">'
            f'<tr><th>Ray step</th><th>Pixels that differ</th><th>Samples per pixel</th><th>All samples</th><th>With skipping</th></tr>'
            f'{rows}</table>',
            'tl.fromTo("#s08-tab", {opacity: 0}, {opacity: 1, duration: .3}, 55.5);'
@@ -403,7 +411,7 @@ def s09():
         r = CMP[(stage, 0)]
         sc.media(f'clips/stage-{stage}.mp4', px + 30, py, 760, 760, 34 + .3 * j, 16 - .3 * j, enter='blur')
         sc.text(f'{"Before" if stage == "before" else "After"} resection', 34.2, 15.6, style=f'left:{px}px;top:100px;width:820px')
-        sc.raw(f'<div id="s09-pc{j}" class="clip num" style="left:{px}px;width:820px;top:930px" data-start="{34.8 + .3 * j:.1f}" '
+        sc.raw(f'<div id="s09-pc{j}" class="clip num" data-hold style="left:{px}px;width:820px;top:930px" data-start="{34.8 + .3 * j:.1f}" '
                f'data-duration="{15 - .3 * j:.1f}" data-track-index="6"><div class="d" style="color:#e9f0f6;font-size:30px">'
                f'<span id="s09-pc{j}v">0</span>% of moved pixels below the limit · {r["views"]} views</div></div>',
                f'tl.fromTo("#s09-pc{j}", {{opacity: 0}}, {{opacity: 1, duration: .3}}, {34.8 + .3 * j:.1f});'
@@ -467,7 +475,7 @@ def s11():
         rows += (f'<tr id="s11-r{r}"><td>{"Before" if stage == "before" else "After"} resection · {len(SENS[stage]["rows"])} pairs</td>'
                  + ''.join(f'<td{" class=best" if k == best else ""}>{v:.2f}</td>' for k, v in enumerate(vals)) + '</tr>')
     sc.text('Mean error predicting each left-out landmark (mm)', 22.2, 17.4, cls='head', style='top:200px')
-    sc.raw(f'<table id="s11-tab" class="clip t" style="left:330px;top:330px;font-size:40px" data-start="22.5" data-duration="17.2" '
+    sc.raw(f'<table id="s11-tab" class="clip t" data-hold style="left:330px;top:330px;font-size:40px" data-start="22.5" data-duration="17.2" '
            f'data-track-index="6"><tr><th></th><th>No warp</th><th>One fixed shift</th><th>Our 3D warp</th></tr>{rows}</table>',
            'tl.fromTo("#s11-tab", {opacity: 0}, {opacity: 1, duration: .3}, 22.5);'
            'tl.fromTo("#s11-r0", {opacity: 0, x: -20}, {opacity: 1, x: 0, duration: .5, ease: "expo.out"}, 23);'
