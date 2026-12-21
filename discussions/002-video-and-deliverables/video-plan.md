@@ -25,16 +25,16 @@ are implemented, a **live demonstration**, results, conclusions, and **all membe
 | # | Part | Time | Speaker (A to D settled) | On screen | The one thing to say |
 |---|---|---:|---|---|---|
 | 1 | Opening | 0:30 | Aldo | Best cutaway, shift playing | The brain moves during surgery, so the scan made beforehand goes out of date |
-| 2 | Problem and data | 1:00 | Ganesh | Animation, then matched MRI and ultrasound | We have a detailed old scan and a few matched points. How do we show what may have moved? |
+| 2 | Problem and data | 1:00 | Ganesha | Animation, then matched MRI and ultrasound | We have a detailed old scan and a few matched points. How do we show what may have moved? |
 | 3 | Drawing a volume | 1:00 | Sean | Animation S1 | We walk a ray through the scan until it meets the brain surface |
 | 4 | Warping it | 1:00 | Aldo | Animation S2 | We don't move the brain. We bend where each ray looks it up |
 | 5 | A: how much does one landmark change the fit? | 1:15 | Aldo | S3, then app: after resection, pair 9, cut 0, full warp; switch between "All refits" and "Omit pair 9", then scrub to zero | Leave a point out, and see where the answer changes |
 | 6 | B: skipping empty space | 1:30 | Zafran | S4, then timing table | Most steps hit nothing. Skip them without changing the picture |
 | 7 | C: light and accuracy | 1:15 | Sean | S5, then matched images | Light gives depth, and small steps cost time |
-| 8 | D: seeing the difference | 1:15 | Ganesh | App recording | Two pictures side by side can hide a change, so draw it directly |
+| 8 | D: seeing the difference | 1:15 | Ganesha | App recording | Two pictures side by side can hide a change, so draw it directly |
 | 9 | Live demo | 2:00 | All, 30 s each | One unbroken recording | Orbit, cut, play the shift, switch each member's feature on and off |
 | 10 | Results and comparisons | 1:15 | Zafran and Sean | Tables and side-by-side images | What we compared against, and what changed, including where a simple shift beats our warp |
-| 11 | Limits and conclusion | 0:45 | Ganesh, then all | Cutaway with the observed ultrasound | One patient and an estimated warp. It helps you look, and doesn't diagnose |
+| 11 | Limits and conclusion | 0:45 | Ganesha, then all | Cutaway with the observed ultrasound | One patient and an estimated warp. It helps you look, and doesn't diagnose |
 
 At a calm pace of about 130 words a minute, 30 seconds is roughly 65 words.
 
@@ -82,12 +82,13 @@ words and records them. Draft format:
 
 ## Questions to settle
 
-1. Indonesian or English? Zafran suggests deciding later. It must be settled before the voice-over is
-   written (planned for 23 December).
+1. Settled: English, for the video (Zafran, 21 December).
 2. Voice only, no faces: Zafran's preference. Does anyone disagree? The brief says all members must take
    part but doesn't mention cameras, so show each speaker's name on screen while they talk.
 3. Settled for the task parts: each member explains their own task (Aldo A, Zafran B, Sean C, Ganesha D),
    as Zafran decided on 21 December. Are the speakers for the shared parts and the times OK?
 4. Which comparisons with earlier work can we finish by 23 December? See
    [deliverables.md](deliverables.md#comparisons-with-previous-work).
-5. Who edits the final video and uploads it?
+5. Partly settled: each member prepares the video for their own part, including its animation and voice-over
+   (Zafran, 21 December). See [part-b-script.md](part-b-script.md) for a format to copy. One person still
+   has to join the parts, balance the sound and upload the result.
