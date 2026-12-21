@@ -35,6 +35,8 @@ async function measure(timed){
     return out;
   };
   const differing=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])n++;return n};
+  // The largest difference in any channel.
+  const largest=(a,b)=>{let m=0;for(let i=0;i<a.length;i+=4)m=Math.max(m,Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));return m};
 
   // ---- CPU model of the same lookups, from the decoded volumes.
   const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]);
@@ -88,11 +90,13 @@ async function measure(timed){
   const orbits=[[0,0],[-.5,1.6],[2.1,-1],[1.1,.4]],clips=[0,30,85];
   let seed=12345;
   const random=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
-  const worst={identity:0,pane2:0,onSurface:0,shift:0,arrowVisible:1,arrowHidden:0};
+  const worst={identity:0,step:0,pane2:0,onSurface:0,shift:0,arrowVisible:1,arrowHidden:0};
   let identityViews=0,arrowSamples=0,surfaceSamples=0;
-  const totals={visibleSamples:0,hiddenSamples:0,visibleFound:0,hiddenFound:0,hiddenFoundWithoutTest:0};
+  const totals={visibleSamples:0,hiddenSamples:0,visibleFound:0,hiddenFound:0,hiddenFoundWithoutTest:0,headSamples:0,headPastSurface:0};
 
   // Arrows: the centre line of each arrow against the surface depth at the pixel it lands on.
+  // The head is one flag at the tip, so it is judged at the tip's depth, like the shader does. A head that lies
+  // partly behind the surface along a steep arrow is still drawn whole, and counted as such in headPastSurface.
   // Draws the arrows with and without the depth test and returns both panes.
   function arrowOracle(model,frame,depth,base1,t){
     setup('off',true,true,2);draw('off',t,SIZE);
@@ -119,9 +123,12 @@ async function measure(timed){
         const px=Math.floor(a[0]+(b[0]-a[0])*s),py=Math.floor(a[1]+(b[1]-a[1])*s);
         const got=covered(px,py);
         if(got===null)continue;
-        const depthHere=dot(sub(tail,model.origin),frame.eye)*(1-s)+ts*s;
+        const along=dot(sub(tail,model.origin),frame.eye)*(1-s)+ts*s;
+        const inHead=(1-s)*L<Math.min(8,.55*L);
+        const depthHere=inHead?ts:along;
         const surface=depth[py*SIZE+px];
         if(surface<-1e3)continue;
+        if(inHead){totals.headSamples++;if(along<surface-BIAS-.8&&depthHere>=surface-BIAS+.8&&got)totals.headPastSurface++}
         const margin=depthHere-(surface-BIAS);
         if(Math.abs(margin)<.8)continue;          // too close to call at this depth precision
         if(margin>0){totals.visibleSamples++;if(got)totals.visibleFound++}
@@ -143,13 +150,15 @@ async function measure(timed){
         setup('off',false);draw('off',t,SIZE);
         const base=canvas(),base0=pane(base,0,SIZE),base1=pane(base,1,SIZE);
         // 1. The two original panes must not change when the third pane is on.
-        let identical=0;
+        let identical=0,step=0;
         for(const mode of ['diff','hidden']){
           setup(mode,false);draw('off',t,SIZE);
           const c=canvas();
-          identical+=differing(pane(c,0,SIZE),base0)+differing(pane(c,1,SIZE),base1);
+          const q0=pane(c,0,SIZE),q1=pane(c,1,SIZE);
+          identical+=differing(q0,base0)+differing(q1,base1);
+          step=Math.max(step,largest(q0,base0),largest(q1,base1));
         }
-        worst.identity=Math.max(worst.identity,identical);identityViews++;
+        worst.identity+=identical;worst.step=Math.max(worst.step,step);identityViews++;
 
         // 2 and 3. Readings at random pixels against the same quantities from the pane images and volumes.
         setup('diff',false);draw('off',t,SIZE);
@@ -198,6 +207,15 @@ async function measure(timed){
       }
     }
   }
+  // Choosing a comparison turns the overlay off; turning the comparison off must bring the overlay back.
+  choose('after');by('pairs').children[0].click();orbit(0,0);by('clip').value=0;
+  setup('off',false);draw('motion',1,SIZE);
+  const chosenOverlay=by('bands').value;
+  setup('hidden',false);draw(by('bands').value,1,SIZE);
+  const duringCompare=[by('bands').value,by('bands').disabled];
+  setup('off',false);draw(by('bands').value,1,SIZE);
+  const afterCompare=[by('bands').value,by('bands').disabled];
+  setup('off',false);draw('off',1,SIZE);
   // The same oracle with the warp exaggerated four times (not anatomical), so more arrows dive behind the surface.
   exaggerate(4);
   for(const stage of ['before','after']){
@@ -212,14 +230,17 @@ async function measure(timed){
     }
   }
   exaggerate(1);
+  (chosenOverlay==='motion'&&duringCompare[0]==='off'&&duringCompare[1]&&afterCompare[0]==='motion'&&!afterCompare[1]?pass:fail)(
+    'the overlay comes back when the comparison is switched off',chosenOverlay+' -> '+duringCompare[0]+(duringCompare[1]?' (locked)':'')+' -> '+afterCompare[0]);
   const rate=(a,b)=>b?a/b:1;
   const visibleRate=rate(totals.visibleFound,totals.visibleSamples),hiddenLeak=rate(totals.hiddenFound,totals.hiddenSamples);
-  (identityViews&&worst.identity===0?pass:fail)('original panes unchanged with the third pane on',identityViews+' views, '+worst.identity+' differing pixels');
+  // Exactly equal in some runs. On an Intel Iris Xe (Direct3D 11) a few pixels per run come out one level off in one channel.
+  (identityViews&&worst.step<=1&&worst.identity<=100?pass:fail)('original panes unchanged with the third pane on',identityViews+' views, '+worst.identity+' differing pixels in '+(identityViews*2*2*SIZE*SIZE)+' compared, largest difference '+worst.step+' of 255');
   (worst.pane2<=1.01?pass:fail)('image difference matches the two panes',surfaceSamples+' pixels, worst gap '+worst.pane2.toFixed(2)+' of 255 levels');
   (worst.shift<=.12?pass:fail)('3D shift matches an independent CPU lookup',surfaceSamples+' pixels, worst gap '+worst.shift.toFixed(3)+' mm');
   (worst.onSurface<=.07?pass:fail)('stored depth lands on the isosurface',surfaceSamples+' pixels, worst |value-0.49| '+worst.onSurface.toFixed(3)+(worst.onSurface>.07?' '+JSON.stringify(worst.where):''));
   (visibleRate>=.9?pass:fail)('arrow points in front of the surface are drawn',totals.visibleFound+' of '+totals.visibleSamples+' ('+(100*visibleRate).toFixed(1)+'%)');
-  (hiddenLeak<=.1&&totals.hiddenSamples>0?pass:fail)('arrow points behind the surface are not drawn',totals.hiddenFound+' of '+totals.hiddenSamples+' drawn ('+(100*hiddenLeak).toFixed(1)+'%)');
+  (hiddenLeak<=.1&&totals.hiddenSamples>0?pass:fail)('arrow points behind the surface are not drawn',totals.hiddenFound+' of '+totals.hiddenSamples+' drawn ('+(100*hiddenLeak).toFixed(1)+'%). Heads are judged at the tip: '+totals.headSamples+' head points, '+totals.headPastSurface+' drawn although their own depth is past the surface');
   // Control: with the depth test off, the same points must be drawn, or the check proves little.
   const control=rate(totals.hiddenFoundWithoutTest,totals.hiddenSamples);
   (control>=.9?pass:fail)('control: the same points are drawn with the depth test off',totals.hiddenFoundWithoutTest+' of '+totals.hiddenSamples+' ('+(100*control).toFixed(1)+'%)');

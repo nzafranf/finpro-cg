@@ -4,7 +4,7 @@ function landmarkViewer(){
   const by=id=>document.getElementById(id);
   const display=by('matchCanvas'), status=by('lmLoading');
   const stage=by('stage'), contrast=by('contrast'), mag=by('mag'), clip=by('clip'), marks=by('marks');
-  let program,gl,compare,ready,initialized=false,occupancyMs=0,undeformedMap=false,gain=1,pair=0,cut=false,animation=null,amount=1,started=0;
+  let program,gl,compare,overlayBeforeCompare=null,ready,initialized=false,occupancyMs=0,undeformedMap=false,gain=1,pair=0,cut=false,animation=null,amount=1,started=0;
   let yaw=0,pitch=0,dragging=false;
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -186,7 +186,13 @@ function landmarkViewer(){
     by('clipControl').hidden=by('skipControl').hidden=by('accuracyBar').hidden=!cut;
     by('clipValue').value=clip.value;
     // The overlays draw lines on the warped pane only, which would show up as a difference.
-    if(cut&&n===3)by('bands').value='off';
+    // Remember the chosen one and bring it back when the third pane goes away.
+    if(cut&&n===3){
+      if(overlayBeforeCompare===null&&by('bands').value!=='off')overlayBeforeCompare=by('bands').value;
+      by('bands').value='off';
+    }else if(overlayBeforeCompare!==null){
+      by('bands').value=overlayBeforeCompare;overlayBeforeCompare=null;
+    }
     by('bands').disabled=cut&&n===3;
     const mode=by('bands').value, overlay=mode!=='off';
     // Landmark rings differ between panes, so they would show up in a comparison too.
@@ -295,7 +301,7 @@ function landmarkViewer(){
       stage.value=location.hash==='#pre-resection'?'before':'after';contrast.selectedIndex=0;
       marks.checked=true;by('skip').checked=false;mag.value=100;
       quality={...standard};by('rayStep').value='0.75';by('shading').value='0';
-      by('compareMode').value='off';by('arrows').checked=false;by('hideBehind').checked=true;by('arrowScale').value=1;
+      overlayBeforeCompare=null;by('compareMode').value='off';by('arrows').checked=false;by('hideBehind').checked=true;by('arrowScale').value=1;
       by('bands').value=['#landmark-test','#slices','#cutaway'].includes(location.hash)?'off':location.hash==='#motion'?'motion':'tissue';
       selectStage();
       if(location.hash==='#compare'){by('compareMode').value='hidden';by('arrows').checked=true}
