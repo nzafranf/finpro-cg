@@ -362,6 +362,30 @@ def comparison():
 
 
 # ------------------------------------------------------------------ Figure 5
+def landmark_errors():
+    """Post-resection leave-one-out errors for the plot under Table 2."""
+    rows = load('sensitivity-results.json')['after']['rows']
+    pairs = np.array([r['pair'] for r in rows])
+    # On macOS, Office fonts may be private to the application.
+    calibri = Path('/Applications/Microsoft Word.app/Contents/Resources/DFonts/Calibri.ttf')
+    if calibri.is_file():
+        matplotlib.font_manager.fontManager.addfont(calibri)
+    with plt.rc_context({'font.family': ['Calibri', 'DejaVu Sans'], 'font.size': 7.5}):
+        fig, ax = plt.subplots(figsize=(3.33, 1.32))
+        fig.subplots_adjust(left=.12, right=.99, top=.97, bottom=.29)
+        ax.set_axisbelow(True)
+        ax.grid(axis='y', color='#dedede', lw=.45)
+        ax.bar(pairs - .2, [r['identity'] for r in rows], .38, color='#a9b4bf', label='Identity (no warp)')
+        ax.bar(pairs + .2, [r['held'] for r in rows], .38, color='#008574', label='Warp')
+        ax.set(xticks=pairs, xlim=(.4, len(rows) + .6), ylim=(0, 11), yticks=range(0, 11, 2),
+               xlabel='Landmark pair after resection', ylabel='Held-out error (mm)')
+        ax.tick_params(length=2, pad=2)
+        ax.legend(loc='upper left', frameon=False, ncol=2, handlelength=1, columnspacing=1)
+        fig.savefig(OUT / 'fig-landmarks.pdf', bbox_inches='tight', pad_inches=.02,
+                    metadata={'CreationDate': None})
+        plt.close(fig)
+
+
 def charts():
     """Line plots in the manner of the reference paper: framed axes, no grid, a title, a small legend."""
     acc, times, cmp = load('accuracy.json'), load('accuracy-times.json'), load('compare.json')
@@ -457,5 +481,5 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     for old in ('fig-architecture.pdf', 'fig-results.pdf'):
         (OUT / old).unlink(missing_ok=True)
-    teaser(); ray_steps(); overview(); comparison(); charts(); samples()
+    teaser(); ray_steps(); overview(); comparison(); landmark_errors(); charts(); samples()
     print('Wrote', ', '.join(p.name for p in sorted(OUT.glob('fig-*.pdf'))))

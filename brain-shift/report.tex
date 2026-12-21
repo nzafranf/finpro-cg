@@ -184,7 +184,7 @@ At playback size every mode stayed near 60 FPS. At 640 the motion mode ran at 50
 To test prediction we removed one pair, refit with a recomputed $R$, and predicted its MRI point from its US position, for every pair in turn. Table~\ref{tab:loo} compares the result with the identity map ($\|m_i-u_i\|$) and with a single translation by the mean MRI-minus-US offset of the remaining pairs.
 
 \begin{table}[h]
-\caption{Mean Euclidean prediction error (mm) under leave-one-out validation on RESECT Case 1. The final column reports the maximum held-out error of the spatial warp. Bold entries indicate the lowest mean error in each row.}
+\caption{Mean Euclidean prediction error (mm) under leave-one-out validation on RESECT Case 1. The final column reports the maximum held-out error of the spatial warp. Bold entries indicate the lowest mean error in each row. The plot compares identity and warp errors for all 12 post-resection pairs.}
 \label{tab:loo}
 \centering\small\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrr}
@@ -194,10 +194,12 @@ US stage & Pairs & Identity & Translation & Warp & \shortstack{Max. warp\\error}
 Before resection & 15 & 1.820 & 1.571 & \textbf{1.421} & 2.692\\
 After resection & 12 & 3.559 & \textbf{2.865} & 3.600 & 10.155\\
 \bottomrule
-\end{tabular}
+\end{tabular}\par\smallskip
+\includegraphics[width=\linewidth]{figures/fig-landmarks.pdf}
+\Description{Paired bars show post-resection errors. Pair 9 has the largest warp error, 10.155 mm, compared with 9.652 mm without the warp.}
 \end{table}
 
-Before resection the warp beats both baselines. After resection it is slightly worse than no warp and clearly worse than a translation. The pair shown in our figures produced the largest held-out error: the other points predicted it poorly, a risk one misses when judging a fit at points used to build it. The offsets may also contain registration and annotation error, not only tissue motion. With all pairs kept, the stored fields reproduce the landmarks within 0.024 and 0.068 mm, and the smallest sampled Jacobian determinants at interior nodes are 0.575 and 0.328, which cannot exclude folding between nodes.
+Before resection the warp beats both baselines. After resection it is slightly worse than no warp and clearly worse than a translation. Table~\ref{tab:loo} shows the largest warp error at pair 9 (10.155 mm versus 9.652 mm without the warp). The offsets may also contain registration and annotation error, not only tissue motion. With all pairs kept, the stored fields reproduce the landmarks within 0.024 and 0.068 mm, and the smallest sampled Jacobian determinants at interior nodes are 0.575 and 0.328, which cannot exclude folding between nodes.
 
 Does disagreement among refits warn of a bad prediction? At $u_i$ the full fit returns $m_i$, so $E_i(u_i)$ is the held-out error by construction, and even the all-refit spread uses pair $i$ in $q-1$ fits. We therefore withheld pair $i$ first and computed the spread of refits that each drop one more of the remaining pairs. Its rank correlation with the held-out error was $-0.425$ before and $-0.196$ after resection. Both are negative: a larger spread came with a smaller error, the opposite of a warning. For pair 9 after resection the displayed all-refit spread is 2.807 mm, but with the pair excluded throughout the inner spread is only 0.198 mm against a 10.155 mm error: the remaining points agree on a poor prediction. With 12 and 15 pairs, these numbers give no calibration.
 
@@ -285,7 +287,7 @@ Accurate rendering does not guarantee accurate deformation estimates. After rese
 \end{itemize}
 
 \section*{References}
-\raggedright
+\small\raggedright
 \noindent [1] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. RESECT, a clinical database of pre-operative MRI and intra-operative ultrasound in low-grade glioma surgeries. NIRD RDA. \url{https://doi.org/10.11582/2017.00004}\par
 \noindent [2] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. REtroSpective Evaluation of Cerebral Tumors (RESECT). \emph{Medical Physics} 44, 3875--3882. \url{https://doi.org/10.1002/mp.12268}\par
 \noindent [3] MedOtter. RESECT and RESECT-SEG mirror, revision \texttt{e86fb37}. \url{https://huggingface.co/datasets/MedOtter/RESECT-SEG}\par
