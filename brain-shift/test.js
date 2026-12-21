@@ -66,3 +66,11 @@ assert.deepEqual(decodeMRI(fixture).bytes,tissue);
 for(const invalid of [{size:95},{axes:'LPS'},{spacing:-1},{bytes:''},{id:'unknown'}])
   assert.throws(()=>decodeMRI({...fixture,...invalid}));
 console.log('PASS: synthetic payload round trip and 5 invalid assets');
+
+// Two controls with one id once left the phantom's Compare button dead.
+{
+  const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
+  const ids=[...page.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  const twice=ids.filter((id,i)=>ids.indexOf(id)!==i);
+  if(!ids.length||twice.length)throw Error('Repeated id in index.html: '+twice);
+}
