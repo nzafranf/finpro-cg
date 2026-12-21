@@ -4,7 +4,7 @@ function landmarkViewer(){
   const by=id=>document.getElementById(id);
   const display=by('matchCanvas'), status=by('lmLoading');
   const stage=by('stage'), contrast=by('contrast'), mag=by('mag'), clip=by('clip'), marks=by('marks');
-  let program,gl,ready,initialized=false,occupancyMs=0,undeformedMap=false,gain=1,pair=0,cut=false,animation=null,amount=1,started=0;
+  let program,gl,compare,ready,initialized=false,occupancyMs=0,undeformedMap=false,gain=1,pair=0,cut=false,animation=null,amount=1,started=0;
   let yaw=0,pitch=0,dragging=false;
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -94,6 +94,7 @@ function landmarkViewer(){
   async function init(){
     gl=display.getContext('webgl2',{antialias:false});
     if(!gl)throw Error('WebGL2 is unavailable');
+    compare=comparison({gl,display,by,mainProgram:()=>program});
     program=gl.createProgram();
     function attach(type,source){
       const shader=gl.createShader(type);
@@ -172,17 +173,24 @@ function landmarkViewer(){
   function render(benchmarkSize){
     if(!initialized || by('real').hidden)return;
     const p=block().points[pair],src=p.slice(0,3),dst=p.slice(3);
-    const n=cut?2:3, res=typeof benchmarkSize==="number"?benchmarkSize:dragging?320:animation!==null?432:cut?640:512;
+    const n=cut?compare.panes():3, res=typeof benchmarkSize==="number"?benchmarkSize:dragging?320:animation!==null?432:cut?640:512;
     if(display.width!==res*n||display.height!==res){
       display.width=res*n;display.height=res;
     }
     by('real').classList.toggle('cut',cut);
+    by('real').classList.toggle('compare',cut&&n===3);
+    by('compareBar').hidden=!cut;
+    by('arrowScaleValue').value='×'+by('arrowScale').value;
     by('cutView').setAttribute('aria-pressed',String(cut));
     by('planeView').setAttribute('aria-pressed',String(!cut));
     by('clipControl').hidden=by('skipControl').hidden=by('accuracyBar').hidden=!cut;
     by('clipValue').value=clip.value;
+    // The overlays draw lines on the warped pane only, which would show up as a difference.
+    if(cut&&n===3)by('bands').value='off';
+    by('bands').disabled=cut&&n===3;
     const mode=by('bands').value, overlay=mode!=='off';
-    marks.disabled=(cut && +clip.value!==0)||overlay||amount!==1||animation!==null;
+    // Landmark rings differ between panes, so they would show up in a comparison too.
+    marks.disabled=(cut && +clip.value!==0)||overlay||amount!==1||animation!==null||(cut&&n===3);
     const sensitive=mode==='sensitivity';
     set('showSensitivity',sensitive);
     by('sensitivityPanel').hidden=!sensitive;
@@ -218,8 +226,9 @@ function landmarkViewer(){
     // Keep superior toward screen up on the initial cutaway.
     if(cut && v[2]<0) right=right.map(x=>-x);
     vec('src',src);vec('dst',dst);vec('normal',normal);
-    vec('right',right);vec('up',unit(cross(eye,right)));vec('eye',eye);
-    scalar('widthMM',(cut?168:48)*100/mag.value);
+    const upward=unit(cross(eye,right)),widthMM=(cut?168:48)*100/mag.value;
+    vec('right',right);vec('up',upward);vec('eye',eye);
+    scalar('widthMM',widthMM);
     scalar('resolution',res);
     scalar('cutMM',+clip.value);
     const skip=by('skip').checked;
@@ -227,7 +236,11 @@ function landmarkViewer(){
     set('skipEmpty',skip);
     applyQuality();
     set('cut',cut);set('flair',contrast.selectedIndex===0);set('marks',marks.checked&&!marks.disabled);
-    for(let panel=0;panel<n;panel++){
+    // Task D keeps the depth of each surface pixel, so the panes go to a texture first.
+    const offscreen=cut&&compare.active();
+    if(offscreen)compare.begin(res);
+    set('gbuf',offscreen);
+    for(let panel=0;panel<(cut?2:3);panel++){
       // Bind after optional lazy uploads (e.g. Task B builds maps on first use).
       gl.activeTexture(gl.TEXTURE6);
       gl.bindTexture(gl.TEXTURE_3D,atlases['sens-'+stage.value+'-'+(singleEffect?pair+1:0)]);
@@ -239,6 +252,11 @@ function landmarkViewer(){
       gl.bindTexture(gl.TEXTURE_3D,atlases[!skip?'noBricks':warped&&!undeformedMap?stage.value+'Bricks':'restBricks']);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
+    if(offscreen){
+      const data=block();
+      compare.end({res,src,dst,right,up:upward,eye,normal,cutMM:+clip.value,widthMM,amount,center:data.center,
+        extent:RESECT.grid*data.spacing,scale:gain*data.unit,mriCenter:RESECT.center},!dragging&&animation===null);
+    }else compare.drop();
   }
   function pause(){
     cancelAnimationFrame(animation);
@@ -277,12 +295,14 @@ function landmarkViewer(){
       stage.value=location.hash==='#pre-resection'?'before':'after';contrast.selectedIndex=0;
       marks.checked=true;by('skip').checked=false;mag.value=100;
       quality={...standard};by('rayStep').value='0.75';by('shading').value='0';
+      by('compare').value='off';by('arrows').checked=false;by('hideBehind').checked=true;by('arrowScale').value=1;
       by('bands').value=['#landmark-test','#slices','#cutaway'].includes(location.hash)?'off':location.hash==='#motion'?'motion':'tissue';
       selectStage();
+      if(location.hash==='#compare'){by('compare').value='hidden';by('arrows').checked=true}
       if(!['#landmark-test','#slices','#pre-resection'].includes(location.hash))view(true);
       if(location.hash==='#benchmark'){
         marks.checked=false;
-        window.benchCase={gl,display,set,atlases,
+        window.benchCase={gl,display,set,atlases,compare:compare.debug,volumes:()=>volumes,
           quality(changes){quality={...standard,...changes}},mapTime:()=>occupancyMs,orbit(a,b){yaw=a;pitch=b},
           // Deliberately wrong under deformation. Only a control for check-skipping.mjs.
           useUndeformedMap(on){undeformedMap=on},
@@ -310,6 +330,7 @@ function landmarkViewer(){
   by('rayStep').onchange=e=>{quality.step=+e.target.value;render()};
   by('shading').onchange=e=>{quality.shading=+e.target.value;render()};
   contrast.onchange=marks.onchange=by('skip').onchange=clip.oninput=mag.oninput=render;
+  by('compare').onchange=by('arrows').onchange=by('hideBehind').onchange=by('arrowScale').oninput=render;
   by('cutView').onclick=()=>view(true);
   by('planeView').onclick=()=>view(false);
   by('blink').onclick=toggle;
@@ -320,11 +341,13 @@ function landmarkViewer(){
     if(cut){display.setPointerCapture(e.pointerId);dragging=true}
   };
   display.onpointermove=e=>{
-    if(!dragging||!display.hasPointerCapture(e.pointerId)) return;
+    if(!dragging){if(cut)compare.hover(e);return}
+    if(!display.hasPointerCapture(e.pointerId)) return;
     yaw=Math.max(-.51,Math.min(2.19,yaw+e.movementX*.007));
     pitch=Math.max(-1.03,Math.min(1.67,pitch+e.movementY*.007));
     render();
   };
   display.onlostpointercapture=()=>{dragging=false;render()};
+  display.onpointerleave=()=>{if(compare)compare.leave()};
   return {reset,stop};
 }

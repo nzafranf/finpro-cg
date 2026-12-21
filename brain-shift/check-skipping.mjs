@@ -14,7 +14,7 @@ async function measure(timed){
     await tick();
   }
   const by=id=>document.getElementById(id);
-  const {gl,display,draw,set,orbit,useUndeformedMap,exaggerate,mapTime}=window.benchCase;
+  const {gl,display,draw,set,orbit,useUndeformedMap,exaggerate,mapTime,quality}=window.benchCase;
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   const renderer=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
   function read(){
@@ -39,6 +39,7 @@ async function measure(timed){
   // Views use the same angle limits as dragging. Clip 85 shows the whole surface.
   const orbits=[[0,0],[-.5,1.6],[2.1,-1],[1.1,.4]],clips=[-25,0,30,85];
   const modes=[...by('bands').options].map(v=>v.value),images=[],load=[];
+  let step=.75;
   const choose=stage=>{by('stage').value=stage;by('stage').dispatchEvent(new Event('change'))};
   async function compare(stage,pair,gain,clip,t,mode){
     by('clip').value=clip;
@@ -48,7 +49,7 @@ async function measure(timed){
     useUndeformedMap(true);draw(mode,t,320);const control=changed(plain,read());useUndeformedMap(false);
     let drawn=0;
     for(let i=0;i<plain.length;i+=4)if(plain[i]>60)drawn++;
-    images.push({stage,pair:pair+1,gain,clip,t,mode,different,control,drawn});
+    images.push({stage,pair:pair+1,gain,step,clip,t,mode,different,control,drawn});
     await tick();
   }
   for(const stage of ['before','after']){
@@ -68,6 +69,18 @@ async function measure(timed){
     }
   }
   const occupancyMs=mapTime();
+  // Skipping counts whole ray steps, so check it at other step lengths too.
+  for(step of [3,.1875]){
+    quality({step});
+    for(const stage of ['before','after']){
+      choose(stage);by('pairs').children[0].click();
+      for(const [yaw,pitch] of orbits)for(const clip of [0,85])for(const t of [0,1]){
+        orbit(yaw,pitch);
+        for(const mode of ['off','tissue'])await compare(stage,0,1,clip,t,mode);
+      }
+    }
+  }
+  step=.75;quality({});
   // Four times the estimated warp. Not anatomical, only a harder test of the bound.
   exaggerate(4);
   for(const stage of ['before','after']){
@@ -149,9 +162,13 @@ try{
   const wrong=images.filter(v=>v.different);
   console.log(`${images.length} views compared, ${wrong.length} differ, ${images.filter(v=>v.drawn<500).length} nearly blank`);
   if(wrong.length)console.table(wrong.slice(0,20));
+  console.table([3,.75,.1875].map(step=>{
+    const at=images.filter(v=>v.step===step);
+    return {'ray step mm':step,views:at.length,differ:at.filter(v=>v.different).length};
+  }));
   // The control must fail in the exaggerated case, or this test proves little.
   const control=[1,4].map(gain=>{
-    const warped=images.filter(v=>v.gain===gain&&v.t>0);
+    const warped=images.filter(v=>v.gain===gain&&v.step===.75&&v.t>0);
     return {gain,warped:warped.length,differing:warped.filter(v=>v.control).length,maxPixels:Math.max(...warped.map(v=>v.control))};
   });
   console.log('Control, map that ignores the warp (gain 4 = exaggerated warp)');console.table(control);

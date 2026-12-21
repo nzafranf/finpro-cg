@@ -148,3 +148,20 @@ p{margin:3px 0;color:#91a3b4;font-size:13px}
 #accuracyBar{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:8px 19px;border-top:1px solid var(--line)}
 #accuracyBar label{margin:0;font-size:12px}
 #accuracyBar select{margin-left:6px}
+
+/* Task D: compare the two cutaway panes and show where the tissue moved. */
+#compareBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px;padding:9px 20px;background:#0f1822;border-top:1px solid var(--line);font-size:12px}
+#compareBar label{margin:0;white-space:nowrap}
+#compareBar select{min-height:30px;padding:3px 10px}
+#compareBar input[type=range]{width:84px}
+#compareBar .key{display:flex;align-items:center;gap:7px;color:#cbd8e4;font:11px ui-monospace,monospace}
+#compareBar .key i{width:14px;height:10px;border-radius:2px}
+#diffKey i{width:130px;background:linear-gradient(90deg,#0a1229,#1a9a9e,#ffd14d)}
+#hiddenKey i:nth-of-type(1){background:#33e6cc}
+#hiddenKey i:nth-of-type(2){background:repeating-linear-gradient(135deg,#ffb033 0 3px,#8c5a14 3px 5px)}
+#hiddenKey i:nth-of-type(3){background:#a885f5}
+#arrowKey em{width:30px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ffb033,#33f2d9)}
+#compareStats,#probeInfo{flex-basis:100%;font:12px/1.5 ui-monospace,Menlo,monospace;color:#a4b7ca}
+#probeInfo{color:#d6e3ef}
+.cut.compare .lm-titles>div:last-child{display:flex}
+.cut.compare #frames{width:min(100%,max(1100px,172vh))}
