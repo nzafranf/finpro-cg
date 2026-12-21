@@ -1,6 +1,50 @@
-# Brain shift / Study 01
+# Rendering brain shift from sparse landmarks
 
-Open [index.html](index.html) directly in Chrome with WebGL2 enabled. The viewer runs offline with the files in this directory. No build or server is required.
+An interactive WebGL2 viewer that shows a brain MRI next to an estimate of how the brain moved during surgery. Course project for Computer Graphics (CSCE604029), Universitas Indonesia.
+
+## Quick start
+
+**To run the viewer,** open [index.html](index.html) in Google Chrome. It works offline, with no installation, build or server. It needs a computer with WebGL2, which includes most integrated graphics from recent years. Loading takes a few seconds.
+
+1. Choose **3D cutaway** and press **Play shift**. The left pane stays fixed and the right pane moves.
+2. Drag to rotate. Move **Cut** and **Warp** to change the section and the amount of movement.
+3. Try each part of the project in the 3D cutaway:
+
+| Part | Owner | Where to find it |
+|---|---|---|
+| A. Landmark sensitivity | Muhammad Aldo Fahrezy | MRI overlay: **Landmark sensitivity** |
+| B. Empty-space skipping | Naufal Zafran Fadil | **Skip empty space** |
+| C. Shading and accuracy | Sean Marcello Maheron | **Surface shading** and **Ray step** |
+| D. Comparative visualization | Ganesha Taqwa | **Compare** and **Displacement arrows** |
+
+## Install the tools for the checks
+
+Only the checks and measurements need these. Use Python 3.10 or newer, Node.js 22 or newer, and Google Chrome.
+
+```sh
+python -m pip install -r requirements.txt
+```
+
+- Use `python3` in place of `python` if your system needs it. On Windows use `python`.
+- If Chrome is not in its usual place, set the `CHROME` environment variable to its path.
+- Two optional animation exports (`browser-test.py --loop`, `--motion` and `--tissue`) also need `webpmux` from [libwebp](https://developers.google.com/speed/webp/download).
+- The browser checks keep the graphics chip busy for a minute or more. Plug a laptop in.
+
+## Reproduce the report's results
+
+Run these from this folder.
+
+| Result in the report | Command | Writes |
+|---|---|---|
+| Matched visualization benchmark | `node benchmark.mjs`, then `python -B check_benchmark.py` | `benchmark.json`, `bench-*.png` |
+| Landmark fit and prediction | `python -B test_landmarks.py` | nothing |
+| Landmark sensitivity (A) | `python -B sensitivity.py`, `python -B test_sensitivity.py`, `node benchmark.mjs --sensitivity` | nothing |
+| Empty-space skipping (B) | `node test-occupancy.js`, `node check-skipping.mjs` | `skipping.json` |
+| Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
+| Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
+| Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
+
+Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
 
 ## Task A · Landmark sensitivity
 
@@ -14,7 +58,7 @@ How does the display affect what a viewer can see of a 3D deformation? Start wit
 
 ## Matched 3D benchmark
 
-Run from this folder on macOS with Node (tested v25.9.0), installed Google Chrome, Python, NumPy and Pillow. The first command replaces the three benchmark screenshots and [raw measurements](benchmark.json) using an isolated headless Chrome profile. The second independently checks the saved results without launching Chrome. Report numbers describe the recorded run.
+Run from this folder. The recorded run used macOS and Node v25.9.0. The first command replaces the three benchmark screenshots and [raw measurements](benchmark.json) using an isolated headless Chrome profile. The second independently checks the saved results without launching Chrome. Report numbers describe the recorded run.
 
 ```sh
 node benchmark.mjs
@@ -89,7 +133,7 @@ In the 3D cutaway, **Surface shading** shows the lighting one term at a time and
 
 ## Task D · Comparative visualization
 
-In the 3D cutaway, **Compare** adds a third pane next to the pre-op and warped MRI, and **Displacement arrows** draws the movement on the warped pane. Both are off by default, and [open the preset](index.html#compare) to start with them on. Moving the pointer over any pane marks the same pixel in all three and reads out how far that tissue moved and how much the picture changed there. Choosing a comparison switches the overlay to MRI only, because the overlays draw lines on the warped pane that would show up as a difference.
+In the 3D cutaway, **Compare** adds a third pane next to the pre-op and warped MRI, and **Displacement arrows** draws the movement on the warped pane. Both are off by default, and [open the preset](index.html#compare) to start with them on. Moving the pointer over any pane marks the same pixel in all three and reads out how far that tissue moved and how much the picture changed there. Choosing a comparison switches the overlay to MRI only, because the overlays draw lines on the warped pane that would show up as a difference. Switching the comparison off again brings back the overlay you had.
 
 ![Case 1 after resection: pre-op MRI, warped MRI and a third pane. Top: image difference, with arrows on the warped pane. Bottom: hidden motion.](compare-after-resection.png)
 
@@ -108,15 +152,16 @@ The check takes under two minutes on a laptop. Its CPU side decodes the MRI and 
 
 | Check | Result |
 |---|---|
-| Pre-op and warped panes with the third pane on, against the viewer without it | Identical RGB in all 48 views |
+| Pre-op and warped panes with the third pane on, against the viewer without it | 48 views. Identical in about half of the runs on the Intel laptop; in the others up to 82 of 35.8 million pixel comparisons (0.0002%) differ by one level in one channel. Identical on software rendering. The check allows a one-level difference |
+| Switching the comparison off restores the overlay chosen before | Passes |
 | Image difference at 1487 random pixels, against the two panes read back | Within 0.5 of 255 levels |
 | Displacement at the same pixels, against a CPU lookup of the field | Within 0.025 mm |
 | Stored depth lands on the 0.49 isosurface (or on the cut face) | Within 0.012 of the threshold |
-| Points on arrow centre lines in front of the surface are drawn | 579 of 595 |
-| Points behind the surface are not drawn | 17 of 264 drawn, 247 hidden |
-| Control: the same 264 points with the depth test off | 264 of 264 drawn |
+| Points on arrow centre lines in front of the surface are drawn | 620 of 622 |
+| Points behind the surface are not drawn | 3 of 244 drawn, 241 hidden |
+| Control: the same 244 points with the depth test off | 244 of 244 drawn |
 
-The last two rows use a warp exaggerated four times for some views, to get enough hidden points. That warp is not anatomical. We have not traced the 17 drawn points. Neighbouring arrows and the 1.5 mm margin at steep edges are the likely causes.
+The last two rows use a warp exaggerated four times for some views, to get enough hidden points. That warp is not anatomical. The arrowhead is one flag at the tip, so it is shown or hidden by the depth at the tip, and the check judges head points the same way. On a short, steep arrow the back of the head can lie behind the surface along the line of sight but is still drawn: 17 of 299 head points in this run. Before this rule was written into the check, those 17 points were what showed up as "behind the surface but drawn". The 3 shaft points that are drawn have not been traced.
 
 **What a side-by-side view hides**, 432² per pane, MRI only, full warp, 8 camera views per row (4 orbits, 2 pairs):
 
@@ -137,15 +182,18 @@ Most of the surface is far from the landmarks and does not move, so only a few p
 
 These pool cuts 0 and 30 over both stages. The thresholds are our choice, and no observer was tested, so "hidden" means the rendered pictures differ by less than the limit, not that a person would miss it. The share across the view is the sum of the in-plane displacement over the sum of the 3D displacement, for moved pixels. The depth test removes 16% of arrow pixels in the cut 0 views before resection (648 against 773 per view) and 15% after (483 against 570).
 
+**Footprint against the colour map.** The viewer's existing Motion overlay tints every moved pixel and draws dashed contours. In the cut 0 views it changes 4234 pixels per view before resection and 3362 after, against 3795 and 2979 pixels that moved by 1 mm or more. The arrows change 648 and 483 pixels, about 15% of the colour map's footprint, so they leave most of the MRI visible. The price is that they show the movement only at a sparse grid of points. The colour map gives a value everywhere but cannot show direction.
+
 | Time for all panes, after resection, cut 0 | 432² | 640² |
 |---|---:|---:|
-| Viewer without Task D | 10.85 ms | 14.55 ms |
-| Difference | 11.30 (1.04×) | 14.70 (1.01×) |
-| Hidden motion | 10.40 (0.96×) | 14.70 (1.01×) |
-| Arrows | 11.60 (1.07×) | 15.90 (1.09×) |
-| Difference and arrows | 11.35 (1.05×) | 15.85 (1.09×) |
+| Viewer without Task D | 12.80 ms | 25.40 ms |
+| Colour map (the existing Motion overlay) | 12.75 (1.00×) | 25.55 (1.01×) |
+| Difference | 13.05 (1.02×) | 28.00 (1.10×) |
+| Hidden motion | 12.40 (0.97×) | 28.05 (1.10×) |
+| Arrows | 13.45 (1.05×) | 29.15 (1.15×) |
+| Difference and arrows | 12.45 (0.97×) | 29.50 (1.16×) |
 
-Median synchronized time of 48 frames, four alternating rounds, Intel Iris Xe laptop, Chrome 159 on Windows. The overhead is the extra pass over the pixels, plus 25 field lookups per pixel for arrows. An earlier run of the same check on the same laptop gave up to 1.24× for arrows, so read these as "between 0 and about 25%". The panes are drawn into a texture first when any of this is on, and straight to the canvas otherwise, so the viewer is unchanged with Compare off.
+Median synchronized time of 48 frames, four alternating rounds, Intel Iris Xe laptop, Chrome 159 on Windows. The overhead is the extra pass over the pixels, plus 25 field lookups per pixel for arrows. Ratios below 1 are noise, not a speedup. The 640² baseline took 14.55, 22.40 and 25.40 ms in three runs on this laptop, so only the ratios inside one run mean anything, and across runs arrows have ranged from 0.91× to 1.24×. Read the overhead as "between 0 and about 25%". The colour map is drawn inside the main shader, so it adds no pass and costs about nothing. The panes are drawn into a texture first when any of this is on, and straight to the canvas otherwise, so the viewer is unchanged with Compare off.
 
 ## Case 1 landmark comparison
 
@@ -378,17 +426,10 @@ In the phantom or synthetic mode, select the resulting file under Import MRI JSO
 
 Keep the source outside Git. Record the case ID, input SHA-256, shape, affine, spacing, window, attribution, license and modifications with any derived file. Verify qform/sform consistency and inspect laterality and corresponding slices independently. Test fixtures are invented arrays only. A local file's identifier is supplied by the operator and cannot establish provenance. Sparse landmarks cannot supply dense calibrated uncertainty.
 
-## Course deliverables and responsibility
+## Report, sources and AI assistance
 
-[report.tex](report.tex) uses the existing ACM TOG class options. The desktop editor compiled the source successfully. The earlier standalone cached Tectonic installation lacked acmart.cls. Check final pagination (6–8 pages), figure placement, member names, NPMs, contributions and citations before exporting report.pdf. The report discusses [Geshvadi et al.](https://pubmed.ncbi.nlm.nih.gov/40360961/), [Frisken et al.](https://doi.org/10.1109/TMRB.2021.3122357), RESECT and [ReMIND](https://www.cancerimagingarchive.net/collection/remind/).
+[report.tex](report.tex) uses the ACM class `acmart` (`acmtog`), which TeX Live and MiKTeX provide. Compile it twice with `pdflatex report.tex`.
 
-OpenAI Codex produced the initial and revised project-specific code, experiments, browser captures and documentation under the owner's direction. WebGL2 provides graphics primitives, NumPy, SciPy and Pillow support conversion, and the traversal idea is attributed above. The team must review and substantively implement its own graphics work, disclose assistance and record actual contributions. No completed student contributions are claimed.
+The report lists the data sources, the borrowed ideas and each member's part. WebGL2 provides the graphics primitives. NumPy, SciPy and Pillow support data preparation, and Matplotlib draws two figures. OpenAI Codex and Anthropic's Claude wrote much of the code, checks and text under the members' direction, as described in the report's implementation section.
 
-Suggested future roles only, subject to agreement
-
-- Ganesh could profile ray marching and verify rendering behavior on the presentation Mac.
-- Zafran could verify RESECT provenance, orientation and preprocessing.
-- Sean could extend the oblique checks to per-pixel comparisons and evaluate overlay readability.
-- The project owner could coordinate integration, review references and finalize the report.
-
-All members must participate in the 10–15 minute video. Show how a held-out pair can disagree with the warp. Demonstrate single versus union, the X projection ambiguity, Z slice and the measured comparisons. Include implementation, required assets, report.pdf and video in the group ZIP for SCeLE. The assignment deadline is 25 December 2026 at 23.55 WIB.
+`python -B make_zip.py "GROUP NAME" --report report.pdf --video video.mp4` builds the ZIP for submission from the committed files.
