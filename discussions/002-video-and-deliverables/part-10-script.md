@@ -10,7 +10,7 @@ so this part only answers: **what did we compare against, and what came out?**
 |---|---|---|---|
 | 0:00–0:20 | Zafran | Results table with two rows: "Original renderer" and "With skipping" (samples per pixel, frame time, pixels changed) | "We tested every part against a simpler version of itself. For speed, that's our original renderer. With skipping, a frame takes less than half the time, and all one thousand and twenty-four test images are identical." |
 | 0:20–0:38 | Zafran | The three-column table: no warp, one shift, our warp. First row, then second row | "For the warp, we hide one point and predict it from the others. Before resection, our warp is off by one point four millimetres on average, better than doing nothing, and better than sliding the whole scan." |
-| 0:38–0:55 | Sean | The "after resection" row stays, with 2.87 marked as the best | "After resection it's different. Our warp is off by three point six millimetres. Simply sliding the whole scan gives two point nine. Once tissue is gone, a smooth warp from twelve points isn't enough." |
+| 0:38–0:55 | Sean | The "after resection" row stays, with 2.87 marked as the best | "After resection it's different. Our warp is off by three point six millimetres. Simply sliding the whole scan gives two point nine. In this case, a smooth warp from twelve points isn't enough." |
 | 0:55–1:15 | Sean | Bar chart of all 12 points (report, under Table 2), pair 9 highlighted | "And this is the point we show in most of our pictures. It moves the most, and it's also the one our warp predicts worst, by ten millimetres. So a convincing picture isn't proof. That's why our viewer shows the error next to it." |
 
 About 145 words, a calm pace for 75 seconds.
