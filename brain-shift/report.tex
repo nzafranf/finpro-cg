@@ -79,6 +79,11 @@ where $S$ is the smooth T1-derived surface signal. The fixed pane uses $t=0$. Ea
 
 If $s_c$ lies inside the interval and $S_t(p(s_c))>0.115$, the shader displays T1 or FLAIR intensity on the cut. Tissue mode also admits a fluid mask response above 0.30 to reveal dark cavities. Otherwise we march inward from $\min(h,s_c)$ in steps of 0.75 mm, stopping at the first sample with $S_t\geq0.49$ or at the far bound. Five bisections refine a bracketed crossing to an interval of at most $0.75/32$ mm. Refinement cannot recover a feature skipped by the initial steps. Section~\ref{sec:accuracy} measures this loss.
 
+\subsection{Skipping empty space under deformation}
+Most samples along a ray lie in air or in tissue far below the surface threshold. We divide the 192 mm cube into $48^3$ bricks of 4 mm. A brick is occupied if any MRI texel it can interpolate reaches 123 of 255. This is two levels below the threshold of 0.49, to allow for GPU rounding. Each brick stores its Chebyshev distance $d$, in bricks, to the nearest occupied brick~[14]. Every brick closer than $d$ is then empty. A ray in such a brick jumps to the edge of that empty box, rounded down to a whole number of steps. Samples therefore stay on the positions of the full march, so the hit and its refinement are unchanged.
+
+The warped pane reads the MRI at $F_t(p)$, not at $p$. A map built from the original MRI would treat a brick as empty even when the warp brings anatomy into it. For each brick we take the per-axis minimum and maximum of the displacement over the field texels its samples can read. Every reachable lookup then lies in the box spanned by the brick and the brick shifted by those extremes, for any $t$ in $[0,1]$. The brick counts as occupied if that box contains an occupied MRI texel. Prefix sums answer each box query in constant time. One map per stage therefore stays valid throughout playback. The fixed pane uses the map of the original MRI. Both maps are built in about 1.6 s on first use. The option is off by default.
+
 \subsection{Lighting the warped exterior}
 At a hit $p$, the shader estimates the outward normal from the negative gradient of the deformed signal~[13]. With Cartesian unit vectors $e_j$ and $\epsilon=0.85$ mm, it evaluates
 \[
@@ -129,7 +134,7 @@ The WebGL2 fragment shader draws two square viewports for the cutaway or three f
 A slider controls $t$. Playback uses a 5.6 second cosine cycle from zero to one and back. In 3D the left pane remains fixed while the right pane samples the changing volume. We render at $640^2$ pixels per pane at rest in 3D, $432^2$ during animation and $320^2$ during orbit. Pausing restores full resolution. GPU readback is confined to tests and measurements in this view.
 
 \subsection{Implementation sources}
-The graphics implementation is project-specific JavaScript and GLSL. WebGL2 provides texture filtering, rasterization and readback. Python, NumPy, SciPy and Pillow support preprocessing. The document uses the repository's ACM TOG class configuration. OpenAI Codex generated the prototype, revisions, test harnesses, figures via browser execution and draft text under the project owner's direction. Claude (Anthropic) wrote the shading and accuracy study in Section~\ref{sec:accuracy} for its task owner. Anthropic's Claude Code also wrote the comparison pass, its checks and its figure under a team member's direction. No individual student implementation or review is asserted here.
+The graphics implementation is project-specific JavaScript and GLSL. WebGL2 provides texture filtering, rasterization and readback. Python, NumPy, SciPy and Pillow support preprocessing. The document uses the repository's ACM TOG class configuration. OpenAI Codex generated the prototype, revisions, test harnesses, figures via browser execution and draft text under the project owner's direction. Claude (Anthropic) wrote the shading and accuracy study in Section~\ref{sec:accuracy} for its task owner. Anthropic's Claude Code also wrote the comparison pass, its checks and its figure, and separately the empty-space skipping, its checks and its text, each under a team member's direction. No individual student implementation or review is asserted here.
 
 The optional synthetic mode uses a derivative of EASY-RESECT~[6], obtained through UCL-CANDI~[7] with download assistance from sykdive. The downloaded gzip file exactly matched the Git blob of the Case 1 training fixed image. DeepReg's preparation script~[8] assigns T1 volumes to fixed images and ultrasound to moving images. We never apply world-coordinate annotations to this processed demo copy.
 
@@ -200,6 +205,11 @@ At $u_i$ the full interpolant returns $m_i$, so $E_i(u_i)$ equals the held-out e
 Spearman correlations were $-0.425$ before and $-0.196$ after resection. For post-resection pair 9, the displayed all-refit spread was 2.807 mm. With that pair excluded throughout, the inner spread was only 0.198 mm despite a 10.155 mm error. The remaining points agreed on a poor prediction. These small, overlapping samples provide no calibration evidence.
 
 As a second baseline we added the mean MRI-minus-US offset of the training pairs to each withheld US position. Mean translation errors were 1.571 and 2.865 mm. The full spatial model performed better before resection but worse than translation and identity after resection. All comparisons use Case 1. The three-mode timing table excludes the sensitivity overlay.
+
+\subsection{Empty-space skipping}
+Skipping must not change the image. In headless Chrome with software rendering, we compared 768 views with and without it. They cover both stages, two pairs, four orbits, four cut depths, warp amounts of 0, 0.37 and 1, and all four overlays at the 0.75 mm step. A further 128 views used 3 mm and 0.1875 mm steps, and 128 used an exaggerated warp. All 1,024 pairs had identical RGB values. As a control, a map that ignores the warp also gave identical images in all 512 warped Case 1 views. The deformation-aware bound is therefore a safeguard here, not a measured improvement. With the warp exaggerated four times, the same control lost pixels in 16 of 128 views, so the comparison can detect a wrong map.
+
+At full warp the main march took 90.2 to 153.0 MRI samples per pixel without skipping. It took 3.0 to 7.4 with skipping, plus 7.6 to 15.4 brick reads. Time falls less than this, because shading, shadows and fixed costs remain. Section~\ref{sec:accuracy} reports the times.
 
 \subsection{Ray step, shadows and normals}
 \label{sec:accuracy}
@@ -293,4 +303,5 @@ The team must review the implementation, identify its own substantive work and r
 \noindent [11] MedOtter. RESECT and RESECT-SEG mirror, revision \texttt{e86fb37}. \url{https://huggingface.co/datasets/MedOtter/RESECT-SEG}\par
 \noindent [12] B. Behboodi et al. 2024. Open access annotations of intra-operative brain tumor ultrasound images. \emph{Medical Physics} 51, 6525--6532. \url{https://doi.org/10.1002/mp.17317}\par
 \noindent [13] M. Levoy. 1988. Display of Surfaces from Volume Data. \emph{IEEE Computer Graphics and Applications} 8, 3, 29--37. \url{https://doi.org/10.1109/38.511}
+\noindent [14] L. Deakin and M. Knackstedt. 2019. Accelerated Volume Rendering with Chebyshev Distance Maps. In \emph{SIGGRAPH Asia 2019 Technical Briefs}. \url{https://doi.org/10.1145/3355088.3365164}\par
 \end{document}
