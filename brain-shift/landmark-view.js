@@ -301,10 +301,10 @@ function landmarkViewer(){
       stage.value=location.hash==='#pre-resection'?'before':'after';contrast.selectedIndex=0;
       marks.checked=true;by('skip').checked=false;mag.value=100;
       quality={...standard};by('rayStep').value='0.75';by('shading').value='0';
-      overlayBeforeCompare=null;by('compare').value='off';by('arrows').checked=false;by('hideBehind').checked=true;by('arrowScale').value=1;
+      overlayBeforeCompare=null;by('compareMode').value='off';by('arrows').checked=false;by('hideBehind').checked=true;by('arrowScale').value=1;
       by('bands').value=['#landmark-test','#slices','#cutaway'].includes(location.hash)?'off':location.hash==='#motion'?'motion':'tissue';
       selectStage();
-      if(location.hash==='#compare'){by('compare').value='hidden';by('arrows').checked=true}
+      if(location.hash==='#compare'){by('compareMode').value='hidden';by('arrows').checked=true}
       if(!['#landmark-test','#slices','#pre-resection'].includes(location.hash))view(true);
       if(location.hash==='#benchmark'){
         marks.checked=false;
@@ -336,7 +336,7 @@ function landmarkViewer(){
   by('rayStep').onchange=e=>{quality.step=+e.target.value;render()};
   by('shading').onchange=e=>{quality.shading=+e.target.value;render()};
   contrast.onchange=marks.onchange=by('skip').onchange=clip.oninput=mag.oninput=render;
-  by('compare').onchange=by('arrows').onchange=by('hideBehind').onchange=by('arrowScale').oninput=render;
+  by('compareMode').onchange=by('arrows').onchange=by('hideBehind').onchange=by('arrowScale').oninput=render;
   by('cutView').onclick=()=>view(true);
   by('planeView').onclick=()=>view(false);
   by('blink').onclick=toggle;

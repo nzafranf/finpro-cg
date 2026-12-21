@@ -1,7 +1,10 @@
-// Run with Node on macOS. Only communicate with this fresh headless Chrome via pipe.
-import {spawn,execFileSync} from 'node:child_process';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+// Works on Windows, macOS and Linux. Set CHROME to use another browser binary.
+// Only communicate with this fresh headless Chrome via pipe.
+import {spawn} from 'node:child_process';
+import {existsSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {once} from 'node:events';
+import {platform,release} from 'node:os';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 
@@ -57,10 +60,15 @@ async function measure(){
 }
 
 const sensitivity=process.argv.includes('--sensitivity');
+const binary=[process.env.CHROME,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&existsSync(p));
+if(!binary)throw Error('Chrome not found. Set CHROME to its path.');
 const profile=mkdtempSync('bench-profile-');
-const chrome=spawn(process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+const chrome=spawn(binary,
   ['--headless=new','--no-first-run','--disable-background-networking','--remote-debugging-pipe',
-   '--window-size=1280,1100','--user-data-dir='+process.cwd()+'/'+profile,'about:blank'],
+   '--window-size=1280,1100','--user-data-dir='+join(process.cwd(),profile),'about:blank'],
   {stdio:['ignore','ignore','inherit','pipe','pipe']});
 const pending=new Map();
 let id=0,buf='';
@@ -97,7 +105,7 @@ try{
   const {result,exceptionDetails}=await evaluate('('+measure.toString()+')()');
   if(exceptionDetails)throw Error(exceptionDetails.exception.description);
   const {renderer,runs,images}=result.value;
-  const system=execFileSync('sw_vers',['-productVersion'],{encoding:'utf8'}).trim();
+  const system=platform()+' '+release();
   const summary=[];
   for(const size of [432,640])for(const mode of ['off','motion','tissue']){
     const group=runs.filter(r=>r.mode===mode&&r.size===size);
