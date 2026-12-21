@@ -105,7 +105,7 @@ def teaser():
     px_per_mm = 960 / (168 / 1.35)
     ax.plot([370, 370 + 10 * px_per_mm], [342, 342], color='white', lw=1.1, solid_capstyle='butt')
     ax.text(370 + 5 * px_per_mm, 332, '10 mm', color='white', fontsize=5.5, ha='center', va='bottom')
-    fig.savefig(OUT / 'fig-teaser.pdf', bbox_inches='tight', pad_inches=.01)
+    fig.savefig(OUT / 'fig-teaser.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
     plt.close(fig)
 
 
@@ -159,7 +159,7 @@ def ray_steps():
             n = s['skipSamples'] if skip else s['samples']
             line = f'{n:.1f} samples/px · {half_up(ms[(key, skip)])} ms\nvisible error {s["visiblePercent"]:.2f}%'
         ax.text(.5, -.04, line, transform=ax.transAxes, ha='center', va='top', fontsize=6.3, linespacing=1.25)
-    fig.savefig(OUT / 'fig-raysteps.pdf', bbox_inches='tight', pad_inches=.01)
+    fig.savefig(OUT / 'fig-raysteps.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
     plt.close(fig)
 
 
@@ -333,7 +333,7 @@ def overview():
               '(5) Comparison pass']
     for i, t in enumerate(labels):
         fig.text((i + .5) / n, .04, t, ha='center', va='center', fontsize=7)
-    fig.savefig(OUT / 'fig-overview.pdf', bbox_inches='tight', pad_inches=.01)
+    fig.savefig(OUT / 'fig-overview.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
     plt.close(fig)
 
 
@@ -357,7 +357,7 @@ def comparison():
         ax.set_title(title, pad=2.5)
         if note:
             ax.text(.5, -.04, note, transform=ax.transAxes, ha='center', va='top', fontsize=6.2)
-    fig.savefig(OUT / 'fig-compare.pdf', bbox_inches='tight', pad_inches=.01)
+    fig.savefig(OUT / 'fig-compare.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
     plt.close(fig)
 
 
@@ -429,7 +429,7 @@ def charts():
             ax.set_xlabel(xlabel); ax.set_ylabel('Moved but unchanged (%)')
             ax.set_title(title, pad=5)
             legend(ax, 'upper left')
-        fig.savefig(OUT / 'fig-charts.pdf', bbox_inches='tight', pad_inches=.01)
+        fig.savefig(OUT / 'fig-charts.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
         plt.close(fig)
 
 
@@ -449,7 +449,7 @@ def samples():
     cax = fig.add_axes([.35, .0, .3, .035])
     cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation='horizontal')
     cb.set_ticks([0, 25, 100, 250]); cb.ax.tick_params(labelsize=5.5, length=1.5, pad=1); cb.outline.set_linewidth(.4)
-    fig.savefig(OUT / 'fig-samples.pdf', bbox_inches='tight', pad_inches=.01)
+    fig.savefig(OUT / 'fig-samples.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
     plt.close(fig)
 
 
