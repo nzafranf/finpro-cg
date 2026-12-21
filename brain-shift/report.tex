@@ -1,22 +1,26 @@
 % Adapted from ../report/main.tex. Chrome captures by browser-test.py and benchmark.mjs.
-\documentclass[acmtog,nonacm]{acmart}
+\documentclass[sigconf,nonacm]{acmart}
 \setcopyright{none}
 \settopmatter{printacmref=false}
 \begin{document}
 \setlength{\emergencystretch}{2em}
 \title{Rendering Brain Shift from Sparse Landmarks\\Interactive MRI Cutaways for RESECT Case 1}
-\author{Muhammad Aldo Fahrezy (2406423055)}
+\author{Muhammad Aldo Fahrezy - 2406423055}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
-\author{Naufal Zafran Fadil (2406402542)}
+\author{Naufal Zafran Fadil - 2406402542}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
-\author{Sean Marcello Maheron (2406401792)}
+\author{Sean Marcello Maheron - 2406401792}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
-\author{Ganesha Taqwa (2406425640)}
+\author{Ganesha Taqwa - 2406425640}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
 \renewcommand{\shortauthors}{Fahrezy, Fadil, Maheron and Taqwa}
 \begin{abstract}
 A small change inside a volume can be difficult to see from its exterior. We investigate how to draw an estimated deformation while retaining a fixed anatomical reference. An interactive WebGL2 renderer displays preoperative MRI from RESECT Case 1 alongside a warped copy. Corresponding points in MRI and intraoperative ultrasound constrain a three-dimensional sampling field. We ray march the deformed volume, shade its exterior and expose an oblique section through a selected landmark pair. Viewers can inspect grayscale intensity, displacement, approximate tissues and sensitivity to the choice of landmarks. Dashed contours preserve the original boundaries during animation. Two views at 432 pixels per side ran at about 60 animation callbacks per second on an Apple M1. A distance map that accounts for the warp cut the samples per pixel from about 110 to 6 without changing any of 1,024 test images, and with it a four times finer ray step was faster than the original march while reducing visibly wrong surface pixels from 0.95\% to 0.19\%. At the default cut, a comparison pane shows that 32--43\% of the moved surface pixels changed the two pictures by less than 8 of 255 levels. Independent sampling checks agreed with rendered slices within one grayscale level. In leave-one-out tests, the fitted field improved on the identity map before resection (1.42 versus 1.82 mm mean error) but performed slightly worse after resection (3.60 versus 3.56 mm). This difference limits what viewers can infer from close visual alignment. A separate controlled projection experiment illustrates how a viewing direction can hide displacement completely.
 \end{abstract}
+\ccsdesc[500]{Computing methodologies~Rendering}
+\ccsdesc[300]{Computing methodologies~Volumetric models}
+\ccsdesc[300]{Human-centered computing~Scientific visualization}
+\keywords{volume rendering, ray marching, brain shift, deformation, empty-space skipping, comparative visualization, WebGL2}
 \maketitle
 \section{Introduction}
 Imagine rotating a shaded brain until a feature appears to move. How much of the apparent change comes from the feature, and how much comes from the camera or the lighting? An exterior surface provides depth cues, yet an interior change may leave the silhouette intact. A flat section reveals internal detail at the cost of the surrounding shape. We combine both views in a single cutaway.
@@ -143,7 +147,7 @@ The WebGL2 fragment shader draws two square viewports for the cutaway, three wit
 A slider controls $t$. Playback uses a 5.6 second cosine cycle from zero to one and back. In 3D the left pane remains fixed while the right pane samples the changing volume. We render at $640^2$ pixels per pane at rest in 3D, $432^2$ during animation and $320^2$ during orbit. Pausing restores full resolution. GPU readback is confined to tests and measurements in this view.
 
 \subsection{Implementation sources}
-The graphics implementation is project-specific JavaScript and GLSL. WebGL2 provides texture filtering, rasterization and readback. Python, NumPy, SciPy and Pillow support preprocessing. The document uses the repository's ACM TOG class configuration. OpenAI Codex generated the prototype, revisions, test harnesses, figures via browser execution and draft text under the project owner's direction. Claude (Anthropic) wrote the shading and accuracy study in Section~\ref{sec:accuracy} for its task owner. Anthropic's Claude Code also wrote the comparison pass, its checks and its figure, and separately the empty-space skipping, its checks and its text, each under a team member's direction. No individual student implementation or review is asserted here.
+The graphics implementation is project-specific JavaScript and GLSL. WebGL2 provides texture filtering, rasterization and readback. Python, NumPy, SciPy and Pillow support preprocessing. The document uses the ACM conference template. OpenAI Codex generated the prototype, revisions, test harnesses, figures via browser execution and draft text under the project owner's direction. Claude (Anthropic) wrote the shading and accuracy study in Section~\ref{sec:accuracy} for its task owner. Anthropic's Claude Code also wrote the comparison pass, its checks and its figure, and separately the empty-space skipping, its checks and its text, each under a team member's direction. No individual student implementation or review is asserted here.
 
 The optional synthetic mode uses a derivative of EASY-RESECT~[6], obtained through UCL-CANDI~[7] with download assistance from sykdive. The downloaded gzip file exactly matched the Git blob of the Case 1 training fixed image. DeepReg's preparation script~[8] assigns T1 volumes to fixed images and ultrasound to moving images. We never apply world-coordinate annotations to this processed demo copy.
 

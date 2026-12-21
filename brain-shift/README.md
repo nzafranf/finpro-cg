@@ -428,7 +428,7 @@ Keep the source outside Git. Record the case ID, input SHA-256, shape, affine, s
 
 ## Report, sources and AI assistance
 
-[report.tex](report.tex) uses the ACM class `acmart` (`acmtog`), which TeX Live and MiKTeX provide. Compile it twice with `pdflatex report.tex`.
+[report.tex](report.tex) uses the ACM class `acmart` in the conference layout (`sigconf`), which TeX Live and MiKTeX provide. Compile it twice with `pdflatex report.tex`.
 
 The report lists the data sources, the borrowed ideas and each member's part. WebGL2 provides the graphics primitives. NumPy, SciPy and Pillow support data preparation, and Matplotlib draws two figures. OpenAI Codex and Anthropic's Claude wrote much of the code, checks and text under the members' direction, as described in the report's implementation section.
 
