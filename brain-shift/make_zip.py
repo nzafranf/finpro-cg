@@ -34,8 +34,8 @@ if git('status', '--porcelain', '--', '.').strip():
     sys.exit('This folder has uncommitted changes. Commit them first, so the ZIP matches the repository.')
 
 target = args.out / f'{args.group}-FinalProject.zip'
-# Inside a subfolder, git archive packs that folder only.
-committed = zipfile.ZipFile(io.BytesIO(git('archive', '--format=zip', 'HEAD')))
+# Inside a subfolder, git archive packs that folder only. Keep line endings as committed, also on Windows.
+committed = zipfile.ZipFile(io.BytesIO(git('-c', 'core.autocrlf=false', 'archive', '--format=zip', 'HEAD')))
 with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
     for name in committed.namelist():
         if not name.endswith('/'):
