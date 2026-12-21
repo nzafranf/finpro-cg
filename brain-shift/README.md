@@ -89,7 +89,7 @@ In the 3D cutaway, **Surface shading** shows the lighting one term at a time and
 
 ## Task D · Comparative visualization
 
-In the 3D cutaway, **Compare** adds a third pane next to the pre-op and warped MRI, and **Displacement arrows** draws the movement on the warped pane. Both are off by default, and [open the preset](index.html#compare) to start with them on. Moving the pointer over any pane marks the same pixel in all three and reads out how far that tissue moved and how much the picture changed there. Choosing a comparison switches the overlay to MRI only, because the overlays draw lines on the warped pane that would show up as a difference.
+In the 3D cutaway, **Compare** adds a third pane next to the pre-op and warped MRI, and **Displacement arrows** draws the movement on the warped pane. Both are off by default, and [open the preset](index.html#compare) to start with them on. Moving the pointer over any pane marks the same pixel in all three and reads out how far that tissue moved and how much the picture changed there. Choosing a comparison switches the overlay to MRI only, because the overlays draw lines on the warped pane that would show up as a difference. Switching the comparison off again brings back the overlay you had.
 
 ![Case 1 after resection: pre-op MRI, warped MRI and a third pane. Top: image difference, with arrows on the warped pane. Bottom: hidden motion.](compare-after-resection.png)
 
@@ -108,15 +108,16 @@ The check takes under two minutes on a laptop. Its CPU side decodes the MRI and 
 
 | Check | Result |
 |---|---|
-| Pre-op and warped panes with the third pane on, against the viewer without it | Identical RGB in all 48 views |
+| Pre-op and warped panes with the third pane on, against the viewer without it | 48 views. Identical in about half of the runs on the Intel laptop; in the others up to 12 of 35.8 million pixel comparisons differ by one level in one channel. Identical on software rendering. The check allows a one-level difference |
+| Switching the comparison off restores the overlay chosen before | Passes |
 | Image difference at 1487 random pixels, against the two panes read back | Within 0.5 of 255 levels |
 | Displacement at the same pixels, against a CPU lookup of the field | Within 0.025 mm |
 | Stored depth lands on the 0.49 isosurface (or on the cut face) | Within 0.012 of the threshold |
-| Points on arrow centre lines in front of the surface are drawn | 579 of 595 |
-| Points behind the surface are not drawn | 17 of 264 drawn, 247 hidden |
-| Control: the same 264 points with the depth test off | 264 of 264 drawn |
+| Points on arrow centre lines in front of the surface are drawn | 620 of 622 |
+| Points behind the surface are not drawn | 3 of 244 drawn, 241 hidden |
+| Control: the same 244 points with the depth test off | 244 of 244 drawn |
 
-The last two rows use a warp exaggerated four times for some views, to get enough hidden points. That warp is not anatomical. We have not traced the 17 drawn points. Neighbouring arrows and the 1.5 mm margin at steep edges are the likely causes.
+The last two rows use a warp exaggerated four times for some views, to get enough hidden points. That warp is not anatomical. The arrowhead is one flag at the tip, so it is shown or hidden by the depth at the tip, and the check judges head points the same way. On a short, steep arrow the back of the head can lie behind the surface along the line of sight but is still drawn: 17 of 299 head points in this run. Before this rule was written into the check, those 17 points were what showed up as "behind the surface but drawn". The 3 shaft points that are drawn have not been traced.
 
 **What a side-by-side view hides**, 432² per pane, MRI only, full warp, 8 camera views per row (4 orbits, 2 pairs):
 
@@ -139,13 +140,13 @@ These pool cuts 0 and 30 over both stages. The thresholds are our choice, and no
 
 | Time for all panes, after resection, cut 0 | 432² | 640² |
 |---|---:|---:|
-| Viewer without Task D | 10.85 ms | 14.55 ms |
-| Difference | 11.30 (1.04×) | 14.70 (1.01×) |
-| Hidden motion | 10.40 (0.96×) | 14.70 (1.01×) |
-| Arrows | 11.60 (1.07×) | 15.90 (1.09×) |
-| Difference and arrows | 11.35 (1.05×) | 15.85 (1.09×) |
+| Viewer without Task D | 13.60 ms | 22.40 ms |
+| Difference | 14.40 (1.06×) | 22.10 (0.99×) |
+| Hidden motion | 14.40 (1.06×) | 19.55 (0.87×) |
+| Arrows | 14.55 (1.07×) | 20.45 (0.91×) |
+| Difference and arrows | 14.95 (1.10×) | 20.45 (0.91×) |
 
-Median synchronized time of 48 frames, four alternating rounds, Intel Iris Xe laptop, Chrome 159 on Windows. The overhead is the extra pass over the pixels, plus 25 field lookups per pixel for arrows. An earlier run of the same check on the same laptop gave up to 1.24× for arrows, so read these as "between 0 and about 25%". The panes are drawn into a texture first when any of this is on, and straight to the canvas otherwise, so the viewer is unchanged with Compare off.
+Median synchronized time of 48 frames, four alternating rounds, Intel Iris Xe laptop, Chrome 159 on Windows. The overhead is the extra pass over the pixels, plus 25 field lookups per pixel for arrows. Ratios below 1 are noise, not a speedup: the baseline at 640² was slower in this run than in the previous one (14.55 ms), and across runs on this laptop arrows have ranged from 0.91× to 1.24×. Read the overhead as "between 0 and about 25%". The panes are drawn into a texture first when any of this is on, and straight to the canvas otherwise, so the viewer is unchanged with Compare off.
 
 ## Case 1 landmark comparison
 
