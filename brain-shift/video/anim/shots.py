@@ -164,17 +164,26 @@ class S5(MovingCameraScene):
         g, o, plane = base(self)
         y = PIX_Y[RAY_ROW]; xs, hit, steps = march(y); p = np.array([steps[-1][2], y])
         self.add(Dot([*p, 0], radius=.035, color=TEAL))
-        self.camera.frame.set(width=CELL * 9).move_to([*p, 0])
-        f = self.camera.frame.width / 14.22
+        # Header band on top, picture below it: the frame is moved up by half the band so the hit
+        # stays in the middle of the picture, and nothing is drawn under the band.
+        fw = CELL * 10; fh = fw * 9 / 16; band = fh * .17
+        cx = min(p[0], X0 + NX * CELL - fw / 2)          # keep the grid filling the frame on the right
+        self.camera.frame.set(width=fw).move_to([cx, p[1] + band / 2, 0])
+        f = fw / 14.22
+        top = p[1] + band / 2 + fh / 2; bottom = top - fh
         vals = VGroup()
         for j in range(NY):
             for i in range(NX):
                 c = np.array([X0 + (i + .5) * CELL, Y0 + (j + .5) * CELL])
-                if np.abs(c - p).max() < CELL * 4:
+                if abs(c[0] - cx) < fw / 2 - CELL * .5 and bottom + CELL * .4 < c[1] < top - band - CELL * .5:
                     v = GRID[j, i]
                     vals.add(Text(f"{v:.2f}", font_size=40 * f, color=BG if v > .55 else WHITE).move_to([*c, 0]))
-        t = Text("Brightness around the hit", font_size=34 * f, color=WHITE).move_to(self.camera.frame.get_top() + DOWN * .6 * f * 1.5)
-        self.add(BackgroundRectangle(Rectangle(width=self.camera.frame.width, height=1.2 * f * 1.5).move_to(t), color=BG, fill_opacity=.85))
+        self.add(Rectangle(width=fw * 1.02, height=band, stroke_width=0, fill_color=BG, fill_opacity=1)
+                 .move_to([cx, top - band / 2, 0]))
+        t = Text("Brightness around the hit", font_size=34 * f, color=WHITE).move_to([cx, top - band / 2, 0])
+        nt = Text("Diagram, not patient data", font_size=20 * f, color=GREY)
+        nt.move_to([cx + fw / 2 - nt.width / 2 - .35 * f, bottom + nt.height / 2 + .35 * f, 0])
+        self.add(BackgroundRectangle(nt, color=BG, fill_opacity=.85, buff=.08 * f), nt)
         self.play(FadeIn(vals), FadeIn(t), run_time=2); self.wait(4)
         h = 0.85 * CELL
         nb = [p + d for d in (np.array([-h, 0]), np.array([h, 0]), np.array([0, -h]), np.array([0, h]))]
