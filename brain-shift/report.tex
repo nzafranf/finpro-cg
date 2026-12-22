@@ -217,18 +217,18 @@ We measured two consequences of missing a thin structure. A ray can reach a deep
  & & & \multicolumn{2}{c}{Samples} & \multicolumn{2}{c}{Time (ms)}\\
 Step & Visible & Far & all & skip & all & skip\\
 \midrule
-6 & 16.97 & 12.48 & 14.7 & 1.2 & 15.9 & 12.5\\
-3 & 6.14 & 4.99 & 28.4 & 1.8 & 23.4 & 13.9\\
-1.5 & 2.15 & 1.82 & 55.7 & 3.2 & 36.5 & 17.0\\
-0.75 & 0.95 & 0.80 & 110.5 & 6.0 & 58.3 & 23.7\\
-0.375 & 0.43 & 0.36 & 220.1 & 11.6 & 100.4 & 33.7\\
-0.1875 & 0.19 & 0.16 & 439.3 & 22.9 & 184.1 & 51.6\\
+6 & 16.97 & 12.48 & 14.7 & 1.2 & 14.9 & 12.2\\
+3 & 6.14 & 4.99 & 28.4 & 1.8 & 20.7 & 13.9\\
+1.5 & 2.15 & 1.82 & 55.7 & 3.2 & 32.6 & 17.3\\
+0.75 & 0.95 & 0.80 & 110.5 & 6.0 & 54.7 & 22.6\\
+0.375 & 0.43 & 0.36 & 220.1 & 11.6 & 93.2 & 32.0\\
+0.1875 & 0.19 & 0.16 & 439.3 & 22.9 & 169.1 & 47.5\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Shadows and normals.}
-Against 181 shadow samples over 1.6--10.6 mm, six samples changed 4.5\% of surface pixels by at least eight levels and twelve changed 0.5\%. With skipping, they took 23.4 and 29.4 ms in a separate timing group. The six-sample setting took 23.7 ms in Table~\ref{tab:steps}.
+Against 181 shadow samples over 1.6--10.6 mm, six samples changed 4.5\% of surface pixels by at least eight levels and twelve changed 0.5\%. With skipping, they took 22.9 and 26.3 ms in a separate timing group. The six-sample setting took 22.6 ms in Table~\ref{tab:steps}.
 
 We tested normals on an analytic bumpy sphere sampled on the same 1 mm, 8-bit grid. At 0.85 mm spacing, mean angular errors for central, forward, tetrahedral and Sobel estimates were $1.0^\circ$, $2.8^\circ$, $3.7^\circ$ and $1.7^\circ$, respectively. Adding Gaussian noise of four levels raised them to $4.7^\circ$, $7.5^\circ$, $6.5^\circ$ and $3.2^\circ$. On noisy data, widening central differences to 1.5 mm gave $3.1^\circ$ with six samples, close to the 26-sample Sobel result at 0.85 mm. We retained 0.85 mm central differences for their clean-data accuracy. Noise in the MRI surface signal remains unmeasured.
 
@@ -243,7 +243,7 @@ We tested normals on an analytic bumpy sphere sampled on the same 1 mm, 8-bit gr
 \paragraph{Skipping empty regions.}
 At 0.75 mm, skipping reduced the mean from 110.5 to 6.0 samples per pixel (Table~\ref{tab:steps}). Each jump also requires a lookup in the brick map. At full warp, skipping reduced 90.2--153.0 samples per pixel to 3.0--7.4 plus 7.6--15.4 brick reads, averaged over both $320^2$ panes for the first pair at cuts 0 and 85 mm. Figure~\ref{fig:samples} shows where the savings occur. Shading and shadows still cost time, so frame time fell less than the sample count.
 
-With skipping, 0.1875 mm steps took 51.6 ms versus 58.3 ms for 0.75 mm steps without skipping. The finer setting was faster in all six rounds on one AMD laptop for one view. At all six steps, skipping preserved the images in all 12 views (Figure~\ref{fig:charts}, left).
+With skipping, 0.1875 mm steps took 47.5 ms versus 54.7 ms for 0.75 mm steps without skipping. The finer setting was faster in all six rounds on one AMD laptop for one view. At all six steps, skipping preserved the images in all 12 views (Figure~\ref{fig:charts}, left).
 
 We separately compared 768 views in headless Chrome with software rendering at 0.75 mm, varying two stages, two pairs, four orbits, four cuts, three warp amounts (0, 0.37, 1) and four modes (MRI, tissue, motion, sensitivity). Another 128 views used 3 or 0.1875 mm steps and 128 used exaggerated motion. All 1,024 image pairs matched exactly. A control map that ignored deformation also passed all 512 warped Case 1 views. It lost pixels in 16 of 128 views when we multiplied the warp by four. The expanded bounds protected against this failure in the stress test.
 
