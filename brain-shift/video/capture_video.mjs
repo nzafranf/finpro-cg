@@ -42,6 +42,12 @@ const shots={
     state:()=>({stage:'after',pair:1,t:1,clip:85,q:step===.05?{step,refine:8}:{step},mag:110,size:400})}])),
   'p7-sweep':  {n:12*FPS,state:i=>({stage:'after',pair:1,t:1,clip:85,
     q:{step:[6,3,1.5,.75,.375,.1875][Math.min(5,Math.floor(i/(2*FPS)))]},yaw:sway(i,24*FPS,.3),size:880})},
+  // Part 6, skipping empty space (Zafran). After resection, pair 9, cut 0, as in Figure 6.
+  // skip: empty-space skipping off or on; cp 2 writes samples per pixel instead of colour.
+  'p6-off':    {n:8*FPS,state:i=>({stage:'after',pair:9,t:1,skip:false,yaw:sway(i,8*FPS,.25),size:800})},
+  'p6-on':     {n:8*FPS,state:i=>({stage:'after',pair:9,t:1,skip:true,yaw:sway(i,8*FPS,.25),size:800})},
+  'p6-count-off':{n:1,state:()=>({stage:'after',pair:9,t:1,skip:false,cp:2,size:640})},
+  'p6-count-on': {n:1,state:()=>({stage:'after',pair:9,t:1,skip:true,cp:2,size:640})},
   // Title strip: stills from different views.
   'title-strip':{n:8,state:i=>({stage:i<4?'after':'before',pair:[9,9,3,5,6,9,2,11][i],t:1,
     band:['off','tissue','sensitivity','motion','off','tissue','off','sensitivity'][i],
@@ -51,7 +57,7 @@ const shots={
 // Runs inside the page once. Defines window.__frame(state), which returns the whole canvas as PNG.
 function install(){
   const by=id=>document.getElementById(id);
-  const {gl,display,draw,orbit,quality}=window.benchCase;
+  const {gl,display,draw,orbit,quality,set}=window.benchCase;
   let current={};
   window.__frame=function(s){
     if(s.plane!==current.plane){by(s.plane?'planeView':'cutView').click();current={plane:s.plane}}
@@ -63,15 +69,17 @@ function install(){
     by('hideBehind').checked=s.hideBehind!==false;
     by('arrowScale').value=s.arrowScale||1;
     by('marks').checked=!!s.marks;
-    by('skip').checked=true;          // same picture, faster (task B, checked by check-skipping.mjs)
+    by('skip').checked=s.skip!==false; // same picture, faster (task B, checked by check-skipping.mjs)
     if(s.band==='sensitivity')by('spread').click();
     by('mag').value=s.mag||(s.plane?100:135);
     by('clip').value=s.clip||0;
     quality(s.q||{});
     orbit(s.yaw||0,s.pitch||0);
+    if(s.cp)set('checkPoint',s.cp);
     draw(s.band||'off',s.t,s.size);
     const w=display.width,h=display.height,data=new Uint8Array(w*h*4);
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    if(s.cp)set('checkPoint',0);
     if(gl.getError()||gl.isContextLost())throw Error('Invalid render');
     const c=document.createElement('canvas');c.width=w;c.height=h;
     const ctx=c.getContext('2d'),img=ctx.createImageData(w,h);

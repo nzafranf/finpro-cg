@@ -470,6 +470,105 @@ def part7():
     clip.close()
 
 
+# --------------------------------------------------------------------- part 6
+
+ZAFRAN = 'Naufal Zafran Fadil'
+S4 = ['S4a', 'S4b', 'S4c', 'S4d']          # manim -r 1920,1080 --fps 30 video/anim/skipping.py S4a S4b S4c S4d
+S4_SECONDS = [17, 21, 12, 18]
+
+
+def counts(shot):
+    """Samples per pixel in the warped pane: the shader writes them as red*256 + green (checkPoint 2)."""
+    a = pane(shot, 0, 1).astype(np.int32)
+    return a[..., 0] * 256 + a[..., 1]
+
+
+def heat(v, top):
+    """Square-root colour scale from the ground colour to white through the kit's blue, as in Figure 6."""
+    stops = np.array([GROUND, (40, 84, 150), (110, 170, 240), (240, 246, 255)], np.float32)
+    x = np.sqrt(np.clip(v / top, 0, 1)) * (len(stops) - 1)
+    k = np.minimum(x.astype(int), len(stops) - 2)
+    f = (x - k)[..., None]
+    return (stops[k] * (1 - f) + stops[k + 1] * f).astype(np.uint8)
+
+
+def part6():
+    """Zafran's part (part-b-script.md): S4 (Manim, 0:00-1:08) if rendered, then 1:08-1:30 from the viewer."""
+    clip = Clip('06-skipping-empty-space-zafran')
+    for name, seconds in zip(S4, S4_SECONDS):
+        path = OUT / f'06-skipping-{name}.mp4'
+        if path.exists():
+            for img in movie(path):
+                clip.add(img)
+        else:
+            print(f'{path.name} not found: holding a card for {seconds} s')
+            card = canvas()
+            text(ImageDraw.Draw(card), (W / 2, H / 2), f'Animation {name}', 40, QUIET)
+            clip.hold(np.asarray(card), seconds)
+
+    # 1:08-1:16 the viewer with skipping off and on: the same picture.
+    size, gap = 800, 60
+    xs = [((W - 2 * size - gap) // 2 + k * (size + gap), size) for k in range(2)]
+    y = 110
+    n = min(count('p6-off'), count('p6-on'))
+    worst = max(int(np.abs(pane('p6-off', i, 1).astype(np.int16) - pane('p6-on', i, 1)).max()) for i in range(n))
+    same = 'identical, pixel for pixel' if worst == 0 else f'largest difference {worst} of 255'
+    segment(clip, 8, labelled(['Skipping off', 'Skipping on'], xs, y, size, below=['', same], who=ZAFRAN),
+            lambda i, t: [(pane(s, min(i, n - 1), 1), x, y) for s, (x, _) in zip(('p6-off', 'p6-on'), xs)])
+
+    # 1:16-1:23 where the samples go, this view.
+    size = 640
+    xs = [((W - 2 * size - gap) // 2 + k * (size + gap), size) for k in range(2)]
+    y = 150
+    plain, skip = counts('p6-count-off'), counts('p6-count-on')
+    top = max(int(plain.max()), 1)
+    maps = [heat(plain, top), heat(skip, top)]
+    below = [f'mean {plain.mean():.1f} per pixel', f'mean {skip.mean():.1f} per pixel']
+
+    def count_layer(_t=None):
+        img = labelled(['Samples per pixel · all', 'Samples per pixel · skipping'], xs, y, size,
+                       below=below, who=ZAFRAN)()
+        d = ImageDraw.Draw(img)
+        text(d, (W / 2, y + size + 130), 'This view only. The cut face needs no samples.', 22, QUIET)
+        return img
+    segment(clip, 7, count_layer, lambda i, t: [(m, x, y) for m, (x, _) in zip(maps, xs)])
+
+    # 1:23-1:30 the numbers, read from the saved results.
+    acc = json.loads((HERE.parent / 'accuracy.json').read_text())
+    times = json.loads((HERE.parent / 'accuracy-times.json').read_text())
+    skipping = json.loads((HERE.parent / 'skipping.json').read_text())
+    std = next(r for r in acc['steps'] if r['step'] == .75)
+    med = {(r['name'], r['skip']): r['median'] for r in times['times'] if r['group'] == 'step'}
+    exaggerated = next(c['warped'] for c in skipping['control'] if c['gain'] == 4)
+    views = skipping['views'] + exaggerated
+    rows = [('Samples per pixel', f'{std["samples"]:.1f}', f'{std["skipSamples"]:.1f}', f'mean of {acc["views"]} views'),
+            ('Time per frame', f'{half_up(med[("0.75", False)])} ms',
+             f'{half_up(med[("0.75", True)])} ms', "one view, Sean's laptop"),
+            ('Images changed', '', f'0 of {views:,}', 'software rendering')]
+    assert skipping['differing'] == 0
+    table = canvas()
+    d = ImageDraw.Draw(table)
+    cols, top = [520, 980, 1300, 1620], 330
+    for x, h in zip(cols, ['', 'Without skipping', 'With skipping', '']):
+        text(d, (x, top), h, 26, QUIET)
+    d.line((260, top + 24, W - 260, top + 24), fill=(60, 66, 78), width=2)
+    for k, (name, a, b, note) in enumerate(rows):
+        yy = top + 110 + 100 * k
+        text(d, (cols[0], yy), name, 36, INK)
+        text(d, (cols[1], yy), a, 36, QUIET)
+        text(d, (cols[2], yy), b, 36, TEAL)
+        text(d, (cols[3], yy), note, 22, QUIET)
+    speaker(d, ZAFRAN)
+    table = np.asarray(table)
+    n = round(7 * FPS)
+    for i in range(n):
+        t = i / FPS
+        a = min(1.0, (t + 1 / FPS) / .4, (7 - t) / .8)
+        clip.add(fade(table, a) if a < 1 else table)
+    clip.hold(np.full((H, W, 3), GROUND, np.uint8), 0.5)
+    clip.close()
+
+
 # --------------------------------------------------------------------- shared pieces
 
 def title():
@@ -490,7 +589,7 @@ def cards():
         clip.close()
 
 
-CLIPS = {'title': title, 'part2': part2, 'part7': part7, 'part8': part8, 'cards': cards}
+CLIPS = {'title': title, 'part2': part2, 'part6': part6, 'part7': part7, 'part8': part8, 'cards': cards}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or CLIPS:
