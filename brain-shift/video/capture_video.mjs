@@ -34,6 +34,14 @@ const shots={
   'p8-arrows-off':{n:11*FPS,state:i=>({stage:'after',pair:9,t:1,arrows:true,hideBehind:false,arrowScale:3,mag:200,yaw:sway(i,11*FPS,.35),size:740})},
   'p8-arrows-on': {n:11*FPS,state:i=>({stage:'after',pair:9,t:1,arrows:true,hideBehind:true,arrowScale:3,mag:200,yaw:sway(i,11*FPS,.35),size:740})},
   'p8-all':    {n:7*FPS,state:i=>({stage:'after',pair:9,t:1,compare:'hidden',arrows:true,arrowScale:3,yaw:sway(i,14*FPS,.3)+.3,size:600})},
+  // Part 7, light and accuracy (Sean). Same view as check-accuracy.mjs --time: after resection,
+  // pair 1, cut at 85 mm. q: ray-marching settings (landmark-view.js `standard` plus these changes).
+  ...Object.fromEntries([3,2,1,0].map(sh=>['p7-shade-'+sh,{n:15*FPS,
+    state:i=>({stage:'after',pair:1,t:1,clip:85,q:{shading:sh},mag:110,yaw:sway(i,15*FPS,.22),size:440})}])),
+  ...Object.fromEntries([['6',6],['3',3],['0.75',.75],['ref',.05]].map(([k,step])=>['p7-step-'+k,{n:1,
+    state:()=>({stage:'after',pair:1,t:1,clip:85,q:step===.05?{step,refine:8}:{step},mag:110,size:400})}])),
+  'p7-sweep':  {n:12*FPS,state:i=>({stage:'after',pair:1,t:1,clip:85,
+    q:{step:[6,3,1.5,.75,.375,.1875][Math.min(5,Math.floor(i/(2*FPS)))]},yaw:sway(i,24*FPS,.3),size:880})},
   // Title strip: stills from different views.
   'title-strip':{n:8,state:i=>({stage:i<4?'after':'before',pair:[9,9,3,5,6,9,2,11][i],t:1,
     band:['off','tissue','sensitivity','motion','off','tissue','off','sensitivity'][i],
@@ -43,7 +51,7 @@ const shots={
 // Runs inside the page once. Defines window.__frame(state), which returns the whole canvas as PNG.
 function install(){
   const by=id=>document.getElementById(id);
-  const {gl,display,draw,orbit}=window.benchCase;
+  const {gl,display,draw,orbit,quality}=window.benchCase;
   let current={};
   window.__frame=function(s){
     if(s.plane!==current.plane){by(s.plane?'planeView':'cutView').click();current={plane:s.plane}}
@@ -59,6 +67,7 @@ function install(){
     if(s.band==='sensitivity')by('spread').click();
     by('mag').value=s.mag||(s.plane?100:135);
     by('clip').value=s.clip||0;
+    quality(s.q||{});
     orbit(s.yaw||0,s.pitch||0);
     draw(s.band||'off',s.t,s.size);
     const w=display.width,h=display.height,data=new Uint8Array(w*h*4);

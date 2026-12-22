@@ -128,8 +128,8 @@ def canvas(ground=GROUND):
     return Image.new('RGB', (W, H), ground)
 
 
-def speaker(draw):
-    text(draw, (48, H - 40), SPEAKER, 24, QUIET, 'ls')
+def speaker(draw, who=SPEAKER):
+    text(draw, (48, H - 40), who, 24, QUIET, 'ls')
 
 
 def fade(img, a, ground=GROUND):
@@ -170,7 +170,7 @@ def labelled(labels, xs, y, size, below=(), legend=None, legend_y=None, who=True
         if legend:
             chip_legend(d, W / 2, legend_y, legend)
         if who:
-            speaker(d)
+            speaker(d, who if isinstance(who, str) else SPEAKER)
         return img
     return build
 
@@ -331,6 +331,145 @@ def part8():
     clip.close()
 
 
+# --------------------------------------------------------------------- part 7
+
+SEAN = 'Sean Marcello Maheron'
+
+
+def movie(path):
+    """Frames of an MP4 that is already 1920x1080 at 30 fps (the Manim clips in video/anim)."""
+    proc = subprocess.Popen([ffmpeg(), '-loglevel', 'error', '-i', str(path), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                            stdout=subprocess.PIPE)
+    while chunk := proc.stdout.read(W * H * 3):
+        if len(chunk) == W * H * 3:
+            yield np.frombuffer(chunk, np.uint8).reshape(H, W, 3)
+    proc.wait()
+
+
+def differs(img, ref, levels=8):
+    """The study's test (check-accuracy.mjs): a pixel differs when any channel is off by `levels` or more.
+    White where it differs, the reference dimmed elsewhere."""
+    off = (np.abs(img.astype(np.int16) - ref.astype(np.int16)).max(axis=2) >= levels)
+    out = fade(ref, 0.22)
+    out[off] = 255
+    return out
+
+
+def half_up(x, places=1):
+    """Round as the report does (58.25 -> 58.3), not to even."""
+    from decimal import Decimal, ROUND_HALF_UP
+    return str(Decimal(repr(x)).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP))
+
+
+def part7():
+    """Sean's part (part-c-script.md): S5 (Manim, 0:00-0:20) if rendered, then 0:20-1:15 from the viewer."""
+    clip = Clip('07-light-and-accuracy-sean')
+    s5 = OUT / '07-light-and-accuracy-S5.mp4'          # manim -r 1920,1080 --fps 30 video/anim/shots.py S5
+    if s5.exists():
+        for img in movie(s5):
+            clip.add(img)
+    else:
+        print(f'{s5.name} not found: the clip starts at 0:20 of the part')
+        clip.hold(np.full((H, W, 3), GROUND, np.uint8), 0.5)
+    acc = json.loads((HERE.parent / 'accuracy.json').read_text())
+    times = json.loads((HERE.parent / 'accuracy-times.json').read_text())
+
+    # 0:20-0:35 light added one term at a time; each pane joins about 3 s after the last.
+    s, gap = 440, 24
+    xs = [((W - 4 * s - 3 * gap) // 2 + k * (s + gap), s) for k in range(4)]
+    y, starts = 290, [0.3, 3.3, 6.3, 9.3]
+    layers = ['Unlit', '+ diffuse light', '+ highlight', '+ shadows']
+    below = ['', '', '', '6 samples toward the light\ndarkest one kept']
+
+    def shade_layer(t):
+        n = sum(t >= a for a in starts)
+        return labelled(layers[:n], xs[:n], y, s, below=below[:n], who=SEAN)()
+    shade_layer.key = lambda t: sum(t >= a for a in starts)
+
+    def shade_panes(i, t):
+        out = []
+        for k, ((x, _), sh) in enumerate(zip(xs, [3, 2, 1, 0])):
+            a = min(1.0, (t - starts[k]) / 0.5)
+            if a > 0:
+                out.append((fade(pane(f'p7-shade-{sh}', i, 1), a), x, y))
+        return out
+    segment(clip, 15, shade_layer, shade_panes)
+
+    # 0:35-0:55 step size: renders, then where each differs from the 0.05 mm reference.
+    s, gap = 400, 40
+    xs = [((W - 4 * s - 3 * gap) // 2 + k * (s + gap), s) for k in range(4)]
+    y1, y2 = 70, 520
+    ref = pane('p7-step-ref', 0, 1)
+    shots = ['6', '3', '0.75']
+    renders = [pane(f'p7-step-{k}', 0, 1) for k in shots] + [ref]
+    maps = [differs(r, ref) for r in renders[:3]]
+    share = {f'{r["step"]:g}': r['visiblePercent'] for r in acc['steps']}
+    lines = [f'{half_up(share[k], 1 if share[k] >= 1 else 2)}% of surface pixels differ' for k in shots]
+    ref_label = f'{acc["reference"]["step"]:g} mm · reference'
+    labels = ['6 mm', '3 mm', '0.75 mm · standard', ref_label]
+
+    def step_layer(t):
+        img = labelled(labels, xs, y1, s, who=SEAN)()
+        if t >= 5:
+            d = ImageDraw.Draw(img)
+            for line, (x, w) in zip(lines, xs):
+                text(d, (x + w / 2, y2 + s + 46), line, 26)
+            x, w = xs[3]
+            text(d, (x + w / 2, y2 + s / 2 - 20), 'white: differs from', 26)
+            text(d, (x + w / 2, y2 + s / 2 + 16), 'the reference by 8+ levels', 26)
+            text(d, (x + w / 2, y2 + s / 2 + 60), f'{acc["views"]} views · software rendering', 22, QUIET)
+        return img
+    step_layer.key = lambda t: t >= 5
+
+    def step_panes(i, t):
+        out = [(r, x, y1) for r, (x, _) in zip(renders, xs)]
+        a = min(1.0, (t - 5) / 0.6)
+        if a > 0:
+            out += [(fade(m, a), x, y2) for m, (x, _) in zip(maps, xs)]
+        return out
+    segment(clip, 20, step_layer, step_panes)
+
+    # 0:55-1:07 the Ray step menu from 6 mm down to 0.1875 mm, 2 s each (same order as capture_video.mjs).
+    big = 880
+    x0, y0 = (W - big) // 2, 84
+    steps = ['6', '3', '1.5', '0.75', '0.375', '0.1875']
+
+    def sweep_layer(t):
+        k = min(5, int(t // 2))
+        return labelled([f'Ray step {steps[k]} mm'], [(x0, big)], y0, big, who=SEAN)()
+    sweep_layer.key = lambda t: min(5, int(t // 2))
+    segment(clip, 12, sweep_layer, lambda i, t: [(pane('p7-sweep', i, 1), x0, y0)], fade_out=0.3)
+
+    # 1:07-1:15 what it costs, from check-accuracy.mjs --time and the error study.
+    med = {(r['name'], r['skip']): r['median'] for r in times['times'] if r['group'] == 'step'}
+    gpu = re.search(r'(AMD Radeon[^(,]*|NVIDIA [^(,]*|Intel[^(,]*)', times['renderer'].replace('(TM)', ''))
+    gpu = gpu.group(1).strip() if gpu else 'GPU'
+    rows = [('0.75 mm', 'original renderer', med[('0.75', False)], share['0.75'], QUIET),
+            ('0.75 mm', 'with empty-space skipping', med[('0.75', True)], share['0.75'], INK),
+            ('0.1875 mm', 'with empty-space skipping', med[('0.1875', True)], share['0.1875'], TEAL)]
+    table = canvas()
+    d = ImageDraw.Draw(table)
+    cols = [380, 700, 1250, 1580]
+    top = 330
+    for x, h in zip(cols, ['Ray step', 'Renderer', 'Time per frame', 'Pixels that differ']):
+        text(d, (x, top), h, 26, QUIET, 'ms')
+    d.line((260, top + 24, W - 260, top + 24), fill=(60, 66, 78), width=2)
+    for k, (step, how, ms, pct, colour) in enumerate(rows):
+        yy = top + 110 + 100 * k
+        for x, v in zip(cols, [step, how, f'{half_up(ms)} ms', f'{half_up(pct, 2)}%']):
+            text(d, (x, yy), v, 36, colour, 'ms')
+    text(d, (W / 2, top + 470), f'Median frame time, both 640 px panes, one view · {gpu}, Sean\'s laptop', 24, QUIET)
+    speaker(d, SEAN)
+    table = np.asarray(table)
+    n = round(8 * FPS)
+    for i in range(n):
+        t = i / FPS
+        a = min(1.0, (t + 1 / FPS) / 0.4, (8 - t) / 0.8)
+        clip.add(fade(table, a))
+    clip.hold(np.full((H, W, 3), GROUND, np.uint8), 0.5)
+    clip.close()
+
+
 # --------------------------------------------------------------------- shared pieces
 
 def title():
@@ -351,7 +490,7 @@ def cards():
         clip.close()
 
 
-CLIPS = {'title': title, 'part2': part2, 'part8': part8, 'cards': cards}
+CLIPS = {'title': title, 'part2': part2, 'part7': part7, 'part8': part8, 'cards': cards}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or CLIPS:
