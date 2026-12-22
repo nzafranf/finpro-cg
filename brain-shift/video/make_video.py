@@ -356,9 +356,8 @@ def differs(img, ref, levels=8):
 
 
 def half_up(x, places=1):
-    """Round as the report does (58.25 -> 58.3), not to even."""
-    from decimal import Decimal, ROUND_HALF_UP
-    return str(Decimal(repr(round(x, 9))).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP))   # 47.4499999 -> 47.5
+    """Round as make_figures.py and Table 3 do (58.25 -> 58.3, 47.4499999 -> 47.5), ignoring float noise."""
+    return f'{np.floor(x * 10 ** places + .5 + 1e-6) / 10 ** places:.{places}f}'
 
 
 def part7():
