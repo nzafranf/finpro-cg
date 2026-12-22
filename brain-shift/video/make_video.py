@@ -379,7 +379,7 @@ def part7():
     xs = [((W - 4 * s - 3 * gap) // 2 + k * (s + gap), s) for k in range(4)]
     y, starts = 290, [0.3, 3.3, 6.3, 9.3]
     layers = ['Unlit', '+ diffuse light', '+ highlight', '+ shadows']
-    below = ['', '', '', '6 samples toward the light\ndarkest one kept']
+    below = ['', '', '', '6 samples toward the light\nstrongest shadow kept']
 
     def shade_layer(t):
         n = sum(t >= a for a in starts)
@@ -458,7 +458,8 @@ def part7():
         yy = top + 110 + 100 * k
         for x, v in zip(cols, [step, how, f'{half_up(ms)} ms', f'{half_up(pct, 2)}%']):
             text(d, (x, yy), v, 36, colour, 'ms')
-    text(d, (W / 2, top + 470), f'Median frame time, both 640 px panes, one view · {gpu}, Sean\'s laptop', 24, QUIET)
+    text(d, (W / 2, top + 470), f'Times: median, both 640 px panes, one view, {gpu} (Sean\'s laptop)', 24, QUIET)
+    text(d, (W / 2, top + 510), f'Errors: mean of {acc["views"]} views, software rendering', 24, QUIET)
     speaker(d, SEAN)
     table = np.asarray(table)
     n = round(8 * FPS)
