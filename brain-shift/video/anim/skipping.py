@@ -160,6 +160,7 @@ else:
 
     BG, AMBER, TEAL, WHITE, GREY = '#060910', '#f2a33a', '#2fc4b2', '#f2f2f2', '#8a8f98'
     config.background_color = BG
+    Text.set_default(font='Segoe UI, DejaVu Sans')   # same face as the kit's cards (make_video.py)
     CELL = .22                                       # scene units per mm
     X0, Y0 = -NX * CELL / 2 - .4, -NY * CELL / 2 - .25
 
