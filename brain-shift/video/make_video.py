@@ -331,7 +331,21 @@ def part8():
     clip.close()
 
 
-# --------------------------------------------------------------------- part 7
+# --------------------------------------------------------------------- part 3
+
+def part3():
+    """Sean's part 3 is all animation: the four Manim clips S1a-S1d joined, with the kit's silent track.
+    Render them first: manim -r 1920,1080 --fps 30 video/anim/shots.py S1a S1b S1c S1d,
+    copied to out/03-drawing-a-volume-S1a.mp4 and so on."""
+    clip = Clip('03-drawing-a-volume-sean')
+    for k in 'abcd':
+        path = OUT / f'03-drawing-a-volume-S1{k}.mp4'
+        if not path.exists():
+            raise SystemExit(f'{path.name} not found. Render it with Manim first (see part3).')
+        for img in movie(path):
+            clip.add(img)
+    clip.close()
+
 
 SEAN = 'Sean Marcello Maheron'
 
@@ -490,7 +504,7 @@ def cards():
         clip.close()
 
 
-CLIPS = {'title': title, 'part2': part2, 'part7': part7, 'part8': part8, 'cards': cards}
+CLIPS = {'title': title, 'part2': part2, 'part3': part3, 'part7': part7, 'part8': part8, 'cards': cards}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or CLIPS:

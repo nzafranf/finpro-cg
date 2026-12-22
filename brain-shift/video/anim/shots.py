@@ -123,8 +123,11 @@ class S1c(MovingCameraScene):
         W = STEP * 5.5; sc = W / 14.22
         small = VGroup(*[Dot([x, y, 0], radius=.07 * sc * 1.4, color=GREY) for x in xs[:hit]], Dot([xs[hit], y, 0], radius=.1 * sc * 1.4, color=TEAL))
         self.play(self.camera.frame.animate.set(width=W).move_to([mid, y + STEP * .4, 0]), ReplacementTransform(big, small), ray.animate.set_stroke(width=2.5 * sc * 3), run_time=2.5)
-        t = Text("Halve the last step 5 times", font_size=34 * sc, color=WHITE).move_to([mid, y + STEP * 1.35, 0])
-        t = VGroup(BackgroundRectangle(t, color=BG, fill_opacity=.85, buff=.04 * sc * 10), t)
+        # Title in its own solid band at the top of the zoomed frame, as in S5; nothing is drawn under it.
+        fh = W * 9 / 16; top = y + STEP * .4 + fh / 2; band = fh * .17
+        t = VGroup(Rectangle(width=W * 1.02, height=band, stroke_width=0, fill_color=BG, fill_opacity=1)
+                   .move_to([mid, top - band / 2, 0]),
+                   Text("Halve the last step 5 times", font_size=34 * sc, color=WHITE).move_to([mid, top - band / 2, 0]))
         self.play(FadeIn(t), run_time=.8)
         band = None
         for n, (lo, hi, m) in enumerate(steps[:5]):
