@@ -11,7 +11,7 @@ Other members can copy this format for their own part.
 | 0:17–0:38 | Animation: a grid of bricks appears. Each shows its distance to the nearest brick that may hold the surface | "So we prepare a map first. We cut the volume into bricks, four millimetres wide. Each brick stores one number: how far away the nearest brick is that might contain the surface. If that number is three, every brick closer than three is empty, and the ray can jump over them." |
 | 0:38–0:50 | Animation: the ray jumps and lands on one of the original dots, then samples normally | "The ray always lands on one of the original sample points. So it finds the same surface, and draws the same picture." |
 | 0:50–1:08 | Animation: the warp bends the lookup, and an empty brick now reads from the brain. More bricks are marked | "There's a catch: our brain moves. When we bend the scan, an empty brick can suddenly show brain. So for each brick, we work out everywhere the warp could make it look, and only call it empty if all of that is empty." |
-| 1:08–1:30 | App recording: skipping off, then on. Then the numbers | "The checks drop from about a hundred and ten per pixel to six. On one test laptop, a frame went from fifty-eight milliseconds to twenty-four. And in more than a thousand test views, not a single pixel changed." |
+| 1:08–1:30 | App recording: skipping off, then on. Then the numbers | "The checks drop from about a hundred and ten per pixel to six. On one test laptop, a frame went from fifty-five milliseconds to twenty-three. And in more than a thousand test views, not a single pixel changed." |
 
 About 200 words, which is a calm pace for 90 seconds.
 
@@ -20,7 +20,7 @@ About 200 words, which is a calm pace for 90 seconds.
 | Said | Exact | Source | Final? |
 |---|---|---|---|
 | About 110 to 6 checks per pixel | 110.5 to 6.0, mean of 12 views at 0.75 mm | Report, table of ray steps (`accuracy.json`) | Yes |
-| 58 to 24 ms | 58.3 to 23.7 ms, both 640² panes, Sean's AMD Radeon laptop, one view | `accuracy-times.json`, pull request #8 | **Update after the 23 December rerun** |
+| 55 to 23 ms | 54.7 to 22.6 ms, both 640² panes, Sean's AMD Radeon laptop, one view | `accuracy-times.json`, #38 | Yes (final run 22 Dec) |
 | More than a thousand views | 1,024 views, 0 differ | `check-skipping.mjs` on `c1c6a15` | Yes |
 
 **Don't claim** that the warp-aware map changed the picture in our data. In the normal views tested, a map

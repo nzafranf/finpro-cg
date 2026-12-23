@@ -19,7 +19,7 @@ About 145 words, a calm pace for 75 seconds.
 
 | Said | Exact | Source | Final? |
 |---|---|---|---|
-| Less than half the time | 58.3 to 23.7 ms at the standard step, both 640² panes, Sean's AMD Radeon laptop, one view | `accuracy-times.json`, report Table 3 | **Update after the 23 December rerun** |
+| Less than half the time | 54.7 to 22.6 ms at the standard step, both 640² panes, Sean's AMD Radeon laptop, one view | `accuracy-times.json`, report Table 3 | Yes (final run 22 Dec, #38) |
 | 1,024 identical images | 768 at the standard step, 128 at 3 and 0.1875 mm, 128 with an exaggerated warp | `skipping.json`, report section 5.3 | Yes |
 | 1.4 mm, better than both | 1.421 against 1.571 (one shift) and 1.820 (no warp), 15 points | Report Table 2 | Yes |
 | 3.6 against 2.9 mm | 3.600 against 2.865 (one shift) and 3.559 (no warp), 12 points | Report Table 2 | Yes |
