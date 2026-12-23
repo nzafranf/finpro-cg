@@ -331,7 +331,21 @@ def part8():
     clip.close()
 
 
-# --------------------------------------------------------------------- part 7
+# --------------------------------------------------------------------- part 3
+
+def part3():
+    """Sean's part 3 is all animation: the four Manim clips S1a-S1d joined, with the kit's silent track.
+    Render them first: manim -r 1920,1080 --fps 30 video/anim/shots.py S1a S1b S1c S1d,
+    copied to out/03-drawing-a-volume-S1a.mp4 and so on."""
+    clip = Clip('03-drawing-a-volume-sean')
+    for k in 'abcd':
+        path = OUT / f'03-drawing-a-volume-S1{k}.mp4'
+        if not path.exists():
+            raise SystemExit(f'{path.name} not found. Render it with Manim first (see part3).')
+        for img in movie(path):
+            clip.add(img)
+    clip.close()
+
 
 SEAN = 'Sean Marcello Maheron'
 
@@ -356,9 +370,8 @@ def differs(img, ref, levels=8):
 
 
 def half_up(x, places=1):
-    """Round as the report does (58.25 -> 58.3), not to even."""
-    from decimal import Decimal, ROUND_HALF_UP
-    return str(Decimal(repr(x)).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP))
+    """Round as make_figures.py and Table 3 do (58.25 -> 58.3, 47.4499999 -> 47.5), ignoring float noise."""
+    return f'{np.floor(x * 10 ** places + .5 + 1e-6) / 10 ** places:.{places}f}'
 
 
 def part7():
@@ -379,7 +392,7 @@ def part7():
     xs = [((W - 4 * s - 3 * gap) // 2 + k * (s + gap), s) for k in range(4)]
     y, starts = 290, [0.3, 3.3, 6.3, 9.3]
     layers = ['Unlit', '+ diffuse light', '+ highlight', '+ shadows']
-    below = ['', '', '', '6 samples toward the light\ndarkest one kept']
+    below = ['', '', '', '6 samples toward the light\nstrongest shadow kept']
 
     def shade_layer(t):
         n = sum(t >= a for a in starts)
@@ -458,7 +471,8 @@ def part7():
         yy = top + 110 + 100 * k
         for x, v in zip(cols, [step, how, f'{half_up(ms)} ms', f'{half_up(pct, 2)}%']):
             text(d, (x, yy), v, 36, colour, 'ms')
-    text(d, (W / 2, top + 470), f'Median frame time, both 640 px panes, one view · {gpu}, Sean\'s laptop', 24, QUIET)
+    text(d, (W / 2, top + 470), f'Times: median, both 640 px panes, one view, {gpu} (Sean\'s laptop)', 24, QUIET)
+    text(d, (W / 2, top + 510), f'Errors: mean of {acc["views"]} views, software rendering', 24, QUIET)
     speaker(d, SEAN)
     table = np.asarray(table)
     n = round(8 * FPS)
@@ -589,7 +603,7 @@ def cards():
         clip.close()
 
 
-CLIPS = {'title': title, 'part2': part2, 'part6': part6, 'part7': part7, 'part8': part8, 'cards': cards}
+CLIPS = {'title': title, 'part2': part2, 'part3': part3, 'part6': part6, 'part7': part7, 'part8': part8, 'cards': cards}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or CLIPS:
