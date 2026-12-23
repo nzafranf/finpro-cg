@@ -50,7 +50,7 @@ Sean's laptop: integrated AMD Radeon graphics, Windows, Chrome 159. Median synch
 | 0.375 | 93.2 | 32.0 | 2.9× |
 | 0.1875 | 169.1 | 47.5 | 3.6× |
 
-**Skipping can pay for accuracy.** A 0.1875 mm step with skipping took 47.5 ms. The original renderer, 0.75 mm without skipping, took 54.7 ms. The finer setting was faster in all six rounds, by 12 to 18% (medians per round), and has about a fifth of the visible error. Time falls less than the sample count because shading, shadows and map lookups remain.
+**Skipping can pay for accuracy.** A 0.1875 mm step with skipping took 47.5 ms. The original renderer, 0.75 mm without skipping, took 54.7 ms. The finer setting was faster in all six rounds, taking 11 to 15% less time (medians per round), and has about a fifth of the visible error. Time falls less than the sample count because shading, shadows and map lookups remain.
 
 The rest was measured at 0.75 mm with skipping on:
 
