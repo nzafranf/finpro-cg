@@ -20,7 +20,7 @@ About 130 words.
 | Time | On screen | Say |
 |---|---|---|
 | 0:00–0:20 | Animation S5: brightness values around the hit point. An arrow points where they fall fastest, labelled "normal" | "To light the surface, we need to know which way it faces. The scan doesn't store that. So we look at the brightness just around the hit. The direction where it drops fastest points straight out of the surface." |
-| 0:20–0:35 | The four images of `accuracy-shading.png` appear one after another | "With that direction we add light one term at a time: plain colour, then diffuse light, then a highlight, and finally shadows. For shadows, we take six samples toward the light and keep the darkest." |
+| 0:20–0:35 | The four images of `accuracy-shading.png` appear one after another | "With that direction we add light one term at a time: plain colour, then diffuse light, then a highlight, and finally shadows. For shadows, we take six samples toward the light and keep the strongest shadow." |
 | 0:35–0:55 | `accuracy-steps.png`: 6 mm, 3 mm, 0.75 mm and the reference, with the white difference maps | "But how big should each step be? With six-millimetre steps, a ray jumps right over thin folds and vessels, and seventeen percent of the surface looks wrong. At our standard step it's under one percent, compared with a reference taken at a twentieth of a millimetre." |
 | 0:55–1:15 | App recording: Ray step menu switched from 6 mm to 0.1875 mm. Then the three-row timing table | "Smaller steps cost time. But with Zafran's skipping, a step four times finer took fifty-two milliseconds on my laptop, against fifty-eight for the original renderer, with about a fifth of the error." |
 
@@ -35,7 +35,7 @@ long, cut "plain colour, then diffuse light, then a highlight, and finally shado
 | Every three quarters of a millimetre | 0.75 mm, `stepMM` | `landmark-view.js`, `standard` | Yes |
 | Halve five times | `refineSteps = 5` | `landmark-view.js`, `standard` | Yes |
 | More than eight hundred thousand rays | 2 panes of 640² = 819,200 pixels, at rest | Report, implementation | Yes |
-| Six shadow samples | Between 1.6 and 10.6 mm toward the light, darkest kept | `ACCURACY.md`, `landmark-shader.js` | Yes |
+| Six shadow samples | Between 1.6 and 10.6 mm toward the light, strongest occlusion kept (weighted by distance) | `ACCURACY.md`, `landmark-shader.js` | Yes |
 | Seventeen percent, under one percent | 16.97% at 6 mm, 0.95% at 0.75 mm, of surface pixels differing by at least 8 levels. 12 views, software rendering | Report, Table 3 (`accuracy.json`) | Yes |
 | A twentieth of a millimetre | Reference step 0.05 mm | `accuracy.json` | Yes |
 | Fifty-two against fifty-eight ms | 51.6 ms (0.1875 mm, skipping) and 58.3 ms (0.75 mm, no skipping), both 640² panes, one view, Sean's AMD Radeon laptop | `accuracy-times.json`, pull request #8 | **Update after the 23 December rerun** |
