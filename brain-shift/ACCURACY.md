@@ -43,27 +43,27 @@ Sean's laptop: integrated AMD Radeon graphics, Windows, Chrome 159. Median synch
 
 | Step (mm) | Every sample | With skipping | Speedup |
 |---:|---:|---:|---:|
-| 6 | 15.9 | 12.5 | 1.3× |
-| 3 | 23.4 | 13.9 | 1.7× |
-| 1.5 | 36.5 | 17.0 | 2.1× |
-| **0.75** | 58.3 | 23.7 | 2.5× |
-| 0.375 | 100.4 | 33.7 | 3.0× |
-| 0.1875 | 184.1 | 51.6 | 3.6× |
+| 6 | 14.9 | 12.2 | 1.2× |
+| 3 | 20.7 | 13.9 | 1.5× |
+| 1.5 | 32.6 | 17.3 | 1.9× |
+| **0.75** | 54.7 | 22.6 | 2.4× |
+| 0.375 | 93.2 | 32.0 | 2.9× |
+| 0.1875 | 169.1 | 47.5 | 3.6× |
 
-**Skipping can pay for accuracy.** A 0.1875 mm step with skipping took 51.6 ms. The original renderer, 0.75 mm without skipping, took 58.3 ms. The finer setting was faster in all six rounds, by 6 to 25%, and has about a fifth of the visible error. Time falls less than the sample count because shading, shadows and map lookups remain.
+**Skipping can pay for accuracy.** A 0.1875 mm step with skipping took 47.5 ms. The original renderer, 0.75 mm without skipping, took 54.7 ms. The finer setting was faster in all six rounds, taking 11 to 15% less time (medians per round), and has about a fifth of the visible error. Time falls less than the sample count because shading, shadows and map lookups remain.
 
 The rest was measured at 0.75 mm with skipping on:
 
 | Setting | Time (ms) |
 |---|---|
-| Shading: unlit / diffuse / no shadows / full | 15.7 / 18.0 / 17.9 / 22.9 |
-| Shadow samples: 1 / 2 / 3 / 6 / 12 / 24 | 19.8 / 20.7 / 21.1 / 23.4 / 29.4 / 39.6 |
-| Normals: forward / tetrahedral / central / Sobel | 22.2 / 22.0 / 23.5 / 35.1 |
+| Shading: unlit / diffuse / no shadows / full | 15.1 / 17.7 / 18.3 / 21.9 |
+| Shadow samples: 1 / 2 / 3 / 6 / 12 / 24 | 18.8 / 19.6 / 20.3 / 22.9 / 26.3 / 33.7 |
+| Normals: forward / tetrahedral / central / Sobel | 21.3 / 21.7 / 22.5 / 33.6 |
 
-- Twelve shadow samples cost about 6 ms more than six and cut the visible shadow error from 4.5% to 0.5%.
-- The 4-sample normals save about 1 ms over central differences and are less accurate, so they are not worth it here. Sobel adds about 12 ms.
+- Twelve shadow samples cost about 3 ms more than six and cut the visible shadow error from 4.5% to 0.5%.
+- The 4-sample normals save about 1 ms over central differences and are less accurate, so they are not worth it here. Sobel adds about 11 ms.
 
-This is one laptop and one view. An earlier run on it was disturbed partway and is not used. Raw times are in [accuracy-times.json](accuracy-times.json).
+This is one laptop and one view, measured on 22 December at commit `1c49b49` with the Balanced power plan, after the features were frozen. The run in pull request #8 was slower in 23 of 26 rows, by up to 18%, which looks like a different power state; it reached the same conclusions. A run before that was disturbed partway and is not used. Raw times are in [accuracy-times.json](accuracy-times.json).
 
 ## Shadow samples
 
