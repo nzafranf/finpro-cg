@@ -22,7 +22,7 @@ About 115 words. Point at teal on "here" and amber on "there". Pause on the two 
 | 0:00–0:15 | S3 shows a full fit. Fade out one pair, compare the two fields, then restore it before dropping another. | "How much of that bend depends on a single match? We leave one pair out, fit the field again, then put it back. We repeat that for every pair." |
 | 0:15–0:30 | Live viewer, After, pair 9, cut 0, warp 100%. Select All refits. Zoom in on the right pane, legend and readout. | "Here we have twelve pairs after resection, so we get twelve different fits. Yellow marks where they disagree most. At point nine, the spread is about two point eight millimetres." |
 | 0:30–0:44 | Click Omit pair 9. Hold on Change from full fit. Keep both panes visible. | "Now I leave out just pair nine. The MRI still uses all twelve pairs. Only the colours change. At this point, the prediction misses the MRI landmark by over ten millimetres." |
-| 0:44–1:03 | Cut to the real chart under Table 2. Highlight pair 9. Beside it show a separate result card, “Pair 9 excluded throughout” with “Spread 0.198 mm” and “Error 10.155 mm”. | "What if we keep pair nine out of every fit, then drop one more pair at a time? The spread drops to just a fifth of a millimetre. Yet our prediction using the other eleven pairs missed by ten." |
+| 0:44–1:03 | Cut to the real chart under Table 1. Highlight pair 9. Beside it show a separate result card, “Pair 9 excluded throughout” with “Spread 0.198 mm” and “Error 10.155 mm”. | "What if we keep pair nine out of every fit, then drop one more pair at a time? The spread drops to just a fifth of a millimetre. Yet our prediction using the other eleven pairs missed by ten." |
 | 1:03–1:15 | Return to Omit pair 9. Scrub warp to zero. Hold on the two matching panes before Zafran's ray diagram. | "So the colours tell us how sensitive the fit is. Even a group of very similar predictions can be wrong together." |
 
 About 150 words. Allow a beat for the click and another for the chart. If time is tight, shorten the
@@ -35,10 +35,10 @@ second row to "Yellow shows where the twelve fits disagree most. Here the spread
 | Three-dimensional grid | 144³ offsets per stage, fitted in 16 increments with a compact Wendland kernel | Report §3.2, `brain-shift/report.tex` | Yes |
 | Twelve pairs, twelve fits | RESECT Case 1 after resection, each refit retains 11 pairs | `brain-shift/sensitivity-results.json`, `after.rows` | Yes |
 | About 2.8 mm | RMS spread across all 12 refits at US point 9, 2.807 mm | Pair 9, `spread` | Yes |
-| Over 10 mm | Held-out error 10.1546245 mm, shown as 10.155 mm in Table 2 | Pair 9, `held` and `figures/fig-landmarks.pdf` | Yes |
+| Over 10 mm | Held-out error 10.1546245 mm, shown as 10.155 mm in Table 1 | Pair 9, `held` and `figures/fig-landmarks.pdf` | Yes |
 | A fifth of a millimetre | Nested RMS spread 0.198 mm. Hold out pair 9 throughout, then fit 11 models using 10 pairs each | Pair 9, `nested` and `brain-shift/SENSITIVITY.md` | Yes |
 
-Paths refer to `brain-shift-uncertainty`, commit `3a6c51c`. These results are independent of the timing rerun.
+Paths refer to `brain-shift-uncertainty`, data commit `3a6c51c`. Table numbers follow the rewritten paper on `main`. These results are independent of the timing rerun.
 
 **Don't claim**
 - That the slider reproduces the timing of surgery. It scales the lookup offsets between two endpoints.
