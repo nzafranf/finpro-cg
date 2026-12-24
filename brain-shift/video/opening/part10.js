@@ -56,8 +56,8 @@ function build() {
   });
   S.msTitle = label('frame time', .04, '#8f99a6', 6); S.msTitle.position.set(x0 + .15, yb + .08, 0);
   // the wall of 1,024 test views
-  const th = appTex;                              // a capture of the viewer itself stands in for each test view
-  S.wall = new THREE.InstancedMesh(new THREE.PlaneGeometry(.088, .088 * appTex.image.height / appTex.image.width), new THREE.MeshBasicMaterial({map: th, transparent: true, toneMapped: false, opacity: 0, depthWrite: false}), 1024);
+  const th = appTex.clone(), ar = appTex.image.height / appTex.image.width; th.needsUpdate = true; th.repeat.set(ar, 1); th.offset.set((1 - ar) / 2, 0);   // a square crop of a viewer capture stands in for each test view
+  S.wall = new THREE.InstancedMesh(new THREE.PlaneGeometry(.088, .088), new THREE.MeshBasicMaterial({map: th, transparent: true, toneMapped: false, opacity: 0, depthWrite: false}), 1024);
   S.wallPos = []; for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) S.wallPos.push(V(A0.x + (i - 15.5) * .092, A0.y + .25 + (j - 15.5) * .092, -.9));
   G.add(S.wall);
   S.wallL = label('1,024 test views \u00b7 0 pixels changed', .1, '#9ff3ea', 16); S.wallL.position.set(A0.x, A0.y + 1.85, -.6);

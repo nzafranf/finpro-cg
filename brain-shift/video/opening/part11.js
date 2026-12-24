@@ -78,7 +78,7 @@ function update(t) {
   // labels, one at a time, held in front of the camera near the top of the frame
   const fwd = V(); O.camera.getWorldDirection(fwd); const up = O.camera.up.clone().applyQuaternion(O.camera.quaternion);
   const hud = O.camera.position.clone().addScaledVector(fwd, .3).addScaledVector(up, .085);
-  [S.L1, S.L2, S.L3, S.L4].forEach(l => { l.position.copy(hud); l.scale.set(l.userData.w * .014, .014, 1); }); S.L5.position.copy(hud); S.L5.scale.set(S.L5.userData.w * .016, .016, 1);
+  [S.L1, S.L2, S.L3, S.L4, S.L5].forEach(l => { const h = Math.min(.014, .17 / l.userData.w); l.position.copy(hud); l.scale.set(l.userData.w * h, h, 1); });
   alpha(S.L1, win(t, T.patient - .2, T.patient + .3, T.estimate - .2, T.estimate + .2));
   alpha(S.L2, win(t, T.dozen - .1, T.dozen + .4, T.after - .4, T.after));
   alpha(S.L3, win(t, T.shift - .1, T.shift + .4, T.sens - .5, T.sens - .1));
