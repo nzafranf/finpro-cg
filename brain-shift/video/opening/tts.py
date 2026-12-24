@@ -31,7 +31,18 @@ LINES = {
 }
 
 
-async def say(text, path):
+async def say(text, path, tries=8):
+    for n in range(tries):                # the service sometimes drops a connection: wait and retry
+        try:
+            return await say_once(text, path)
+        except Exception as e:
+            if n == tries - 1:
+                raise
+            print(f"  tts retry {n + 1}: {type(e).__name__}", file=sys.stderr)
+            await asyncio.sleep(4 + 6 * n)
+
+
+async def say_once(text, path):
     words = []
     c = edge_tts.Communicate(text, VOICE, rate=RATE, boundary="WordBoundary")
     with open(path, "wb") as f:
