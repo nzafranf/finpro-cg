@@ -12,8 +12,8 @@ const {V, prog, win, sm, io, outc, alpha} = O;
 const PI = Math.PI, lerp = (a, b, k) => a + (b - a) * k;
 const N = 48, W = BOX.x / N, STEP = BOX.x / 192 * .75, THR = 60, REACH = 2;
 // word times on the part clock (from tts words.json)
-const T = {ray: .6, every: 4.6, empty: 8.6, n110: 13.4, map: 17.2, bricks: 19.9, mm4: 21.5, stores: 23.6, nearest: 26.6,
-  three: 29.8, closer: 31.4, jump: 34.6, lands: 38.4, same: 43.0, catch: 50.2, bend: 53.6, show: 56.0, every2: 58.6, all: 62.6, end: 67};
+const T = {ray: 1.4, every: 3.7, empty: 9.98, n110: 13.75, map: 18.22, bricks: 20.6, mm4: 21.42, stores: 24.85, nearest: 25.59,
+  three: 31.54, closer: 32.85, jump: 35.25, lands: 39.59, same: 43.89, catch: 50.76, bend: 53.63, show: 56.23, every2: 59.88, all: 62.13, end: 67};
 let S = {};
 
 function label(txt, hgt, color = '#e6edf3', w = 4) {

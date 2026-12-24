@@ -1,0 +1,17 @@
+[
+ [0.6, "To draw one pixel, we send a ray into the scan and check for the brain surface every three quarters of a millimetre."],
+ [8.3, "But most of those checks land in empty space and find nothing."],
+ [12.4, "On average, that's about a hundred and ten checks for every pixel."],
+ [17.3, "So we prepare a map first."],
+ [19.6, "We cut the volume into bricks, four millimetres wide."],
+ [23.6, "Each brick stores one number: how far away the nearest brick is that might contain the surface."],
+ [30.5, "If that number is three, every brick closer than three is empty, and the ray can jump over them."],
+ [38.6, "The ray always lands on one of the original sample points."],
+ [43.0, "So it finds the same surface, and draws the same picture."],
+ [50.3, "There's a catch: our brain moves."],
+ [53.2, "When we bend the scan, an empty brick can suddenly show brain."],
+ [57.8, "So for each brick, we work out everywhere the warp could make it look, and only call it empty if all of that is empty."],
+ [67.3, "The checks drop from about a hundred and ten per pixel to six."],
+ [72.8, "On one test laptop, a frame went from fifty-five milliseconds to twenty-three."],
+ [79.8, "And in more than a thousand test views, not a single pixel changed."]
+]

@@ -1,0 +1,9 @@
+[
+ [1.0, "Some limits."],
+ [2.6, "We used one patient, and the movement you see is an estimate from about a dozen matched points, not a new scan."],
+ [11.0, "After resection, a simple shift was more accurate than our warp."],
+ [16.4, "And the sensitivity colours show how much the fit depends on each point, not how confident we should be."],
+ [24.0, "So this viewer helps you look at where the brain may have moved."],
+ [28.4, "It doesn't diagnose."],
+ [40.6, "Thank you."]
+]
