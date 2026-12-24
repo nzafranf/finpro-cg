@@ -24,7 +24,8 @@ function field(p, skip = -1) {
   return sw > 0 ? s.multiplyScalar(Math.min(1, sw) / sw) : s;
 }
 function label(txt, hgt, color = '#e6edf3', w = 10) {
-  const c = document.createElement('canvas'); c.width = 64 * w; c.height = 64; const x = c.getContext('2d');
+  const c = document.createElement('canvas'), m = c.getContext('2d'); m.font = '600 40px "Segoe UI","DejaVu Sans",Arial';
+  w = Math.max(w, Math.ceil((m.measureText(txt).width + 48) / 64)); c.width = 64 * w; c.height = 64; const x = c.getContext('2d');
   x.font = '600 40px "Segoe UI","DejaVu Sans",Arial'; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 32 * w, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false}));
