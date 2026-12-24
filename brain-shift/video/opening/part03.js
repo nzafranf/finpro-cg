@@ -86,14 +86,14 @@ function build() {
   }
   S.P = V(C0.x - BOX.x / 2 + (ci + .5) * cell, y, C0.z + BOX.z / 2 - (cj + .5) * cell); S.cell = cell;
   S.nums = []; for (let i = -2; i <= 1; i++) for (let j = -2; j <= 1; j++) {
-    const m = S.cubes.find(c => c.userData.ij[0] === i && c.userData.ij[1] === j), s = label(m.userData.v.toFixed(2), cell * .42, '#e6edf3', 2.2);
+    const m = S.cubes.find(c => c.userData.ij[0] === i && c.userData.ij[1] === j), s = label(m.userData.v.toFixed(2), cell * .95, '#e6edf3', 2.2);
     s.userData.base = m.position.clone(); s.userData.cube = m; G.add(s); S.nums.push(s);
   }
   // "one millimetre apart": a dimension line between two neighbouring values
   const a = S.P.clone().add(V(-cell * 2.5, .012, cell * 2.6)), b = a.clone().add(V(cell, 0, 0));
   S.dim = new THREE.Group(); S.dim.add(rod(a, b, .0006, basic(WHITE)), rod(a.clone().add(V(0, -.003, 0)), a.clone().add(V(0, .003, 0)), .0005, basic(WHITE)),
     rod(b.clone().add(V(0, -.003, 0)), b.clone().add(V(0, .003, 0)), .0005, basic(WHITE)));
-  const dl = label('1 mm', cell * .5, '#ffffff', 2.4); dl.position.copy(a.clone().lerp(b, .5)).add(V(0, .006, 0)); S.dim.add(dl); G.add(S.dim);
+  const dl = label('1 mm', cell * .9, '#ffffff', 2.4); dl.position.copy(a.clone().lerp(b, .5)).add(V(0, .009, 0)); S.dim.add(dl); G.add(S.dim);
 
   // bisection: five midpoints between the last empty sample and the first bright one
   S.bis = []; let lo = S.prev.clone(), hi = S.hit.clone();
@@ -129,7 +129,7 @@ function update(t) {
   if (!KEYS) {
     const P = S.P, H = S.hit;
     KEYS = [[0, V(2.4, 2.35, 2.5), C0], [3.0, V(2.0, 2.15, 2.7), C0.clone().add(V(.15, 0, 0))],
-      [4.6, P.clone().add(V(.2, .2, .26)), P], [9.6, P.clone().add(V(.16, .15, .22)), P],
+      [4.6, P.clone().add(V(.1, .11, .14)), P], [9.6, P.clone().add(V(.12, .12, .17)), P],
       [12.6, V(3.1, 2.1, 1.7), V(1.1, 1.25, 0)], [16.5, V(2.7, 1.85, 1.2), V(1.25, C0.y, 0)],
       [21.5, V(2.05, 1.62, .78), H.clone().add(V(.35, 0, 0))], [26.5, H.clone().add(V(.22, .17, .28)), H],
       [31.5, H.clone().add(V(.16, .12, .2)), H], [33.6, H.clone().add(V(.045, .05, .065)), S.prev.clone().lerp(H, .5)],
@@ -138,7 +138,7 @@ function update(t) {
   }
   camAt(t);
   // volume, triangles, single slice
-  alpha(S.vol, (1 - .85 * win(t, 3.6, 4.6, 9.4, 12.0)) * (1 - .8 * win(t, 30.5, 32.5, 42, 45)));
+  alpha(S.vol, (1 - .85 * win(t, 3.6, 4.6, 9.4, 12.0)) * (1 - .6 * win(t, 24.5, 27.0, 44, 45.5)) * (1 - .8 * win(t, 30.5, 32.5, 42, 45)));
   alpha(S.one, win(t, 30.5, 32.5, 42, 45));
   const td = prog(t, 1.85, 2.7, x => Math.min(1, Math.max(0, x)));
   alpha(S.tri, prog(t, .2, 1.0) * (1 - td)); S.tri.scale.setScalar(1 + .25 * td);
@@ -158,7 +158,7 @@ function update(t) {
   S.ray.visible = rayK > 0 && t < 46.6; S.ray.material.opacity = .9 * (1 - prog(t, 44.5, 46.2));
   const nB = S.beads.length, tb0 = 18.0, tb1 = 23.2;
   S.beadM.forEach((m, k) => { const tk = k === nB - 1 ? 23.9 : tb0 + (tb1 - tb0) * k / Math.max(1, nB - 2);
-    pop(m, prog(t, tk, tk + .22, outc)); m.material.opacity = 1 - prog(t, 44.5, 46.2); m.material.transparent = true; if (t > 46.2) m.visible = false; });
+    pop(m, prog(t, tk, tk + .22, outc), 1 - .7 * win(t, 31.0, 33.0, 43.5, 45.0)); m.material.opacity = 1 - prog(t, 44.5, 46.2); m.material.transparent = true; if (t > 46.2) m.visible = false; });
   S.hitGlow.material.opacity = .7 * win(t, 23.9, 24.3, 31.0, 33.0);
   S.outline.material.opacity = win(t, 24.95, 25.6, 44.5, 46.0);
   // the last step, halved five times
@@ -180,10 +180,25 @@ function update(t) {
 window.DURATION = 60;
 window.frame = t => { update(t); O.render(); return O.renderer.domElement.toDataURL('image/png'); };
 window.show = t => { if (S.vol) update(t); O.render(); };          // the opening calls show(0) before build()
-kitReady.then(() => {
-  build();
-  // the picture on the screen: a crop of our viewer's render (app.png)
-  const img = O.renderer && document.createElement('canvas'); img.width = img.height = 512; const x = img.getContext('2d');
-  import('./kit.js').then(K => { const a = K.appImg; x.drawImage(a, a.width * .07, a.height * .12, a.width * .4, a.width * .4, 0, 0, 512, 512);
-    const t = new THREE.CanvasTexture(img); t.colorSpace = THREE.SRGBColorSpace; screenMat.uniforms.map.value = t; window.ready = true; });
-}).catch(e => { window.__error = String(e); });
+// the picture on the screen: rendered here from the same real volume, one ray per pixel, simple diffuse light
+function picture(N = 128) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), img = x.createImageData(N, N);
+  const L = V(.6, .7, .4).normalize();
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const d = S.px(i, j, N).sub(S.cam).normalize(); let col = [10, 16, 24];
+    for (let k = 0; k < 260; k++) {
+      const q = S.cam.clone().addScaledVector(d, .4 + k * .009);
+      if (Math.abs(q.x - C0.x) > BOX.x / 2 || Math.abs(q.z - C0.z) > BOX.z / 2 || Math.abs(q.y - C0.y) > BOX.y / 2) continue;
+      if (val(q) > THR) {
+        const e = .012, ey = BOX.y / 23;
+        const n = V(val(q.clone().add(V(e, 0, 0))) - val(q.clone().add(V(-e, 0, 0))), (val(q.clone().add(V(0, ey, 0))) - val(q.clone().add(V(0, -ey, 0)))) * .5,
+          val(q.clone().add(V(0, 0, e))) - val(q.clone().add(V(0, 0, -e)))).multiplyScalar(-1);
+        const lam = n.length() > 1e-6 ? Math.max(0, n.normalize().dot(L)) : .5, b = .3 + .7 * lam;
+        col = [235 * b, 150 * b, 135 * b]; break;
+      }
+    }
+    const o = ((N - 1 - j) * N + i) * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t;
+}
+kitReady.then(() => { build(); screenMat.uniforms.map.value = picture(); window.ready = true; }).catch(e => { window.__error = String(e); });
