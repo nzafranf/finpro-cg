@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 W, H, FPS = 1920, 1080, 30
 AMBER, TEAL, WHITE = (255, 178, 62), (34, 211, 197), (255, 255, 255)
-COVER = [(56, 992, 376, 1050), (56, 38, 406, 100)]           # speaker name and chapter tag
+COVER = [(40, 984, 720, 1058), (56, 38, 406, 100)]           # speaker name and chapter tag
 BG = (4, 8, 14)
 
 
