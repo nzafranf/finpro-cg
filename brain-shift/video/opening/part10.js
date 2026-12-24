@@ -142,8 +142,8 @@ function update(t) {
     S.vals[i].position.copy(p).add(V(0, Math.max(.2, r + .08), 0)); S.names[i].position.copy(p).add(V(0, -Math.max(.2, r + .08), 0));
   });
   setStage(m < .5 ? 'before resection \u00b7 15 points' : 'after resection \u00b7 12 points'); alpha(S.stage, E);
-  // the best one glows: our warp before ("one point four"), one shift after ("two point nine")
-  const g1 = win(t, T.p14, T.p14 + .3, T.after - 1, T.after), g2 = win(t, T.p29 - .1, T.p29 + .3, T.end - .2, T.end + 1);
+  // the best of the three glows after resection only ("two point nine"); before resection a rigid fit, not shown, is lowest (1.403 mm)
+  const g1 = 0, g2 = win(t, T.p29 - .1, T.p29 + .3, T.end - .2, T.end + 1);
   S.best.position.copy(g2 > g1 ? S.cols[1] : S.cols[2]); S.best.material.opacity = .45 * Math.max(g1, g2);
   S.best.scale.setScalar(.25 + 2.2 * (g2 > g1 ? ERR.after[1] : ERR.before[2]) * MMS * 2);
   // "three point six": our warp's ring pulses
