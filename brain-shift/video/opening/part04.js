@@ -31,8 +31,9 @@ const sliceMat = new THREE.ShaderMaterial({
       vec2 Q = P + t * (sw > 0. ? s * min(1., sw) / sw : vec2(0.));
       vec2 uv = vec2((Q.x - c0.x) / box.x + .5, -(Q.y - c0.y) / box.y + .5);
       float g = texture2D(map, off + clamp(uv, .002, .998) * rep).r;
-      g += blobA * exp(-dot(Q - blob, Q - blob) / .00045);
-      gl_FragColor = vec4(vec3(g) * vec3(.93, .97, 1.), opacity * clamp(g * 1.6, .0, 1.) * .9);
+      float b = blobA * exp(-dot(Q - blob, Q - blob) / .00045);
+      vec3 col = vec3(g * .72) * vec3(.93, .97, 1.) + b * vec3(1., .93, .8);
+      gl_FragColor = vec4(col, opacity * clamp(g * 1.6 + b, .0, 1.) * .92);
     }`,
 });
 
@@ -103,7 +104,7 @@ function camAt(t) {
 function update(t) {
   O.update(26.45); hideWorld(); O.veil.material.opacity = 0;
   const T = S.T, A = S.A, M = T.clone().lerp(A, .5);
-  if (!KEYS) KEYS = [[0, V(3.0, 1.95, 1.45), V(.6, Y, 0)], [3.4, V(2.4, 1.75, 1.0), T.clone().add(V(.2, 0, 0))],
+  if (!KEYS) KEYS = [[0, V(2.45, 1.72, 1.05), V(.45, Y, 0)], [3.4, V(2.2, 1.66, .85), T.clone().add(V(.2, 0, 0))],
     [6.6, T.clone().add(V(.35, .45, .5)), M], [10.5, V(2.05, 1.48, .3), T],
     [12.6, T.clone().add(V(.12, .42, .34)), M], [22.5, T.clone().add(V(.1, .36, .3)), M],
     [27.5, T.clone().add(V(.3, .75, .65)), T.clone().add(V(.02, 0, .02))], [34.8, T.clone().add(V(.25, .62, .55)), T.clone().add(V(.04, 0, .04))],
