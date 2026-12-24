@@ -41,11 +41,11 @@ def bandnoise(n, f0, f1):                 # noise swept through a band, via FFT 
 def t_(d): return np.arange(int(d * SR)) / SR
 
 
-def hum(d, gain=.05, **_):
+def hum(d, gain=.05, a=.8, **_):
     t = t_(d)
     x = .6 * np.sin(2 * np.pi * 50 * t) + .3 * np.sin(2 * np.pi * 100 * t) + .12 * np.sin(2 * np.pi * 150 * t)
     air = np.convolve(rng.standard_normal(len(t)), np.ones(60) / 60, 'same') * 3
-    return gain * (x * .5 + air * .5) * env(len(t), .8, .8)
+    return gain * (x * .5 + air * .5) * env(len(t), a, .8)
 
 
 def beep(d=.11, f=980, gain=.07, **_):
@@ -81,11 +81,11 @@ def pop(d=.22, f=660, gain=.08, **_):
     return gain * np.sin(2 * np.pi * np.cumsum(sweep) / SR) * np.exp(-t * 16) * env(len(t), .002, .04)
 
 
-def pad(d=12, root=110, gain=.06, **_):
+def pad(d=12, root=110, gain=.06, r=2.5, **_):
     t = t_(d); x = np.zeros_like(t)
     for k, (m, a) in enumerate([(1, 1), (1.5, .6), (2, .5), (2.52, .35), (3, .25)]):
         x += a * np.sin(2 * np.pi * root * m * t + .3 * np.sin(2 * np.pi * (.13 + .05 * k) * t))
-    return gain * x / 2.7 * env(len(t), 2.5, 2.5)
+    return gain * x / 2.7 * env(len(t), 2.5, r)
 
 
 def shimmer(d=6, gain=.05, **_):
@@ -124,17 +124,23 @@ def write(path, st):
 
 
 def part02():
-    """Times on the final part 2 clip (37 s): probe 0-6.5, real panes 6-24, glass block with the pairs 23.5-37."""
-    c = [(0, 'hum', dict(d=6.8, gain=.05))]
-    c += [(.25 + k, 'beep', dict(gain=.045)) for k in range(6)]
-    c += [(.3, 'whoosh', dict(d=1.7, f0=250, f1=1200, gain=.12, pan=.3)), (2.0, 'tock', dict(gain=.18))]
-    c += [(2.15 + .62 * k, 'ping', dict(gain=.04, pan=.2 * np.sin(k))) for k in range(7)]
-    c += [(2.1, 'hiss', dict(d=4.2, gain=.022))]
-    c += [(5.9, 'whoosh', dict(d=.9, f0=500, f1=3500, gain=.13)), (6.45, 'tick', {}), (13.75, 'whoosh', dict(d=.6, f0=800, f1=3000, gain=.07)), (14.05, 'tick', {}), (6.2, 'pad', dict(d=17.8, root=82, gain=.03))]
-    c += [(23.3, 'whoosh', dict(d=1.2, f0=1800, f1=300, gain=.12)), (24.0, 'pad', dict(d=13.0, root=98, gain=.055))]
-    c += [(27.4 + .17 * k, 'pop', dict(f=520 + 12 * k, gain=.06, pan=-.3)) for k in range(12)]
-    c += [(29.8 + .16 * k, 'pop', dict(f=880 + 15 * k, gain=.05, pan=.3)) for k in range(12)]
-    c += [(26.6, 'shimmer', dict(d=7.2, gain=.035)), (32.6, 'tick', dict(f=2600)), (32.9, 'tick', dict(f=2900))]
+    """Times on the final part 2 clip (37 s): probe 0-6.5, real panes 6-24, glass block with the pairs 23.5-37.
+    Cues follow the narration's words (tts.py word times). Nothing fades at either end: parts are stitched later."""
+    c = [(0, 'hum', dict(d=6.8, gain=.05, a=.05))]
+    c += [(.25 + k, 'beep', dict(gain=.04)) for k in range(6)]
+    c += [(.3, 'whoosh', dict(d=1.7, f0=200, f1=700, gain=.04, pan=.3)), (2.0, 'tock', dict(gain=.16))]
+    c += [(3.67 + .62 * k, 'ping', dict(gain=.04, pan=.2 * np.sin(k))) for k in range(5)]     # the fan opens on "ultrasound"
+    c += [(3.6, 'hiss', dict(d=3.0, gain=.02))]
+    c += [(5.9, 'whoosh', dict(d=.9, f0=300, f1=1400, gain=.045)), (6.2, 'pad', dict(d=17.8, root=82, gain=.03))]
+    # the blinks on the real panes, and soft swishes under the camera moves
+    c += [(t, 'tick', dict(f=f, gain=.07)) for t, f in [(10.09, 2600), (10.2, 2900), (11.59, 2600), (13.05, 2900), (14.92, 2600),
+                                                         (17.46, 2600), (17.5, 2900), (19.5, 2600), (21.73, 2600)]]
+    c += [(t, 'whoosh', dict(d=.7, f0=250, f1=900, gain=.025)) for t in (11.3, 12.7, 14.3, 17.3, 18.8)]
+    c += [(23.3, 'whoosh', dict(d=1.2, f0=900, f1=200, gain=.045)), (24.0, 'pad', dict(d=13.3, root=98, gain=.055, r=.05))]
+    c += [(27.0, 'tick', dict(f=1800, gain=.05))]                                               # the slices brighten on "scan"
+    c += [(27.5 + .1 * k, 'pop', dict(f=520 + 12 * k, gain=.055, pan=-.3)) for k in range(12)]   # amber on "before"
+    c += [(29.25 + .1 * k, 'pop', dict(f=880 + 15 * k, gain=.045, pan=.3)) for k in range(12)]   # teal on "matched"
+    c += [(28.6, 'shimmer', dict(d=6.0, gain=.03)), (34.0, 'tick', dict(f=2600)), (34.3, 'tick', dict(f=2900))]
     return c, 37.0
 
 
