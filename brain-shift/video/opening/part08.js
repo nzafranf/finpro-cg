@@ -16,7 +16,7 @@ function label(txt, hgt, color = '#c9d3de', w = 4) {
   const c = document.createElement('canvas'); c.width = 64 * w; c.height = 64; const x = c.getContext('2d');
   x.font = '600 40px "Segoe UI","DejaVu Sans",Arial'; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 32 * w, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthTest: false, toneMapped: false})); s.scale.set(hgt * w, hgt, 1); s.renderOrder = 14; return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthTest: false, toneMapped: false})); s.scale.set(hgt * w, hgt, 1); s.renderOrder = 14; s.material.userData.alwaysClear = true; return s;
 }
 function mkArrow(color, r = .0012) {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8), basic(color, .95)), head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 9, 12), basic(color, .95));

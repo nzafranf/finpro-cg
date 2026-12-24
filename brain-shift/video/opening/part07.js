@@ -8,7 +8,7 @@ import {G, TEAL, AMBER, WHITE, GREY, YEL, basic, rod, bead, glow, num3D, block, 
   kitReady, hideWorld, cameraBody} from './kit.js';
 const {V, prog, win, sm, io, outc, alpha} = O;
 const PI = Math.PI, lerp = (a, b, k) => a + (b - a) * k;
-const THR = 70, EX = .03, EY = BOX.y / 23;
+const THR = 70, EX = .04, EY = BOX.y / 23;
 let S = {};
 
 function mkArrow(color, r = .0012, o = .95) {
@@ -36,7 +36,7 @@ function hitAlong(a, d, step = .004) {
 
 function build() {
   S.vol = block({opacity: .03}); G.add(S.vol);
-  S.one = block({only: SL, opacity: .5}); G.add(S.one);
+  S.one = block({only: SL, opacity: .3}); G.add(S.one);
   const y = sliceY(SL);
   S.cam = V(3.05, y, -.05);
   S.camBody = cameraBody(S.cam, V(0, y, -.05)); G.add(S.camBody);
@@ -57,14 +57,14 @@ function build() {
 
   // "which way?": a grey arrow that cannot decide
   S.qa = mkArrow(0x9aa4b2, .0011);
-  S.valLbl = num3D(String(val(S.hit)), S.hit.clone().add(V(0, .03, 0)), .03, '#9ff3ea'); S.valLbl.renderOrder = 14; S.valLbl.material.depthTest = false; G.add(S.valLbl);
+  S.valLbl = num3D(String(val(S.hit)), S.hit.clone().add(V(0, .03, 0)), .03, '#9ff3ea'); S.valLbl.renderOrder = 14; S.valLbl.material.depthTest = false; S.valLbl.material.userData.alwaysClear = true; G.add(S.valLbl);
 
   // the six neighbours, in pairs along x, z, then up/down a slice
   const offs = [[V(EX, 0, 0), V(-EX, 0, 0)], [V(0, 0, EX), V(0, 0, -EX)], [V(0, EY, 0), V(0, -EY, 0)]];
   S.nb = offs.map(pr => pr.map(o => {
     const p = S.hit.clone().add(o), v = val(p), b = v / 255, col = new THREE.Color(.25 + .75 * b, .25 + .75 * b, .28 + .72 * b);
     const m = bead(p, .0035 + .004 * b, col); const lk = rod(S.hit, p, .0006, basic(0x8f99a6, .7));
-    const lb = num3D(String(v), p.clone().add(V(0, .014, 0)), .016, '#e6edf3'); lb.material.depthTest = false; lb.renderOrder = 14;
+    const lb = num3D(String(v), S.hit.clone().addScaledVector(o, 1.55).add(V(0, .006, 0)), .02, '#e6edf3'); lb.material.depthTest = false; lb.renderOrder = 14; lb.material.userData.alwaysClear = true;
     G.add(m, lk, lb); return {m, lk, lb};
   }));
   S.g = grad(S.hit); S.nrm = S.g.clone().multiplyScalar(-1).normalize();
@@ -73,23 +73,23 @@ function build() {
   S.disc.position.copy(S.hit); S.disc.quaternion.setFromUnitVectors(V(0, 0, 1), S.nrm); G.add(S.disc);
 
   // the light, and a strip of real hits around the first, each lit by max(0, n . l)
-  S.L = S.hit.clone().add(V(.32, .42, -.2));
-  S.lamp = glow(S.L, .12, 0xfff2c8, 0); S.lampB = bead(S.L, .008, 0xfff2c8); G.add(S.lamp, S.lampB);
+  S.L = S.hit.clone().add(V(.2, .26, -.12));
+  S.lamp = glow(S.L, .14, 0xfff2c8, 0); S.lampB = bead(S.L, .011, 0xfff2c8); G.add(S.lamp, S.lampB);
   S.strip = [];
   for (let k = -9; k <= 9; k++) {
-    const e2 = enter.clone().add(V(0, 0, k * .014)), p = hitAlong(e2, dir); if (!p) continue;
+    const e2 = enter.clone().add(V(0, 0, k * .02)), p = hitAlong(e2, dir); if (!p) continue;
     const nn = grad(p).multiplyScalar(-1).normalize(), l = S.L.clone().sub(p).normalize(), sh = Math.max(0, nn.dot(l));
-    const m = bead(p, .0042, 0x3a4048); const lr = rod(S.L, p, .0005, basic(0xfff2c8, .5)); const ar = mkArrow(TEAL, .0007, .8);
+    const m = bead(p, .0065, 0x3a4048); const lr = rod(S.L, p, .0007, basic(0xfff2c8, .5)); const ar = mkArrow(TEAL, .0009, .8);
     G.add(m, lr); S.strip.push({p, nn, sh, m, lr, ar, k: S.strip.length});
   }
 }
 
 function camAt(t) {
   const h = S.hit, keys = [[0, V(.62, .34, .55)], [6.6, V(.42, .26, .42)], [8.0, V(.17, .11, .15)], [11.2, V(.16, .1, .14)], [12.4, V(.2, .13, .2)],
-    [15.4, V(.24, .15, .22)], [17.6, V(.52, .44, .38)], [20.3, V(.58, .48, .42)]];
+    [15.4, V(.24, .15, .22)], [17.6, V(.34, .3, .36)], [20.3, V(.37, .32, .39)]];
   let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
   const [ta, a] = keys[i], [tb, b] = keys[i + 1], k = io(Math.min(1, Math.max(0, (t - ta) / (tb - ta))));
-  const look = h.clone().add(V(0, 0, 0).lerp(V(.05, .1, -.02), prog(t, 15.4, 17.6)));
+  const look = h.clone().add(V(0, 0, 0).lerp(V(.06, .08, -.03), prog(t, 15.4, 17.6)));
   O.camera.position.copy(h).add(a.clone().lerp(b, k)); O.camera.lookAt(look);
 }
 
@@ -123,7 +123,7 @@ function update(t) {
     grow(s.lr, S.L, s.p, r); s.lr.material.opacity = .45 * (1 - .6 * prog(t, t0 + .6, t0 + 1.4));
     alpha(s.m, prog(t, 15.4, 15.9)); const b = .12 + .88 * s.sh * lit, c = new THREE.Color(.22, .25, .29).lerp(new THREE.Color(1, .93, .78), b);
     s.m.material.color.copy(c); s.m.scale.setScalar(1 + .4 * lit * s.sh);
-    setArrow(s.ar, s.p, s.nn.clone().multiplyScalar(.035), prog(t, t0 + .1, t0 + .4) * .8);
+    setArrow(s.ar, s.p, s.nn.clone().multiplyScalar(.045), prog(t, t0 + .1, t0 + .4) * .8);
   });
 }
 window.DURATION = 20.3;
