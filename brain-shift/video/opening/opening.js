@@ -47,7 +47,13 @@ function stroke(pts, color, px, o = {}) {
   const l = new Line2(g, m); l.renderOrder = o.order ?? 2; l.frustumCulled = false;
   return l;
 }
-function setPts(l, pts) { l.userData.empty = pts.length < 2; l.visible = !l.userData.empty; if (!l.userData.empty) l.geometry.setPositions(flat(pts)); }
+function setPts(l, pts) {
+  l.userData.empty = pts.length < 2; l.visible = !l.userData.empty;
+  if (l.userData.empty) return;
+  // three.js caches an instanced geometry's segment count on first draw, so a line that grows needs a new geometry
+  if (l.userData.n !== pts.length) { l.geometry.dispose(); l.geometry = new LineGeometry(); l.userData.n = pts.length; }
+  l.geometry.setPositions(flat(pts));
+}
 function alpha(obj, a) {             // fade a whole group; remembers each material's own opacity
   obj.traverse(o => {
     if (!o.material) return;
