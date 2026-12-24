@@ -46,8 +46,8 @@ function build() {
     const m = new THREE.Mesh(new THREE.TubeGeometry(cv, 30, .0025, 6), basic(0x9ff3ea, .9)); G.add(m); return m; });
   S.l1 = label('original renderer', .05, '#c9d3de', 8); S.l1.position.set(x0 + .36, y1 + .07, 0);
   S.l2 = label('with skipping', .05, '#9ff3ea', 8); S.l2.position.set(x0 + .3, y2 + .07, 0);
-  S.c1 = label('', .06, '#e6edf3', 8); S.c1.position.set(x1 + .38, y1, 0);
-  S.c2 = label('6.0 samples / pixel', .06, '#9ff3ea', 8); S.c2.position.set(x1 + .38, y2, 0);
+  S.c1 = label('', .06, '#e6edf3', 8); S.c1.position.set(x1 - .3, y1 + .075, 0);
+  S.c2 = label('6.0 samples / pixel', .06, '#9ff3ea', 8); S.c2.position.set(x1 - .3, y2 + .085, 0);
   // frame time bars, to scale: 54.7 and 22.6 ms
   const msW = 1.2 / 54.7, yb = A0.y - .34;
   S.bars = [[54.7, '#c9d3de', 0x9aa4b2], [22.6, '#9ff3ea', TEAL]].map(([ms, css, col], i) => {
@@ -57,10 +57,10 @@ function build() {
   S.msTitle = label('frame time', .04, '#8f99a6', 6); S.msTitle.position.set(x0 + .15, yb + .08, 0);
   // the wall of 1,024 test views
   const th = sliceTex.clone(); th.needsUpdate = true; th.repeat.set(1 / 6, 1 / 4); th.offset.set(0, 1 - 3 / 4);
-  S.wall = new THREE.InstancedMesh(new THREE.PlaneGeometry(.05, .05), new THREE.MeshBasicMaterial({map: th, transparent: true, toneMapped: false, opacity: 0, depthWrite: false}), 1024);
-  S.wallPos = []; for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) S.wallPos.push(V(A0.x + (i - 15.5) * .058, A0.y + (j - 15.5) * .058, -.9));
+  S.wall = new THREE.InstancedMesh(new THREE.PlaneGeometry(.088, .088), new THREE.MeshBasicMaterial({map: th, transparent: true, toneMapped: false, opacity: 0, depthWrite: false}), 1024);
+  S.wallPos = []; for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) S.wallPos.push(V(A0.x + (i - 15.5) * .092, A0.y + .25 + (j - 15.5) * .092, -.9));
   G.add(S.wall);
-  S.wallL = label('1,024 test views \u00b7 0 pixels changed', .07, '#9ff3ea', 12); S.wallL.position.set(A0.x, A0.y + 1.0, -.6);
+  S.wallL = label('1,024 test views \u00b7 0 pixels changed', .1, '#9ff3ea', 16); S.wallL.position.set(A0.x, A0.y + 1.85, -.6);
 
   // ---- accuracy: hide one point, predict it from the others; three ways, error spheres to scale
   S.cols = [-1, 0, 1].map(i => B0.clone().add(V(i * .5, 0, 0)));
@@ -82,7 +82,7 @@ function build() {
 
 function camAt(t) {
   const keys = [[0, A0.clone().add(V(-.1, .35, 2.4)), A0.clone().add(V(0, .05, 0))], [T.half - .3, A0.clone().add(V(.15, .2, 2.0)), A0.clone().add(V(.1, -.05, 0))],
-    [T.identical - .6, A0.clone().add(V(.1, .1, 2.0)), A0.clone().add(V(.1, -.1, 0))], [T.identical + 2.2, A0.clone().add(V(0, .3, 3.3)), A0.clone().add(V(0, .2, -.4))],
+    [T.identical - .6, A0.clone().add(V(.1, .1, 2.0)), A0.clone().add(V(.1, -.1, 0))], [T.identical + 2.2, A0.clone().add(V(0, .5, 4.6)), A0.clone().add(V(0, .45, -.6))],
     [T.warp + .6, B0.clone().add(V(.3, .35, 1.6)), S.hid.clone()], [T.others + .8, B0.clone().add(V(.35, .3, 1.45)), S.hid.clone()],
     [T.before + .8, B0.clone().add(V(0, .25, 1.75)), B0.clone()], [T.after, B0.clone().add(V(-.15, .3, 1.7)), B0.clone()],
     [T.end, B0.clone().add(V(.15, .3, 1.6)), B0.clone()]];
@@ -96,26 +96,26 @@ let lastC1 = '';
 function update(t) {
   O.update(26.45); hideWorld(); O.veil.material.opacity = 0;
   camAt(t);
-  const A = 1 - prog(t, T.identical + 2.6, T.warp);          // the speed stage, fading as we move to accuracy
+  const A = 1 - prog(t, T.identical + 2.6, T.warp), lanesA = A * (1 - prog(t, T.identical - .4, T.identical + .4));          // the speed stage, fading as we move to accuracy
   // lanes appear on "simpler"; samples run on "speed"/"original"; hops on "skipping"
-  const la = prog(t, T.simpler - .2, T.simpler + .4) * A;
+  const la = prog(t, T.simpler - .2, T.simpler + .4) * lanesA;
   [S.r1, S.r2, S.hit1, S.hit2].forEach(m => alpha(m, la));
-  alpha(S.l1, prog(t, T.original - .2, T.original + .3) * A); alpha(S.l2, prog(t, T.skipping - .2, T.skipping + .3) * A);
+  alpha(S.l1, prog(t, T.original - .2, T.original + .3) * lanesA); alpha(S.l2, prog(t, T.skipping - .2, T.skipping + .3) * lanesA);
   const n1 = Math.floor(110 * prog(t, T.speed, T.skipping - .3));
-  for (let k = 0; k < 110; k++) { const s = k < n1 ? .0065 * (A > .02 ? 1 : 0) : 0; M4.makeScale(s, s, s).setPosition(S.lane1.a.clone().lerp(S.lane1.b, k / 110)); S.b1.setMatrixAt(k, M4); }
+  for (let k = 0; k < 110; k++) { const s = k < n1 ? .0065 * (lanesA > .02 ? 1 : 0) : 0; M4.makeScale(s, s, s).setPosition(S.lane1.a.clone().lerp(S.lane1.b, k / 110)); S.b1.setMatrixAt(k, M4); }
   S.b1.instanceMatrix.needsUpdate = true;
   const c1 = n1 >= 110 ? '110.5 samples / pixel' : n1 > 0 ? `${n1}` : ''; if (c1 !== lastC1) { setText(S.c1, c1, '#c9d3de'); lastC1 = c1; }
-  alpha(S.c1, (n1 > 0 ? 1 : 0) * A);
-  S.arcs.forEach((m, i) => { const k = prog(t, T.skipping + i * .14, T.skipping + (i + .8) * .14); m.visible = k > 0 && A > .01; m.geometry.setDrawRange(0, Math.floor(k * m.geometry.index.count / 3) * 3); m.material.opacity = .9 * A; });
-  S.b2.forEach((m, i) => alpha(m, prog(t, T.skipping + (i - .2) * .14, T.skipping + (i + .3) * .14) * A));
-  alpha(S.c2, prog(t, T.skipping + .8, T.skipping + 1.2) * A);
+  alpha(S.c1, (n1 > 0 ? 1 : 0) * lanesA);
+  S.arcs.forEach((m, i) => { const k = prog(t, T.skipping + i * .14, T.skipping + (i + .8) * .14); m.visible = k > 0 && lanesA > .01; m.geometry.setDrawRange(0, Math.floor(k * m.geometry.index.count / 3) * 3); m.material.opacity = .9 * lanesA; });
+  S.b2.forEach((m, i) => alpha(m, prog(t, T.skipping + (i - .2) * .14, T.skipping + (i + .3) * .14) * lanesA));
+  alpha(S.c2, prog(t, T.skipping + .8, T.skipping + 1.2) * lanesA);
   S.hg[0].material.opacity = .7 * win(t, T.skipping - .4, T.skipping - .2, T.skipping, T.skipping + .6) * A;
   S.hg[1].material.opacity = .7 * win(t, T.skipping + .7, T.skipping + .9, T.skipping + 1.1, T.skipping + 1.7) * A;
   // frame-time bars grow on "less than half"
   S.bars.forEach((b, i) => { const k = outc(prog(t, T.half - .3 + i * .35, T.half + .5 + i * .35)), w = Math.max(.001, b.m.userData.w * k);
-    b.m.scale.set(w, 1, 1); b.m.position.set(b.m.userData.x + w / 2, b.m.userData.y, 0); b.m.visible = k > 0 && A > .01; b.m.material.opacity = .85 * A;
-    b.lb.position.set(b.m.userData.x + w + .14, b.lb.userData.y, 0); alpha(b.lb, prog(t, T.half + .3 + i * .35, T.half + .6 + i * .35) * A); });
-  alpha(S.msTitle, prog(t, T.half - .3, T.half + .2) * A);
+    b.m.scale.set(w, 1, 1); b.m.position.set(b.m.userData.x + w / 2, b.m.userData.y, 0); b.m.visible = k > 0 && lanesA > .01; b.m.material.opacity = .85 * lanesA;
+    b.lb.position.set(b.m.userData.x + w + .14, b.lb.userData.y, 0); alpha(b.lb, prog(t, T.half + .3 + i * .35, T.half + .6 + i * .35) * lanesA); });
+  alpha(S.msTitle, prog(t, T.half - .3, T.half + .2) * lanesA);
   // the wall of identical views on "identical"
   const wk = prog(t, T.identical - .5, T.identical + 1.2) * A;
   S.wallPos.forEach((p, n) => { const i = Math.floor(n / 32), j = n % 32, d = Math.hypot(i - 15.5, j - 15.5) / 22, k = Math.min(1, Math.max(0, wk * 1.6 - d)); const s = k;

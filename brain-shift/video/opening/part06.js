@@ -89,7 +89,7 @@ function build() {
   for (let k = 0; k <= S.n; k++) S.beads.setColorAt(k, new THREE.Color(k === S.n ? TEAL : 0x8f99a6));
   G.add(S.beads);
   S.hitG = glow(S.hit, .06, TEAL, 0); G.add(S.hitG);
-  S.n110 = label('\u2248 110 checks per pixel', .035); S.n110.position.copy(S.enter.clone().lerp(S.hit, .5)).add(V(0, .06, 0)); G.add(S.n110);
+  S.n110 = label('\u2248 110 checks per pixel', .035, '#e6edf3', 12); S.n110.position.copy(S.enter.clone().lerp(S.hit, .5)).add(V(0, .06, 0)); G.add(S.n110);
 
   // a brick of distance 3 on the ray's path, with the 5 x 5 empty box it proves
   S.jk = jumps(S.d, S.enter, S.dir, S.n); S.jkW = jumps(S.dW, S.enter, S.dir, S.n);
@@ -107,12 +107,12 @@ function build() {
   const ml = label('4 mm', .016); ml.position.copy(bp).add(V(0, .028, 0)); S.mm.add(ml); G.add(S.mm);
   // hops: arcs between taken samples
   const arcs = ks => ks.slice(0, -1).map((k, i) => { const k2 = ks[i + 1]; if (k2 - k < 2) return null;
-    const a = S.enter.clone().addScaledVector(S.dir, k * STEP), b = S.enter.clone().addScaledVector(S.dir, k2 * STEP), hgt = Math.min(.05, .25 * a.distanceTo(b));
+    const a = S.enter.clone().addScaledVector(S.dir, k * STEP), b = S.enter.clone().addScaledVector(S.dir, k2 * STEP), hgt = Math.min(.07, .16 * a.distanceTo(b));
     const cv = new THREE.QuadraticBezierCurve3(a, a.clone().lerp(b, .5).add(V(0, hgt, 0)), b);
     const m = new THREE.Mesh(new THREE.TubeGeometry(cv, 24, .0011, 6), basic(0x9ff3ea, .9)); m.userData = {k, k2}; G.add(m); return m; }).filter(Boolean);
   S.arcs = arcs(S.jk); S.arcsW = arcs(S.jkW);
-  S.hops = label(`${S.jk.length} samples instead of ${S.n + 1}`, .026, '#9ff3ea', 8); S.hops.position.copy(S.n110.position); G.add(S.hops);
-  S.same = label('same hit', .024, '#9ff3ea', 4); S.same.position.copy(S.hit).add(V(0, .045, 0)); G.add(S.same);
+  S.hops = label(`${S.jk.length} samples instead of ${S.n + 1}`, .03, '#9ff3ea', 12); S.hops.position.copy(S.enter.clone().lerp(S.hit, .3)).add(V(0, .1, 0)); G.add(S.hops);
+  S.same = label('same hit', .024, '#9ff3ea', 4); S.same.position.copy(S.hit).add(V(-.03, .035, -.03)); G.add(S.same);
 
   // the warp: a sample in an empty brick near the surface reads from inside the brain
   let wb = null; for (let k = S.n - 1; k > 0; k--) { const [i, j] = cellAt(S.enter.clone().addScaledVector(S.dir, k * STEP)); if (S.d[i][j] === 2) { wb = [i, j, k]; break; } }
@@ -169,7 +169,9 @@ function update(t) {
     const tk = warpMode > .5 ? takenW.has(k) : taken.has(k);
     return base * (skipping > 0 && !tk ? 1 - .75 * skipping : 1) * (skipping > 0 && tk ? 1 + .5 * skipping : 1);
   });
-  S.beads.material.opacity = 1;
+  const cT = new THREE.Color(0x9ff3ea), cG = new THREE.Color(0x8f99a6), cH = new THREE.Color(TEAL);
+  for (let k = 0; k <= S.n; k++) { const tk = warpMode > .5 ? takenW.has(k) : taken.has(k); S.beads.setColorAt(k, k === S.n ? cH : tk && skipping > .5 ? cT : cG); }
+  S.beads.instanceColor.needsUpdate = true; S.beads.material.opacity = 1;
   S.hitG.material.opacity = .7 * prog(t, T.every + 2.2, T.every + 2.6) * (1 + .6 * win(t, T.same - .1, T.same + .1, T.same + .5, T.same + 1.2)) / 1.6;
   alpha(S.n110, win(t, T.n110 - .2, T.n110 + .3, T.map - .5, T.map + .2));
   // the map: bricks on "bricks", the 4 mm bracket, numbers on "stores one number"
