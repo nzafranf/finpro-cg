@@ -103,7 +103,24 @@ def scan(d=.25, f=420, gain=.08, **_):
     t = t_(d); return gain * np.sign(np.sin(2 * np.pi * f * t)) * np.exp(-t * 14) * env(len(t), .002, .05) * .6
 
 
-KINDS = dict(hum=hum, beep=beep, whoosh=whoosh, tock=tock, ping=ping, hiss=hiss, tick=tick, pop=pop, pad=pad, shimmer=shimmer, clink=clink, scan=scan)
+def step(d=.16, gain=.06, **_):
+    t = t_(d); return gain * lowpass(rng.standard_normal(len(t)), 500) * np.exp(-t * 30) * 4
+
+
+def snip(d=.25, gain=.06, **_):            # scissors: two quick metal ticks
+    x = clink(d=d, f=3400, gain=gain); y = np.zeros_like(x); k = int(.05 * SR); y[k:] = .7 * x[:-k]; return x + y
+
+
+def tear(d=1.2, gain=.03, **_):            # a soft, slow cut: high filtered noise with a grainy envelope
+    n = int(d * SR); x = bandnoise(n, 2500, 4500); g = .6 + .4 * np.abs(np.sin(np.linspace(0, d * 30, n)))
+    return gain * x * g * env(n, .1, .2)
+
+
+def squish(d=.5, gain=.05, **_):
+    n = int(d * SR); return gain * bandnoise(n, 300, 150) * np.sin(np.linspace(0, np.pi, n)) ** 2
+
+
+KINDS = dict(step=step, snip=snip, tear=tear, squish=squish, hum=hum, beep=beep, whoosh=whoosh, tock=tock, ping=ping, hiss=hiss, tick=tick, pop=pop, pad=pad, shimmer=shimmer, clink=clink, scan=scan)
 
 
 def render(cues, total):
@@ -142,6 +159,27 @@ def part02():
     c += [(29.25 + .1 * k, 'pop', dict(f=880 + 15 * k, gain=.045, pan=.3)) for k in range(12)]   # teal on "matched"
     c += [(28.6, 'shimmer', dict(d=6.0, gain=.03)), (34.0, 'tick', dict(f=2600)), (34.3, 'tick', dict(f=2900))]
     return c, 37.0
+
+
+def opening():
+    """The opening (42 s): MRI room 0-19.6, theatre 19.6-33.3, before/after panels 33.9-42. Hard edges at both ends."""
+    c = [(0, 'hum', dict(d=19.6, gain=.035, a=.05))]
+    c += [(.2 + .9 * k, 'tock', dict(f=70, gain=.06)) for k in range(5)]                          # a dull throb while he holds his head
+    c += [(4.9 + .55 * k, 'step', dict(gain=.05, pan=-.4 + .15 * k)) for k in range(5)]           # walking to the table
+    c += [(9.7, 'squish', dict(d=.6, gain=.03)), (11.6, 'whoosh', dict(d=1.8, f0=150, f1=400, gain=.03))]   # lies down, the table slides in
+    c += [(13.8 + .125 * k, 'scan', dict(gain=.035, f=380 + 40 * (k // 8 % 2))) for k in range(19)]   # the scanner knocks
+    c += [(16.0, 'beep', dict(f=1200, gain=.05)), (16.3, 'tick', {}), (18.9, 'whoosh', dict(d=1.2, f0=600, f1=200, gain=.03))]
+    c += [(19.6, 'hum', dict(d=13.8, gain=.04, a=.4)), (20.4, 'tick', dict(f=1800, gain=.06))]    # theatre room tone, the lamp clicks on
+    c += [(20.9 + k, 'beep', dict(gain=.035)) for k in range(13)]                                  # patient monitor
+    c += [(22.8, 'tear', dict(d=1.4, gain=.03)), (24.5, 'tock', dict(f=220, gain=.07)), (25.0, 'squish', dict(gain=.03))]
+    c += [(27.3, 'clink', dict(gain=.05, pan=-.3)), (28.3, 'clink', dict(f=2900, gain=.045, pan=.3))]
+    c += [(28.8 + .7 * k, 'snip', dict(gain=.04, pan=.3)) for k in range(4)]
+    c += [(28.7, 'squish', dict(d=1.5, gain=.035)), (30.0, 'squish', dict(d=1.5, gain=.03))]
+    c += [(33.2, 'whoosh', dict(d=1.0, f0=700, f1=250, gain=.03)), (33.9, 'pad', dict(d=8.2, root=98, gain=.05, r=.05))]
+    c += [(34.0, 'tick', {}), (34.25, 'tick', dict(f=2900)), (35.4, 'shimmer', dict(d=1.6, gain=.03))]
+    c += [(36.9 + .12 * k, 'pop', dict(f=700 + 40 * k, gain=.04)) for k in range(3)]
+    c += [(37.6, 'whoosh', dict(d=1.3, f0=300, f1=900, gain=.025)), (39.6, 'tick', dict(f=2400))]
+    return c, 42.0
 
 
 if __name__ == '__main__':

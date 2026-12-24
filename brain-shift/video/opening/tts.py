@@ -8,6 +8,15 @@ import edge_tts
 VOICE, RATE = "en-US-AndrewNeural", "-4%"
 
 LINES = {
+    "opening": [
+        (0.5, "A patient arrives with a head injury, and needs brain surgery."),
+        (8.6, "First, he gets an MRI scan."),
+        (13.9, "It maps his brain in detail, and the surgeons plan exactly where to operate."),
+        (20.6, "Then the operation begins."),
+        (27.3, "As the instruments press, and tissue is removed, the brain moves, by several millimetres."),
+        (34.2, "By the end, the scan no longer matches the brain on the table."),
+        (38.6, "So how can we show where it may have moved?"),
+    ],
     "part02": [
         # (start on the part's clock, s; text)
         (0.5, "During surgery, there is no new MRI. Only ultrasound."),

@@ -6,6 +6,11 @@ import json, subprocess, sys
 FPS = 30
 
 
+def opening(d3, real):
+    """The opening is all 3D; the second input is unused."""
+    return f"[0:v]setpts=PTS-STARTPTS,fps={FPS},settb=AVTB,format=yuv420p[v]", 42.0
+
+
 def part02(d3, real):
     """0-6.5 probe (3D) | the real panes with emphasis (emphasis.py), 6-24 | 13.5 s glass block (3D).
     Hard edges at both ends: parts are stitched together later."""
