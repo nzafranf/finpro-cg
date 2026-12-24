@@ -53,7 +53,7 @@ const fan = new THREE.Mesh(new THREE.PlaneGeometry(.32, .32), fanMat); fan.rende
 
 function probeAt(t) {
   const come = prog(t, .3, 2.0, outc);
-  const rock = .14 * Math.sin((t - 3.4) * 2.1) * win(t, 3.4, 3.9, 5.6, 6.2);
+  const rock = .14 * Math.sin((t - 3.4) * 2.1) * win(t, 4.4, 4.9, 6.4, 7.0);
   const axis = NW.clone().applyAxisAngle(side, .4 + rock);          // leaning towards the crown, so the opening stays in view
   probe.quaternion.setFromUnitVectors(V(0, 1, 0), axis);
   probe.position.copy(TIP).addScaledVector(axis, (1 - come) * .12);
@@ -63,9 +63,9 @@ function probeAt(t) {
   const localZ = V(0, 0, 1).applyQuaternion(probe.quaternion);
   const ang = Math.atan2(V().crossVectors(localZ, toCam).dot(axis), localZ.dot(toCam));
   probe.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, ang));
-  alpha(probe, prog(t, .1, .6));
-  fanMat.uniforms.opacity.value = prog(t, 2.1, 2.5) * (1 - prog(t, 6.3, 6.5));
-  fanMat.uniforms.reveal.value = prog(t, 2.1, 3.2, sm);
+  alpha(probe, 1);
+  fanMat.uniforms.opacity.value = prog(t, 3.5, 3.9);                // the fan opens on "ultrasound"
+  fanMat.uniforms.reveal.value = prog(t, 3.55, 4.6, sm);
   fanMat.uniforms.sweep.value = Math.sin((t - 2) * 2.6);
 }
 
@@ -92,7 +92,9 @@ function buildB() {
     const g = {a, b, i, d: Math.hypot(q[0] - q[3], q[1] - q[4], q[2] - q[5])};
     g.am = bead(a, .0032, AMBER); g.tm = bead(b, .0032, TEAL); g.ag = glow(a, .02, AMBER, .5); g.tg = glow(b, .02, TEAL, .5);
     g.line = rod(a, b, .0011, basic(WHITE, .85)); g.line.userData.full = b.clone().sub(a);
-    B.add(g.am, g.tm, g.ag, g.tg, g.line); pairs.push(g);
+    g.head = new THREE.Mesh(new THREE.ConeGeometry(.0024, .0065, 16), basic(WHITE, .95));     // points MRI -> ultrasound
+    g.head.quaternion.setFromUnitVectors(V(0, 1, 0), g.line.userData.full.clone().normalize());
+    B.add(g.am, g.tm, g.ag, g.tg, g.line, g.head); pairs.push(g);
   });
   // two real distances as labels: the largest and the smallest gap
   const tag = (txt, color) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
@@ -105,10 +107,11 @@ function buildB() {
   }
 }
 function updateB(u) {                                                 // u: seconds into piece B (starts at -0.5)
-  O.veil.material.opacity = Math.max(1 - prog(u, -.5, .4, sm), prog(u, 12.2, 13.0, sm));
-  alpha(vol, prog(u, 0, 2.2) * (1 - .55 * prog(u, 5, 10)));
+  O.veil.material.opacity = 1 - prog(u, -.5, .4, sm);               // no fade at the end: parts are stitched together later
+  const scanBump = Math.exp(-Math.pow((u - 3.2) / .35, 2));         // the slices brighten on "scan"
+  alpha(vol, prog(u, 0, 2.2) * (1 - .55 * prog(u, 5.5, 10.5)) * (1 + .7 * scanBump));
   pairs.forEach((g, k) => {
-    const ta = 3.4 + k * .17, tb = 5.8 + k * .16;
+    const ta = 3.5 + k * .1, tb = 5.25 + k * .1;                    // amber on "before", teal on "matched" (narration word times)
     const pa = prog(u, ta, ta + .35, outc), pb = prog(u, tb, tb + .35, outc), grow = prog(u, tb - .05, tb + .6, io);
     g.am.scale.setScalar(Math.max(.001, pa * (1 + .35 * Math.exp(-8 * Math.max(0, u - ta - .35))))); g.am.visible = pa > 0;
     g.tm.scale.setScalar(Math.max(.001, pb * (1 + .35 * Math.exp(-8 * Math.max(0, u - tb - .35))))); g.tm.visible = pb > 0;
@@ -116,12 +119,15 @@ function updateB(u) {                                                 // u: seco
     const pulse = 1 + .25 * Math.sin(u * 5 + k) * prog(u, 9.0, 9.6);
     g.ag.scale.setScalar(.02 * pulse); g.tg.scale.setScalar(.02 * pulse);
     // the white link grows from the MRI point to the ultrasound point
-    const L = g.line.userData.full.length() * Math.max(grow, .001);
-    g.line.scale.set(1, Math.max(grow, .001), 1); g.line.position.copy(g.a).addScaledVector(g.line.userData.full, .5 * Math.max(grow, .001)); g.line.visible = grow > 0;
+    // the shaft stops short of the bead so the head sits just before the ultrasound point
+    const full = g.line.userData.full, len = full.length(), stop = Math.max(.001, (len - .0095) / len), gr = Math.max(grow, .001) * stop;
+    g.line.scale.set(1, gr, 1); g.line.position.copy(g.a).addScaledVector(full, .5 * gr); g.line.visible = grow > 0 && len > .011;
+    g.head.position.copy(g.a).addScaledVector(full, gr + .00325 / len); g.head.visible = grow > .15 && len > .011;
+    g.head.material.opacity = .95 * prog(grow, .15, .4, x => Math.min(1, Math.max(0, x)));
   });
-  labels.forEach((s, i) => { s.material.opacity = win(u, 8.6 + i * .3, 9.1 + i * .3, 12.0, 12.6); });
+  labels.forEach((s, i) => { s.material.opacity = win(u, 10.0 + i * .3, 10.5 + i * .3, 99, 100); });
   // camera: a slow orbit of the whole block, then in to the pairs
-  const k = prog(u, 2.6, 9.8, io), az = .75 + .5 * prog(u, -.5, 13, x => x) - .35 * k;
+  const k = prog(u, 4.6, 10.4, io), az = .75 + .5 * prog(u, -.5, 13, x => x) - .35 * k;
   const target = C0.clone().lerp(CC, k), R = lerp(2.85, .27, k), el = lerp(.62, .38, k);
   O.camera.position.set(target.x + R * Math.sin(az) * Math.cos(el), target.y + R * Math.sin(el), target.z + R * Math.cos(az) * Math.cos(el));
   O.camera.lookAt(target);
@@ -134,7 +140,7 @@ function update(t) {
     O.FEATS.forEach(f => { alpha(f.live, 0); alpha(f.ghost, 0); });
     probeAt(t);
     const k = prog(t, 0, 6.5, sm); O.camera.position.copy(CAM0).lerp(CAM1, k); O.camera.lookAt(AIM);
-    O.veil.material.opacity = 1 - prog(t, 0, .5, sm);
+    O.veil.material.opacity = 0;                                     // no fade at the start
   } else {
     O.update(26.45); hideWorld(); probe.visible = false; B.visible = true;
     updateB(t - SPLIT - .5);
