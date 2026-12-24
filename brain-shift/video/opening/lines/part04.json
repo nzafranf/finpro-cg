@@ -1,0 +1,12 @@
+[[0.5, "Sean showed how a ray samples the scan."],
+ [3.6, "Now suppose this bright feature has shifted."],
+ [7.4, "Where should the ray look for it?"],
+ [12.2, "Amber marks the feature in the MRI."],
+ [15.4, "Teal marks the same feature in ultrasound."],
+ [19.0, "To draw it here, we read the scan back there."],
+ [27.0, "That gives us a lookup direction and distance at each landmark."],
+ [31.6, "Between landmarks, we fit a smooth field."],
+ [35.0, "Nearby matches have more influence, and each one's influence falls to zero beyond a fixed radius."],
+ [43.0, "We store those offsets in a three-dimensional grid."],
+ [46.6, "As I move the slider, the ray stays put. Each sample reads farther along its arrow."],
+ [53.0, "Watch the bright feature move the other way, towards the ultrasound point."]]

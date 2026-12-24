@@ -81,11 +81,11 @@ def pop(d=.22, f=660, gain=.08, **_):
     return gain * np.sin(2 * np.pi * np.cumsum(sweep) / SR) * np.exp(-t * 16) * env(len(t), .002, .04)
 
 
-def pad(d=12, root=110, gain=.06, r=2.5, **_):
+def pad(d=12, root=110, gain=.06, r=2.5, a=2.5, **_):
     t = t_(d); x = np.zeros_like(t)
     for k, (m, a) in enumerate([(1, 1), (1.5, .6), (2, .5), (2.52, .35), (3, .25)]):
         x += a * np.sin(2 * np.pi * root * m * t + .3 * np.sin(2 * np.pi * (.13 + .05 * k) * t))
-    return gain * x / 2.7 * env(len(t), 2.5, r)
+    return gain * x / 2.7 * env(len(t), a, r)
 
 
 def shimmer(d=6, gain=.05, **_):
