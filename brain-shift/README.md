@@ -38,6 +38,7 @@ Run these from this folder.
 |---|---|---|
 | Matched visualization benchmark | `node benchmark.mjs`, then `python -B check_benchmark.py` | `benchmark.json`, `bench-*.png` |
 | Landmark fit and prediction | `python -B test_landmarks.py` | nothing |
+| Baselines, and the check without pair 9 | `python -B validate_landmarks.py` | nothing (`--build` writes `validation-results.json`) |
 | Landmark sensitivity (A) | `python -B sensitivity.py`, `python -B test_sensitivity.py`, `node benchmark.mjs --sensitivity` | nothing |
 | Empty-space skipping (B) | `node test-occupancy.js`, `node check-skipping.mjs` | `skipping.json` |
 | Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
@@ -99,7 +100,7 @@ The browser check has been run on Windows and, in an earlier version, on an Appl
 
 | Check, 320² per pane, all four overlay modes | Result |
 |---|---|
-| Images with and without skipping | Identical RGB in all 896 views |
+| Images with and without skipping | Identical RGB in all 896 views on the Radeon laptop ([skipping.json](skipping.json)), and in all 1,024 views with software rendering, which adds 128 views at 3 and 0.1875 mm steps ([skipping-software.txt](skipping-software.txt)) |
 | Control that ignores the warp, estimated warp | Also identical in all 512 warped views |
 | Control that ignores the warp, 4× exaggerated warp | 16 of 128 views lose pixels, at most 22 |
 
@@ -235,7 +236,7 @@ The default 3D cutaway uses [RESECT](https://doi.org/10.11582/2017.00004) Case 1
 | Before resection | 15 | 1.820 mm | 0.561–3.842 mm | 1.421 mm | 2.692 mm |
 | After resection | 12 | 3.559 mm | 1.066–9.652 mm | 3.600 mm | 10.155 mm |
 
-Leaving a point out means removing its entire pair, fitting again including recalculating the support radius, mapping its US position back into MRI space and measuring Euclidean distance to its actual MRI point. The unwarped baseline is the initial distance. The pre-resection mean improves. **Post-resection held-out error is slightly worse than the identity baseline.** Fitting the provided points closely does not demonstrate accuracy elsewhere. The sparse offsets can include motion, registration error and annotation variability. The field cannot simulate tissue removal, establish material correspondence throughout the brain, quantify calibrated uncertainty or support clinical decisions.
+Leaving a point out means removing its entire pair, fitting again including recalculating the support radius, mapping its US position back into MRI space and measuring Euclidean distance to its actual MRI point. The unwarped baseline is the initial distance. The pre-resection mean improves. **Post-resection held-out error is slightly worse than the identity baseline.** Fitting the provided points closely does not demonstrate accuracy elsewhere. The sparse offsets can include motion, registration error and annotation variability. Pair 9, the largest offset in both files, is listed as a problematic annotation by [Luo et al. (2020), Table 1](https://arxiv.org/abs/2003.09483). Without it the warp has no advantage over a translation at either stage. See [SENSITIVITY.md](SENSITIVITY.md#baselines-and-pair-9). The field cannot simulate tissue removal, establish material correspondence throughout the brain, quantify calibrated uncertainty or support clinical decisions.
 
 ### Source and reproducibility
 
