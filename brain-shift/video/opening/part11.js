@@ -28,7 +28,7 @@ function label(txt, hgt, color = '#e6edf3', w = 10) {
   x.font = '600 40px "Segoe UI","DejaVu Sans",Arial'; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 32 * w, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false}));
-  s.scale.set(hgt * w, hgt, 1); s.renderOrder = 14; s.material.userData.alwaysClear = true; G.add(s); return s;
+  s.scale.set(hgt * w, hgt, 1); s.userData.w = w; s.renderOrder = 14; s.material.userData.alwaysClear = true; G.add(s); return s;
 }
 function mkArrow(color, r) {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8), basic(color, .9)), head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 9, 12), basic(color, .9));
@@ -56,7 +56,7 @@ function build() {
   // the single shift: mean of the pair offsets, drawn from the cluster's centre
   S.mean = S.pairs.reduce((s, q) => s.add(q.d), V()).multiplyScalar(1 / S.pairs.length);
   S.bc = S.pairs.reduce((s, q) => s.add(q.b), V()).multiplyScalar(1 / S.pairs.length);
-  S.shiftA = mkArrow(WHITE, .0022);
+  S.shiftA = mkArrow(WHITE, .003);
   // sensitivity (illustration): max change of the field when a pair is left out
   const sens = S.pairs.map((q, i) => S.arrows.reduce((m, A) => Math.max(m, A.f0.distanceTo(field(A.p, i))), 0)), smax = Math.max(...sens);
   S.sensCol = sens.map(s => { const k = s / smax; return k < .5 ? new THREE.Color(TEAL).lerp(new THREE.Color(AMBER), k * 2) : new THREE.Color(AMBER).lerp(new THREE.Color(ROSE), (k - .5) * 2); });
@@ -72,10 +72,13 @@ function build() {
 function update(t) {
   O.update(26.45); hideWorld(); O.veil.material.opacity = 0;
   // camera: a slow orbit, closer for the points, pulling back for the viewer
-  const az = .3 + .5 * t / 30, R = lerp(.62, .36, io(prog(t, 3.5, 8))) + .3 * io(prog(t, T.viewer - .5, T.end)), el = .38;
+  const az = .3 + .5 * t / 30, R = lerp(1.5, .36, io(prog(t, 1.0, 7.5))) + .3 * io(prog(t, T.viewer - .5, T.end)), el = .38;
   O.camera.position.set(CC.x + R * Math.sin(az) * Math.cos(el), CC.y + R * Math.sin(el), CC.z + R * Math.cos(az) * Math.cos(el));
   O.camera.lookAt(CC.clone().add(V(0, .05, 0)));
-  // labels, one at a time
+  // labels, one at a time, held in front of the camera near the top of the frame
+  const fwd = V(); O.camera.getWorldDirection(fwd); const up = O.camera.up.clone().applyQuaternion(O.camera.quaternion);
+  const hud = O.camera.position.clone().addScaledVector(fwd, .3).addScaledVector(up, .085);
+  [S.L1, S.L2, S.L3, S.L4].forEach(l => { l.position.copy(hud); l.scale.set(l.userData.w * .014, .014, 1); }); S.L5.position.copy(hud); S.L5.scale.set(S.L5.userData.w * .016, .016, 1);
   alpha(S.L1, win(t, T.patient - .2, T.patient + .3, T.estimate - .2, T.estimate + .2));
   alpha(S.L2, win(t, T.dozen - .1, T.dozen + .4, T.after - .4, T.after));
   alpha(S.L3, win(t, T.shift - .1, T.shift + .4, T.sens - .5, T.sens - .1));
@@ -90,7 +93,7 @@ function update(t) {
   S.arrows.forEach(A => setArrow(A.A, A.p, A.f0.clone().multiplyScalar(.9 * (t > T.moved ? play : 1)), ek));
   // one shift on "simple shift"
   const sk = win(t, T.shift - .2, T.shift + .5, T.sens - .5, T.sens);
-  setArrow(S.shiftA, S.bc, S.mean.clone().multiplyScalar(2.2 * outc(prog(t, T.shift - .2, T.shift + .6))), sk);
+  setArrow(S.shiftA, S.bc, S.mean.clone().multiplyScalar(4.5 * outc(prog(t, T.shift - .2, T.shift + .6))), sk);
   // lights down a little on "doesn't diagnose" (not to black: parts are stitched later)
   S.vol.children.forEach(c => { if (c.material && c.material.map) c.material.opacity = .06 * (1 - .5 * prog(t, T.diag, T.end)); });
 }

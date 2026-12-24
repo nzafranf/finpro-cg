@@ -6,7 +6,7 @@
 // (illustration); the numbers are measured.
 import * as THREE from 'three';
 import * as O from './opening.js';
-import {G, TEAL, AMBER, WHITE, GREY, YEL, basic, rod, bead, glow, C0, kitReady, hideWorld, sliceTex} from './kit.js';
+import {G, TEAL, AMBER, WHITE, GREY, YEL, basic, rod, bead, glow, C0, kitReady, hideWorld, appTex} from './kit.js';
 const {V, prog, win, sm, io, outc, alpha} = O;
 const PI = Math.PI, lerp = (a, b, k) => a + (b - a) * k;
 const T = {simpler: 2.73, speed: 6.36, original: 7.32, skipping: 9.85, half: 11.34, identical: 16.52,
@@ -56,8 +56,8 @@ function build() {
   });
   S.msTitle = label('frame time', .04, '#8f99a6', 6); S.msTitle.position.set(x0 + .15, yb + .08, 0);
   // the wall of 1,024 test views
-  const th = sliceTex.clone(); th.needsUpdate = true; th.repeat.set(1 / 6, 1 / 4); th.offset.set(0, 1 - 3 / 4);
-  S.wall = new THREE.InstancedMesh(new THREE.PlaneGeometry(.088, .088), new THREE.MeshBasicMaterial({map: th, transparent: true, toneMapped: false, opacity: 0, depthWrite: false}), 1024);
+  const th = appTex;                              // a capture of the viewer itself stands in for each test view
+  S.wall = new THREE.InstancedMesh(new THREE.PlaneGeometry(.088, .088 * appTex.image.height / appTex.image.width), new THREE.MeshBasicMaterial({map: th, transparent: true, toneMapped: false, opacity: 0, depthWrite: false}), 1024);
   S.wallPos = []; for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) S.wallPos.push(V(A0.x + (i - 15.5) * .092, A0.y + .25 + (j - 15.5) * .092, -.9));
   G.add(S.wall);
   S.wallL = label('1,024 test views \u00b7 0 pixels changed', .1, '#9ff3ea', 16); S.wallL.position.set(A0.x, A0.y + 1.85, -.6);
