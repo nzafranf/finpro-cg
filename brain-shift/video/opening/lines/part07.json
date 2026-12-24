@@ -1,0 +1,14 @@
+[
+ [0.8, "To light the surface, we need to know which way it faces. The scan doesn't store that."],
+ [7.4, "So we look at the brightness just around the hit."],
+ [11.4, "The direction where it drops fastest points straight out of the surface."],
+ [20.4, "With that direction we add light one term at a time: plain colour, then diffuse light,"],
+ [27.0, "then a highlight, and finally shadows."],
+ [30.3, "For shadows, we take six samples toward the light and keep the strongest shadow."],
+ [35.6, "But how big should each step be?"],
+ [38.4, "With six-millimetre steps, a ray jumps right over thin folds and vessels, and seventeen percent of the surface looks wrong."],
+ [47.0, "At our standard step it's under one percent, compared with a reference taken at a twentieth of a millimetre."],
+ [55.6, "Smaller steps cost time."],
+ [59.0, "But with Zafran's skipping, a step four times finer took forty-seven and a half milliseconds on my laptop,"],
+ [67.5, "against almost fifty-five for the original renderer, with about a fifth of the error."]
+]

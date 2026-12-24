@@ -1,0 +1,13 @@
+[[0.6, "The usual way to see a shift is two pictures side by side."],
+ [4.9, "But we only see the surface from one direction, so tissue can move and the picture barely changes."],
+ [14.4, "So we add a third pane."],
+ [17.0, "For every pixel we look up how far that spot moved, and whether the picture changed."],
+ [23.0, "Teal means it moved and you can see it."],
+ [26.6, "Amber means it moved by at least a millimetre, yet the two pictures hardly differ."],
+ [34.6, "In our case, about a third of the moved surface after resection is amber, and more than two fifths before."],
+ [42.4, "That depends on two limits we chose, so it's a measure of the pictures, not of what a person would notice."],
+ [50.4, "Arrows show the direction."],
+ [53.0, "Each one is a 3D segment from where the tissue was to where it is now."],
+ [58.4, "If part of it lies behind the surface in front, we hide it."],
+ [63.0, "Switch that off and about one in seven arrow pixels comes back."],
+ [68.6, "All of this costs at most about a quarter more frame time on our laptop."]]

@@ -1,0 +1,16 @@
+[
+ [1.0, "How much of that bend depends on a single match?"],
+ [5.4, "We leave one pair out, fit the field again, then put it back."],
+ [11.7, "We repeat that for every pair."],
+ [15.4, "Here we have twelve pairs after resection, so we get twelve different fits."],
+ [21.0, "Yellow marks where they disagree most."],
+ [24.2, "At point nine, the spread is about two point eight millimetres."],
+ [30.4, "Now I leave out just pair nine."],
+ [33.2, "The MRI still uses all twelve pairs. Only the colours change."],
+ [37.8, "At this point, the prediction misses the MRI landmark by over ten millimetres."],
+ [44.5, "What if we keep pair nine out of every fit, then drop one more pair at a time?"],
+ [50.6, "The spread drops to just a fifth of a millimetre."],
+ [55.0, "Yet our prediction using the other eleven pairs missed by ten."],
+ [63.5, "So the colours tell us how sensitive the fit is."],
+ [67.5, "Even a group of very similar predictions can be wrong together."]
+]

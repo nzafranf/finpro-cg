@@ -183,5 +183,9 @@ def opening():
 
 
 if __name__ == '__main__':
-    cues, total = globals()[sys.argv[1]]()
+    if sys.argv[1] in globals(): cues, total = globals()[sys.argv[1]]()
+    else:
+        import json, os
+        j = json.load(open(os.path.join(os.path.dirname(__file__), 'cues', sys.argv[1] + '.json'), encoding='utf8'))
+        cues, total = [tuple(c) for c in j['cues']], j['total']
     write(sys.argv[2], render(cues, total)); print('wrote', sys.argv[2], total, 's')

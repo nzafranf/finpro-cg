@@ -1,0 +1,9 @@
+[[0.5, "An MRI scan has no triangles."],
+ [3.0, "It's a grid of numbers, one millimetre apart, telling us how bright the tissue is at each point."],
+ [10.4, "So how do we draw a surface from that?"],
+ [14.6, "For every pixel, we send a ray into the grid, and take a sample every three quarters of a millimetre."],
+ [22.6, "The first sample that's bright enough means we've crossed the brain surface."],
+ [32.0, "That crossing lies somewhere in the last step."],
+ [35.6, "We halve that gap five times, so the hit lands very close to the real surface."],
+ [46.0, "Do this for every pixel, and the picture appears."],
+ [50.6, "In our app, that's more than eight hundred thousand rays, for every frame."]]

@@ -46,7 +46,8 @@ async def say(text, path):
 async def main(part, out):
     os.makedirs(out, exist_ok=True)
     meta = []
-    for i, (t0, text) in enumerate(LINES[part]):
+    lines = LINES[part] if part in LINES else json.load(open(os.path.join(os.path.dirname(__file__), 'lines', part + '.json'), encoding='utf8'))
+    for i, (t0, text) in enumerate(lines):
         path = os.path.join(out, f"line{i:02d}.mp3")
         w = await say(text, path)
         meta.append({"start": t0, "file": path, "text": text, "words": [[a, t0 + b, t0 + c] for a, b, c in w]})

@@ -89,8 +89,57 @@ def frame_for(src, raw, t):
     return im.resize((W, H), Image.BICUBIC, box=(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
 
 
+def from_json(name):
+    """emph/<name>.json: {"t0": part clock start, "t1": end, "xfade": s, "sources": [ {"start": s in the real clip,
+    "length": s to read (then the last frame holds), "t0": part clock where it begins, "keys": [[t, zoom, cx, cy], ...],
+    "marks": [[t, x, y, "amber"|"teal"|"white"|"rose"], ...], "arrows": [[t_on, t_off, x0, y0, x1, y1], ...]}, ...]}
+    Each source runs until the next one's t0, cross-fading over "xfade" seconds."""
+    import json, os
+    j = json.load(open(os.path.join(os.path.dirname(__file__), 'emph', name + '.json'), encoding='utf8'))
+    col = dict(amber=AMBER, teal=TEAL, white=WHITE, rose=(255, 95, 126))
+    for s in j["sources"]:
+        s["pts"] = {}; s["marks"] = [(m[0], (m[1], m[2]), col[m[3]]) for m in s.get("marks", [])]
+        s["arrows"] = s.get("arrows", [])
+    return j
+
+
+def frame_generic(src, raw, t):
+    im = Image.frombuffer("RGB", (W, H), raw).copy(); d = ImageDraw.Draw(im)
+    for box in COVER: d.rectangle(box, fill=BG)
+    ov = Image.new("RGBA", (W, H)); od = ImageDraw.Draw(ov)
+    for t0, (x, y), color in src["marks"]:
+        if t0 - .1 < t < t0 + 1.5: ripple(od, x, y, color, t, t0)
+    for a0, a1, x0, y0, x1, y1 in src["arrows"]:
+        if a0 < t < a1 + .5:
+            a = ease((t - a0) / .4) * (1 - ease((t - a1) / .5))
+            for w, k in ((12, .25), (6, .5), (3, 1)): od.line([x0, y0, x1, y1], fill=WHITE + (int(255 * a * k),), width=w)
+    im = Image.alpha_composite(im.convert("RGBA"), ov).convert("RGB")
+    z, cx, cy = camera(src["keys"], t)
+    w, h = W / z, H / z; cx = min(max(cx, w / 2), W - w / 2); cy = min(max(cy, h / 2), H - h / 2)
+    return im.resize((W, H), Image.BICUBIC, box=(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
+
+
+def run_generic(name, real, out):
+    j = from_json(name); srcs = j["sources"]; xl = j.get("xfade", .3)
+    gens = [reader(real, s["start"], s["length"]) for s in srcs]
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                            "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+    n = round((j["t1"] - j["t0"]) * FPS); raw = [None] * len(srcs)
+    for i in range(n):
+        t = j["t0"] + i / FPS
+        live = [k for k, s in enumerate(srcs) if s["t0"] <= t and (k + 1 == len(srcs) or t < srcs[k + 1]["t0"] + xl)]
+        for k in live: raw[k] = next(gens[k])
+        if len(live) == 1: im = frame_generic(srcs[live[0]], raw[live[0]], t)
+        else:
+            a, b = live[-2], live[-1]
+            im = Image.blend(frame_generic(srcs[a], raw[a], t), frame_generic(srcs[b], raw[b], t), ease((t - srcs[b]["t0"]) / xl))
+        enc.stdin.write(im.tobytes())
+    enc.stdin.close(); enc.wait(); print("wrote", out, n, "frames")
+
+
 if __name__ == "__main__":
     name, real, out = sys.argv[1:4]
+    if name not in globals(): run_generic(name, real, out); sys.exit()
     srcs, t0, t1, xs, xl = globals()[name]()
     gens = [reader(real, s["start"], s["length"]) for s in srcs]
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
