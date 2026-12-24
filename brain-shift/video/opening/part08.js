@@ -80,10 +80,11 @@ function snap(rt) {                                  // the camera's picture: on
 }
 
 function camAt(t) {
-  const keys = [[0, S.P0.clone().add(V(0, -.02, .62)), S.P0.clone()], [2.3, S.P0.clone().add(V(0, -.02, .58)), S.P0.clone()],
-    [5.2, SC.clone().add(V(.05, .55, 1.3)), SC.clone().add(V(0, .36, 0))], [7.2, SC.clone().add(V(.25, .32, .62)), SC.clone().add(V(0, .05, 0))],
-    [9.1, SC.clone().add(V(.25, .32, .62)), SC.clone().add(V(0, .05, 0))], [10.8, SC.clone().add(V(.08, .6, 1.25)), SC.clone().add(V(0, .4, 0))],
-    [14.3, SC.clone().add(V(.02, .62, 1.18)), SC.clone().add(V(0, .42, 0))]];
+  const pa = S.P0.clone().add(V(0, -.02, .62)), wideP = SC.clone().add(V(.04, .5, 1.62)), wideL = SC.clone().add(V(0, .38, 0));
+  const keys = [[0, S.P0.clone().add(V(0, -.02, .7)), S.P0.clone()], [4.5, pa, S.P0.clone()],
+    [6.3, SC.clone().add(V(.05, .5, 1.45)), SC.clone().add(V(0, .3, 0))], [7.5, SC.clone().add(V(.25, .32, .62)), SC.clone().add(V(0, .05, 0))],
+    [8.9, SC.clone().add(V(.25, .32, .62)), SC.clone().add(V(0, .05, 0))], [9.7, wideP, wideL],
+    [14.3, wideP.clone().add(V(0, 0, -.06)), wideL]];
   let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
   const [ta, a, la] = keys[i], [tb, b, lb] = keys[i + 1], k = io(Math.min(1, Math.max(0, (t - ta) / (tb - ta))));
   O.camera.position.copy(a.clone().lerp(b, k)); O.camera.lookAt(la.clone().lerp(lb, k));
@@ -104,7 +105,7 @@ function update(t) {
   const cv = prog(t, 6.2, 6.8);
   S.cone.forEach(r => { r.visible = cv > 0; r.material.opacity = .5 * cv; }); alpha(S.body, prog(t, 4.8, 5.6));
   // the panes: in on "two pictures side by side" (2.55, 3.4); live again on "barely changes" (9.49-10.46)
-  S.panes.forEach((p, i) => { const a = prog(t, 2.45 + i * .8, 2.9 + i * .8); alpha(p, a); p.scale.setScalar(.85 + .15 * outc(a)); p.lookAt(O.camera.position); });
+  S.panes.forEach((p, i) => { const a = i ? prog(t, 2.5, 2.95) : prog(t, .4, .9); alpha(p, a); p.scale.setScalar(.85 + .15 * outc(a)); p.lookAt(O.camera.position); });
   S.approx.material.opacity = win(t, 9.45, 9.75, 13.6, 14.3); S.approx.scale.set(.07 * (1 + .3 * win(t, 9.45, 9.6, 9.8, 10.2)), .07 * (1 + .3 * win(t, 9.45, 9.6, 9.8, 10.2)), 1);
   S.panes[1].children[1].material.color.set(t > 9.45 && t < 10.6 ? 0xffd166 : 0x7d8799);
   snap(S.rtB);
