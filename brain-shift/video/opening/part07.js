@@ -11,6 +11,12 @@ const PI = Math.PI, lerp = (a, b, k) => a + (b - a) * k;
 const THR = 70, EX = .04, EY = BOX.y / 23;
 let S = {};
 
+function num3W(txt, p, hgt, color = '#e6edf3', w = 2) {    // wide enough for three digits
+  const c = document.createElement('canvas'); c.width = 64 * w; c.height = 64; const x = c.getContext('2d');
+  x.font = '600 44px "Segoe UI","DejaVu Sans",Arial'; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 32 * w, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthWrite: false, toneMapped: false})); sp.position.copy(p); sp.scale.set(hgt * w, hgt, 1); return sp;
+}
 function mkArrow(color, r = .0012, o = .95) {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8), basic(color, o)), head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 9, 12), basic(color, o));
   G.add(shaft, head); return {shaft, head, r};
@@ -57,14 +63,14 @@ function build() {
 
   // "which way?": a grey arrow that cannot decide
   S.qa = mkArrow(0x9aa4b2, .0011);
-  S.valLbl = num3D(String(val(S.hit)), S.hit.clone().add(V(0, .03, 0)), .03, '#9ff3ea'); S.valLbl.renderOrder = 14; S.valLbl.material.depthTest = false; S.valLbl.material.userData.alwaysClear = true; G.add(S.valLbl);
+  S.valLbl = num3W(String(val(S.hit)), S.hit.clone().add(V(0, .03, 0)), .03, '#9ff3ea'); S.valLbl.renderOrder = 14; S.valLbl.material.depthTest = false; S.valLbl.material.userData.alwaysClear = true; G.add(S.valLbl);
 
   // the six neighbours, in pairs along x, z, then up/down a slice
   const offs = [[V(EX, 0, 0), V(-EX, 0, 0)], [V(0, 0, EX), V(0, 0, -EX)], [V(0, EY, 0), V(0, -EY, 0)]];
   S.nb = offs.map(pr => pr.map(o => {
     const p = S.hit.clone().add(o), v = val(p), b = v / 255, col = new THREE.Color(.25 + .75 * b, .25 + .75 * b, .28 + .72 * b);
     const m = bead(p, .0035 + .004 * b, col); const lk = rod(S.hit, p, .0006, basic(0x8f99a6, .7));
-    const lb = num3D(String(v), S.hit.clone().addScaledVector(o, 1.55).add(V(0, .006, 0)), .02, '#e6edf3'); lb.material.depthTest = false; lb.renderOrder = 14; lb.material.userData.alwaysClear = true;
+    const lb = num3W(String(v), S.hit.clone().addScaledVector(o, 1.55).add(V(0, .006, 0)), .02, '#e6edf3'); lb.material.depthTest = false; lb.renderOrder = 14; lb.material.userData.alwaysClear = true;
     G.add(m, lk, lb); return {m, lk, lb};
   }));
   S.g = grad(S.hit); S.nrm = S.g.clone().multiplyScalar(-1).normalize();
