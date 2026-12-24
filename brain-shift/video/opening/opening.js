@@ -615,5 +615,9 @@ window.show = t => { update(t); render(); };
 window.ready = false;
 new THREE.TextureLoader().load('mri-slice.png', tex => {
   tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8; scanMats.forEach(m => { m.uniforms.map.value = tex; });
-  document.fonts.ready.then(() => { window.show(0); window.ready = true; });
+  document.fonts.ready.then(() => { window.show(0); window.openingReady = true; if (!window.__board) window.ready = true; });
 }, undefined, e => { window.__error = 'mri-slice.png: ' + e; });
+
+// For the storyboard page (board.js), which stages preview stills for the rest of the film in this style.
+export {scene, camera, hud, renderer, update, render, mriSet, orSet, floor, wall, patient2, brainG, HW, NW, HEADW, docs, lamp, lampLight,
+  key, veil, note, textSprite, stroke, V, tools};
