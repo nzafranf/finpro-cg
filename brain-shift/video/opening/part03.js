@@ -50,7 +50,7 @@ function build() {
 
   // the camera, the screen, the lit pixel and its ray
   const y = sliceY(SL);
-  S.cam = V(2.3, y, -.05); S.scr = V(1.8, y, -.05); S.size = .5;
+  S.cam = V(3.05, y, -.05); S.scr = V(1.8, y, -.05); S.size = .5;
   S.camBody = cameraBody(S.cam, S.scr.clone().setX(0)); G.add(S.camBody);
   S.screen = new THREE.Mesh(new THREE.PlaneGeometry(S.size, S.size), screenMat); S.screen.position.copy(S.scr); S.screen.rotation.y = PI / 2; G.add(S.screen);
   const px = (i, j, n = 8) => V(S.scr.x, S.scr.y - S.size / 2 + (j + .5) * S.size / n, S.scr.z + S.size / 2 - (i + .5) * S.size / n);   // i: column (uv.x), j: row
@@ -85,7 +85,7 @@ function build() {
     S.patch.add(m); S.cubes.push(m);
   }
   S.P = V(C0.x - BOX.x / 2 + (ci + .5) * cell, y, C0.z + BOX.z / 2 - (cj + .5) * cell); S.cell = cell;
-  S.nums = []; for (let i = -2; i <= 1; i++) for (let j = -2; j <= 1; j++) {
+  S.nums = []; for (const i of [-3, -1, 1]) for (const j of [-3, -1, 1]) {
     const m = S.cubes.find(c => c.userData.ij[0] === i && c.userData.ij[1] === j), s = label(m.userData.v.toFixed(2), cell * .95, '#e6edf3', 2.2);
     s.userData.base = m.position.clone(); s.userData.cube = m; G.add(s); S.nums.push(s);
   }
@@ -130,11 +130,11 @@ function update(t) {
     const P = S.P, H = S.hit;
     KEYS = [[0, V(2.4, 2.35, 2.5), C0], [3.0, V(2.0, 2.15, 2.7), C0.clone().add(V(.15, 0, 0))],
       [4.6, P.clone().add(V(.1, .11, .14)), P], [9.6, P.clone().add(V(.12, .12, .17)), P],
-      [12.6, V(3.1, 2.1, 1.7), V(1.1, 1.25, 0)], [16.5, V(2.7, 1.85, 1.2), V(1.25, C0.y, 0)],
+      [12.6, V(3.8, 2.2, 1.95), V(1.5, 1.25, 0)], [16.5, V(3.3, 1.9, 1.4), V(1.45, C0.y, 0)],
       [21.5, V(2.05, 1.62, .78), H.clone().add(V(.35, 0, 0))], [26.5, H.clone().add(V(.22, .17, .28)), H],
       [31.5, H.clone().add(V(.16, .12, .2)), H], [33.6, H.clone().add(V(.045, .05, .065)), S.prev.clone().lerp(H, .5)],
-      [41.5, H.clone().add(V(.035, .055, .07)), S.final], [45.2, V(3.4, 1.95, 1.75), V(1.2, 1.22, 0)],
-      [50.5, V(3.15, 1.6, .95), V(1.55, 1.25, -.02)], [60, V(2.95, 1.42, .42), V(1.8, 1.27, -.05)]];
+      [41.5, H.clone().add(V(.035, .055, .07)), S.final], [45.2, V(4.0, 2.0, 2.0), V(1.4, 1.22, 0)],
+      [50.5, V(3.7, 1.6, 1.05), V(1.7, 1.25, -.02)], [60, V(3.4, 1.42, .45), V(1.8, 1.27, -.05)]];
   }
   camAt(t);
   // volume, triangles, single slice
@@ -154,7 +154,8 @@ function update(t) {
   u.litA.value = win(t, 15.1, 15.4, 46.6, 47.2) * (.75 + .25 * Math.sin(t * 6));
   // the single ray and its samples
   const rayK = prog(t, 16.2, 16.9, outc), dvec = S.ray.userData.d;
-  S.ray.scale.set(1, Math.max(.001, rayK), 1); S.ray.position.copy(S.cam).addScaledVector(dvec, .5 * Math.max(.001, rayK));
+  const thin = 1 - .8 * win(t, 30.5, 32.5, 43.5, 45.0);
+  S.ray.scale.set(thin, Math.max(.001, rayK), thin); S.ray.position.copy(S.cam).addScaledVector(dvec, .5 * Math.max(.001, rayK));
   S.ray.visible = rayK > 0 && t < 46.6; S.ray.material.opacity = .9 * (1 - prog(t, 44.5, 46.2));
   const nB = S.beads.length, tb0 = 18.0, tb1 = 23.2;
   S.beadM.forEach((m, k) => { const tk = k === nB - 1 ? 23.9 : tb0 + (tb1 - tb0) * k / Math.max(1, nB - 2);
@@ -193,7 +194,7 @@ function picture(N = 128) {
         const e = .012, ey = BOX.y / 23;
         const n = V(val(q.clone().add(V(e, 0, 0))) - val(q.clone().add(V(-e, 0, 0))), (val(q.clone().add(V(0, ey, 0))) - val(q.clone().add(V(0, -ey, 0)))) * .5,
           val(q.clone().add(V(0, 0, e))) - val(q.clone().add(V(0, 0, -e)))).multiplyScalar(-1);
-        const lam = n.length() > 1e-6 ? Math.max(0, n.normalize().dot(L)) : .5, b = .3 + .7 * lam;
+        const lam = n.length() > 1e-6 ? Math.max(0, n.normalize().dot(L)) : .5, b = .45 + .55 * lam;
         col = [235 * b, 150 * b, 135 * b]; break;
       }
     }
