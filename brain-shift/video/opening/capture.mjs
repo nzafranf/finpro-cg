@@ -12,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback; };
-const scale = +arg('scale', 1), fps = 30, stills = arg('stills', ''), page = arg('page', 'index.html');
+const scale = +arg('scale', 1), fps = 30, stills = arg('stills', ''), page = arg('page', 'index.html'), out = arg('out', 'opening.mp4');
 
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png'};
 const server = createServer((req, res) => {
@@ -73,9 +73,9 @@ try {
     const ff = process.env.FFMPEG || 'ffmpeg';
     const r = spawnSync(ff, ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(dir, '%05d.png'),
       '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-shortest', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow',
-      '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', join(here, 'opening.mp4')], {stdio: 'inherit'});
+      '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', join(here, out)], {stdio: 'inherit'});
     if (r.status) throw Error('ffmpeg failed');
-    console.log('wrote opening.mp4', n, 'frames');
+    console.log('wrote', out, n, 'frames');
   }
 } finally {
   socket?.close(); chrome.kill(); server.close(); await pause(500);

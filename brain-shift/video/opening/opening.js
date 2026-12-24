@@ -620,4 +620,4 @@ new THREE.TextureLoader().load('mri-slice.png', tex => {
 
 // For the storyboard page (board.js), which stages preview stills for the rest of the film in this style.
 export {scene, camera, hud, renderer, update, render, mriSet, orSet, floor, wall, patient2, brainG, HW, NW, HEADW, docs, lamp, lampLight,
-  key, veil, note, textSprite, stroke, V, tools};
+  key, veil, note, textSprite, stroke, V, tools, FEATS, alpha, prog, win, sm, io, outc, cameraAt};
