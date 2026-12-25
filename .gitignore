@@ -1,23 +1,21 @@
-build/
-out/
-.vs/
-.vscode/
-*.exe
-*.pdb
+# Python
 __pycache__/
-# downloaded assets (fetch with tools/fetch_assets.py) and generated results
-assets/*.glb
-assets/*.gltf
-assets/*.hdr
-assets/*.bin
-assets/bench/
-results/frames/
-results/pbrt/
-results/captures/
-results/smoke*/
-results/bench/
-results/shader_dump_*
-results/kaggle_jobs/
-results/refs/
-results/refs_dataset/
-results/refs_test/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+
+# LaTeX build files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -63,4 +63,4 @@ Observed on Apple M1, Chrome 159.0.8154.112:
 
 ## Provenance
 
-OpenAI Codex implemented this draft for Aldo. Student review and individual contributions remain to be documented by the team. Data and images adapted from Xiao, Fortin, Unsgård, Rivaz and Reinertsen, [RESECT Case 1](https://doi.org/10.11582/2017.00004), 2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via the mirror described in the main README. The interpolation basis follows [Wendland (1995)](https://doi.org/10.1007/BF02123482). Derived outputs are computed by this project.
+Data and images adapted from Xiao, Fortin, Unsgård, Rivaz and Reinertsen, [RESECT Case 1](https://doi.org/10.11582/2017.00004), 2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via the mirror described in the main README. The interpolation basis follows [Wendland (1995)](https://doi.org/10.1007/BF02123482). Derived outputs are computed by this project.

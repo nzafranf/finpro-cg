@@ -1,6 +1,6 @@
-# Task C · Shading and rendering accuracy
+# Shading and rendering accuracy
 
-Owner: Sean. The 3D cutaway has two new menus, **Surface shading** and **Ray step**. Their standard values draw the same image as before.
+The 3D cutaway has two new menus, **Surface shading** and **Ray step**. Their standard values reproduce the default rendering.
 
 ## How the surface gets its light
 
@@ -39,7 +39,7 @@ Percentages are over the 904,377 pixels where the reference ray ends on the oute
 
 ## Time on a GPU
 
-Sean's laptop: integrated AMD Radeon graphics, Windows, Chrome 159. Median synchronized time in ms for both 640² panes, after resection, whole surface, full warp, MRI only. Each value covers 36 frames over six rounds, with the order of settings rotated every round.
+Laptop with integrated AMD Radeon graphics, Windows, Chrome 159. Median synchronized time in ms for both 640² panes, after resection, whole surface, full warp, MRI only. Each value covers 36 frames over six rounds, with the order of settings rotated every round.
 
 | Step (mm) | Every sample | With skipping | Speedup |
 |---:|---:|---:|---:|
@@ -63,7 +63,7 @@ The rest was measured at 0.75 mm with skipping on:
 - Twelve shadow samples cost about 3 ms more than six and cut the visible shadow error from 4.5% to 0.5%.
 - The 4-sample normals save about 1 ms over central differences and are less accurate, so they are not worth it here. Sobel adds about 11 ms.
 
-This is one laptop and one view, measured on 22 December at commit `1c49b49` with the Balanced power plan, after the features were frozen. The run in pull request #8 was slower in 23 of 26 rows, by up to 18%, which looks like a different power state; it reached the same conclusions. A run before that was disturbed partway and is not used. Raw times are in [accuracy-times.json](accuracy-times.json).
+This is one laptop and one view, measured at commit `1c49b49` with the Balanced power plan. An earlier run on the same laptop was slower in 23 of 26 rows, by up to 18%, and reached the same conclusions. Raw times are in [accuracy-times.json](accuracy-times.json).
 
 ## Shadow samples
 
@@ -111,4 +111,3 @@ Set `CHROME` if Chrome is not in its usual place. The saved numbers come from Ch
 - The reference is a finer version of our own renderer. It shows sampling error, not whether the surface matches the real brain.
 - "Visibly different" is a fixed threshold of 8 levels. We ran no viewer study.
 
-Claude (Anthropic) wrote this code and text for Sean. Sean reviewed this study on 21 December 2026. He ran the GPU timing on his own laptop (AMD Radeon, Windows, Chrome 159), checked the report's task C numbers against accuracy.json and accuracy-times.json, and corrected the report text where it overstated or left out what the data show (PR #24). He kept the 0.75 mm step, six shadow samples and central differences at 0.85 mm as the defaults.

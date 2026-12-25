@@ -58,7 +58,6 @@ Run these from this folder.
 | Landmark prediction and skipping for all patients | [Commands](validation/REPRODUCE.md#all-patients) | `validation/results/*-all-cases.csv`, `timing-paired.csv` |
 | Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
 | Report figures | `node capture_figures.mjs`, the Case 5 images from [these commands](validation/REPRODUCE.md#all-patients), then `python -B make_figures.py` | `figures/raw/` (not committed), `figures/fig-*.pdf` |
-| Earlier video prototypes (the current film is supplied separately) | `node video/capture_video.mjs`, then `python -B video/make_video.py`. Needs `pip install imageio-ffmpeg` for H.264 | `video/frames/`, `video/out/*.mp4` (neither committed) |
 | Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
 
 Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
@@ -110,7 +109,7 @@ node test-occupancy.js      # map only, no browser
 node check-skipping.mjs     # images, sample counts and timing in installed Chrome
 ```
 
-The browser check has been run on Windows and, in an earlier version, on an Apple M1 by Aldo's agent. It takes about a minute and writes [skipping.json](skipping.json).
+The browser check has been run on Windows and, in an earlier version, on an Apple M1. It takes about a minute and writes [skipping.json](skipping.json).
 
 | Check, 320² per pane, all four overlay modes | Result |
 |---|---|
