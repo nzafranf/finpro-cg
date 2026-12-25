@@ -9,20 +9,9 @@ Universitas Indonesia · Computer Graphics (CSCE604029), 2026
 
 ## Abstract
 
-The brain moves during surgery, so a preoperative scan gradually stops matching the patient. We estimate this
-shift from landmarks matched between MRI and ultrasound and render it as interactive MRI cutaways in a
-browser. Because the estimated deformation can move tissue into a region that the renderer had marked empty,
-we bound the displacement of each brick over the full range of the warp slider. One distance map then serves
-every slider position, and rays stay on the original sampling grid. Across 21 patients, skipping with this map
-drew 2.95 times as fast as full marching on an integrated GPU and matched it in every view. A map that ignores
-the deformation was only 1.5% faster but changed 163 of 608 views, and still changed 43 after we removed the
-rigid part of the motion. A simpler global bound was equally exact. Our swept bounds took longer to build but
-drew in 13% less time (95% interval over patients 11–14%).
+The brain moves during surgery, so a preoperative scan gradually stops matching the patient. We estimate this shift from landmarks matched between MRI and ultrasound and render it as interactive MRI cutaways in a browser. Because the estimated deformation can move tissue into a region that the renderer had marked empty, we bound the displacement of each brick over the full range of the warp slider. One distance map then serves every slider position, and rays stay on the original sampling grid. Across 21 patients, skipping with this map drew 3.0 to 3.6 times as fast as full marching on an integrated GPU, depending on resolution, and matched it in every view. A map that ignores the deformation was about 1% faster on average but changed 163 of 608 views, and still changed 43 after we removed the rigid part of the motion. A simpler global bound was equally exact. Our swept bounds took longer to build but drew in 13 to 15% less time and were faster in all 21 patients.
 
-A faithful rendering can still show a wrong estimate. A rigid alignment predicted withheld landmarks better
-than our warp in 20 of 22 patients before resection and 17 of 20 after. In Case 1, 32–43% of the pixels
-displaced by at least 1 mm changed by fewer than eight of 255 brightness levels, so the viewer marks such
-motion explicitly.
+A faithful rendering can still show a wrong estimate. A rigid alignment predicted withheld landmarks better than our warp in 20 of 22 patients before resection and 17 of 20 after. On T1 images of the median patient, 45% of the pixels displaced by at least 1 mm before resection changed by fewer than eight of 255 brightness levels, so the viewer marks such motion explicitly.
 
 ## Contributions
 

@@ -269,8 +269,7 @@ def draw(fig, axes):
     names = [('Camera', 'cut through a landmark pair'), ('Skipping', 'bricks to the next occupied one'),
              ('Warped lookup', 'read the scan at its source'), ('Hit and shading', 'refine, estimate $N$, test the light'),
              ('Comparison', 'hide arrows behind the surface')]
-    for k, (ax, (title, note)) in enumerate(zip(axes, names)):
+    for ax, (title, note) in zip(axes, names):
         box = ax.get_position()
-        fig.text(box.x0+.001, box.y0-.075, str(k+1), ha='left', va='center', fontsize=8, fontweight='bold', color=BLUE)
-        fig.text(box.x0+.014, box.y0-.075, title, ha='left', va='center', fontsize=8, fontweight='bold', color=INK)
+        fig.text(box.x0+.001, box.y0-.075, title, ha='left', va='center', fontsize=8, fontweight='bold', color=INK)
         fig.text(box.x0+.001, box.y0-.175, note, ha='left', va='center', fontsize=6.8, color=MUTED)

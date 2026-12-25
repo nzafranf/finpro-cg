@@ -51,6 +51,8 @@ node check-all-cases.mjs DIR 2 warp                # skipping against full march
 node check-all-cases.mjs DIR 2 residual            # the same after removing a rigid fit
 node check-all-cases.mjs DIR 2 warp time           # paired draw times
 VIEW=before,1,1 node check-all-cases.mjs DIR 5 warp capture   # the images of Figure 6
+SIZE=640 REPEATS=5 node check-all-cases.mjs DIR 2 warp time   # the same in larger panes
+node check-all-cases.mjs DIR 2 warp hidden         # moved pixels with little brightness change
 python -B summarize_all_cases.py DIR
 ```
 

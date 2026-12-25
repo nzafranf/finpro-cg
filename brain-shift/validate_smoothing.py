@@ -50,8 +50,8 @@ for path in sorted(Path(sys.argv[1]).glob('Case*-MRI-*US.tag')):
             e['smoothed'].append(norm(guess[best]-m[i])); e['rigid'].append(norm(guess[-1]-m[i]))
             e['tps'].append(norm(RBFInterpolator(b, a, kernel='linear', degree=1)(x)[0]-m[i]))
             if not drop:
-                warp.append(norm(composed(a, b)[0](x)[0]-m[i]))
-                p = np.array([composed(a[k], b[k])[0](x)[0] for _, k in loo(len(a))])
+                warp.append(norm(composed(b, a)[0](x)[0]-m[i]))
+                p = np.array([composed(b[k], a[k])[0](x)[0] for _, k in loo(len(a))])
                 spread.append(np.sqrt(((p-p.mean(0))**2).sum(1).mean()))
         rows.append(dict(case=case, stage=stage, flagged_removed=drop, pairs=len(m),
                          **{k: round(float(np.mean(v)), 4) for k, v in e.items()},

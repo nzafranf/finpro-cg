@@ -73,7 +73,7 @@ The rigid map was better than the warp in 20 of 22 patients before resection and
 | Before resection | 1.300 | 1.289 | 0.93 | 1.358 | 0.11 |
 | After resection | 1.728 | 1.719 | 0.78 | 1.737 | 0.70 |
 
-**Refit spread does not flag errors in other patients either.** The median rank correlation between nested spread and held-out error was 0.01 before and 0.09 after resection (Wilcoxon p = 0.90 and 0.31).
+**Refit spread does not flag errors in other patients either.** The median rank correlation between nested spread and held-out error was 0.02 before and 0.08 after resection (Wilcoxon p = 0.95 and 0.12).
 
 **Swept bounds draw faster than global bounds on an Intel Iris Xe.** Paired timings at full warp, two 320 x 320 panes, eight blocks per view, laptop on mains power:
 
@@ -84,4 +84,15 @@ The rigid map was better than the warp in 20 of 22 patients before resection and
 
 Full marching took 2.95 times as long as swept bounds (2.84 to 3.06). Swept bounds took 1.015 times as long as the undeformed map (1.006 to 1.024), which is not safe. Failed views of the undeformed map changed a median of 12 of 204,800 pixels with the landmark warp and 6 after a rigid fit. Median draw times were 7.52 ms for full marching, 2.97 ms for global bounds and 2.53 ms for swept bounds. Median build times were 108 and 639 ms, so the swept map pays off after about 600 to 3,000 draws, depending on the field. This is one integrated GPU at one pane size. The three unpaired Apple M1 runs above did not show a consistent gain.
 
-Data: [prediction](results/landmarks-all-cases.csv), [smoothing](results/smoothing-all-cases.csv), [skipping](results/skipping-all-cases.csv), [timing](results/timing-paired.csv). Commands: [REPRODUCE.md](REPRODUCE.md#all-patients).
+At 640 x 640 pixels per pane the gain is larger: swept / global is 0.846 (0.830 to 0.861), again below 1 in 21 of 21 patients, and full marching takes 3.61 times as long as swept bounds (3.46 to 3.76). The repeated full march gives 1.000 (0.998 to 1.002). The swept map then pays off after about 300 to 1,250 draws.
+
+**Much of the estimated motion hardly changes the picture in other patients too.** Share of pixels displaced by at least 1 mm that change by fewer than eight of 255 levels, T1, zero cut, median over patients (range):
+
+| Fields | Before resection | After resection |
+|---|---:|---:|
+| Landmark warp | 45% (25 to 64%) | 48% (27 to 60%) |
+| After a rigid fit | 61% (47 to 75%) | 57% (40 to 76%) |
+
+The share depends on contrast. For the same Case 1 views (pairs 1 and 7) it is 61% and 52% on T1 against 39% and 32% on FLAIR.
+
+Data: [prediction](results/landmarks-all-cases.csv), [smoothing](results/smoothing-all-cases.csv), [skipping](results/skipping-all-cases.csv), [timing](results/timing-paired.csv), [timing at 640](results/timing-paired-640.csv), [hidden motion](results/hidden-all-cases.csv). Commands: [REPRODUCE.md](REPRODUCE.md#all-patients).

@@ -76,7 +76,7 @@ for case in map(int, sys.argv[2:]):
         for stage, (m, u) in pairs.items():
             if kind == 'residual':
                 u = rigid(m, u)(u)
-            _, bound = composed(m, u)
+            _, bound = composed(u, m)
             steps = []
             radius, delta = p.cdist(m, m).max(), (m-u)/p.STEPS
             for i in range(p.STEPS):
