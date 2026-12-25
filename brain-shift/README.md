@@ -117,7 +117,7 @@ The browser check has been run on Windows and, in an earlier version, on an Appl
 | Control that ignores the warp, estimated warp | Also identical in all 512 warped views |
 | Control that ignores the warp, 4× exaggerated warp | 16 of 128 views lose pixels, at most 22 |
 
-The second row matters. In the Case 1 views tested here, ignoring the warp made no visible difference, so the deformation-aware map is a safeguard and not a measured improvement. The exaggerated warp is not anatomical. It only shows that the check can detect a wrong map.
+The second row matters. In these Case 1 views, ignoring the warp made no visible difference, but over 21 patients the same map changed 163 of 608 views (see the report and [validation/REPRODUCE.md](validation/REPRODUCE.md)). The exaggerated warp is not anatomical. It only shows that the check can detect a wrong map.
 
 | Full warp, both panes | MRI samples per pixel | With skipping | Brick reads |
 |---|---:|---:|---:|
@@ -135,11 +135,11 @@ These count samples in the main march only, not refinement, shading or shadows.
 |640²|0|17.65 → 10.10|1.75|11.40 → 7.15|1.59|
 |640²|85|25.60 → 13.30|1.92|20.00 → 9.75|2.05|
 
-Timings are preliminary: one run per machine, in Chrome 159. The laptop has integrated AMD Radeon graphics and ran Windows 10 on battery. The M1 values were [reported in review](https://github.com/nzafranf/finpro-cg/pull/2#issuecomment-7888146013) for commit 4e20445. Each value is the median synchronized time of 48 frames for both panes, post-resection, MRI only, with the two settings alternating. They include readback and use a different method from the benchmark table above. The laptop's original being slower at 432² than at 640² for cut 0 suggests its clock speed changed during the run. Time falls less than the sample count because shading, shadows and fixed costs remain.
+These are an early single run per machine in Chrome 159 (integrated AMD Radeon laptop on Windows 10; Apple M1 at commit 4e20445). The final timings are in Table 2 of the report and `accuracy-times.json`. Each value is the median synchronized time of 48 frames for both panes, post-resection, MRI only, with the two settings alternating. They include readback and use a different method from the benchmark table above. The laptop's original being slower at 432² than at 640² for cut 0 suggests its clock speed changed during the run. Time falls less than the sample count because shading, shadows and fixed costs remain.
 
 The maps are built the first time skipping is switched on, which pauses the viewer for about 1.6 s on the laptop.
 
-### Option A pilot · What does a local deformation bound buy us?
+### Local, global and swept deformation bounds
 
 The viewer already builds one map per stage that covers the full slider range. This check compares that swept map with two alternatives in a temporary copy of the viewer. A global map uses the signed displacement range of the entire field on each axis. A current-position map caches each brick's extrema and rebuilds the distance map on every positive slider step. A static control deliberately ignores deformation.
 
