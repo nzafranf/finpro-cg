@@ -61,30 +61,52 @@ for kind in ('warp', 'residual'):
     a, b = (sum(r[m+'_bricks'] for r in q) for m in ('swept', 'global'))
     print(f'  swept marks {100*(1-a/b):.1f}% fewer bricks than global; per field {min(100*(1-r["swept_bricks"]/r["global_bricks"]) for r in q):.1f} to {max(100*(1-r["swept_bricks"]/r["global_bricks"]) for r in q):.1f}%')
 
-timing = []
-rng = np.random.default_rng(0)
-for path in sorted(root.glob('time-*.json')):
+hidden = []
+for path in root.glob('hidden-*.json'):
     data = json.loads(path.read_text())
-    ms = {}
-    for x in data['rows']:
-        ms.setdefault((x['stage'], x['view'], x['block']), {})[x['method']] = x['ms']
-    # One ratio per field and view: the median over blocks of paired ratios.
-    for stage, view in sorted({k[:2] for k in ms}):
-        blocks = [v for k, v in ms.items() if k[:2] == (stage, view)]
-        row = dict(case=data['case'], stage=stage, view=view, blocks=len(blocks), renderer=data['renderer'])
-        for m in ('full', 'static', 'global', 'swept'):
-            row[m+'_ms'] = round(float(np.median([b[m] for b in blocks])), 3)
-        for name, a, b in (('swept_over_global', 'swept', 'global'), ('swept_over_static', 'swept', 'static'), ('full_over_swept', 'full', 'swept'), ('full_repeat', 'full2', 'full')):
-            row[name] = round(float(np.median([v[a]/v[b] for v in blocks])), 4)
-        timing.append(row)
-if timing:
-    write('timing-paired.csv', timing)
-    fields = sorted({(r['case'], r['stage']) for r in timing})
-    print(f"\ntiming: {len({r['case'] for r in timing})} patients, {len(fields)} fields, {len(timing)} views, {timing[0]['renderer']}")
-    print('  median ms', {m: round(float(np.median([r[m+'_ms'] for r in timing])), 2) for m in ('full', 'static', 'global', 'swept')})
-    cases = sorted({r['case'] for r in timing})
-    for key in ('swept_over_global', 'swept_over_static', 'full_over_swept', 'full_repeat'):
-        logs = {c: np.mean([np.log(r[key]) for r in timing if r['case'] == c]) for c in cases}
-        v = np.array(list(logs.values()))
-        boot = np.exp(np.mean(rng.choice(v, (20000, len(v))), axis=1))    # resample patients
-        print(f'  {key}: geometric mean {np.exp(v.mean()):.4f}, 95% bootstrap interval over patients {np.quantile(boot, .025):.4f} to {np.quantile(boot, .975):.4f}, below one in {(v<0).sum()}/{len(v)} patients')
+    for stage in sorted({x['stage'] for x in data['rows']}):
+        for levels in (4, 8, 16):
+            q = [x for x in data['rows'] if x['stage'] == stage and x['levels'] == levels]
+            n = {k: sum(x[k] for x in q) for k in ('surface', 'moved', 'hidden', 'spurious')}
+            hidden.append(dict(case=data['case'], kind=data['kind'], stage=stage, levels=levels, **n,
+                               hidden_share=round(n['hidden']/n['moved'], 4) if n['moved'] else ''))
+if hidden:
+    hidden.sort(key=lambda r: (r['kind'] == 'residual', r['levels'], r['case'], r['stage'] == 'after'))
+    write('hidden-all-cases.csv', hidden)
+    for kind in ('warp', 'residual'):
+        for levels in (4, 8, 16):
+            for stage in ('before', 'after'):
+                q = [r for r in hidden if (r['kind'], r['levels'], r['stage']) == (kind, levels, stage) and r['moved']]
+                v = np.array([r['hidden_share'] for r in q])
+                print(f"hidden {kind} {stage} {levels:2d} levels: {len(q)} patients, median {100*np.median(v):.0f}%, range {100*v.min():.0f} to {100*v.max():.0f}%, moved share median {100*np.median([r['moved']/r['surface'] for r in q]):.1f}%")
+
+rng = np.random.default_rng(0)
+for size in ('', '640'):
+  timing = []
+  for path in sorted(root.glob(f'time{size}-*.json')):
+      data = json.loads(path.read_text())
+      ms = {}
+      for x in data['rows']:
+          ms.setdefault((x['stage'], x['view'], x['block']), {})[x['method']] = x['ms']
+      # One ratio per field and view: the median over blocks of paired ratios.
+      for stage, view in sorted({k[:2] for k in ms}):
+          blocks = [v for k, v in ms.items() if k[:2] == (stage, view)]
+          row = dict(case=data['case'], stage=stage, view=view, blocks=len(blocks), renderer=data['renderer'])
+          for m in ('full', 'static', 'global', 'swept'):
+              row[m+'_ms'] = round(float(np.median([b[m] for b in blocks])), 3)
+          for name, a, b in (('swept_over_global', 'swept', 'global'), ('swept_over_static', 'swept', 'static'), ('full_over_swept', 'full', 'swept'), ('full_repeat', 'full2', 'full')):
+              row[name] = round(float(np.median([v[a]/v[b] for v in blocks])), 4)
+          timing.append(row)
+  if timing:
+      write(f'timing-paired{"-"+size if size else ""}.csv', timing)
+      fields = sorted({(r['case'], r['stage']) for r in timing})
+      print(f"\ntiming at {size or 320}: {len({r['case'] for r in timing})} patients, {len(fields)} fields, {len(timing)} views, {timing[0]['renderer']}")
+      print('  median ms', {m: round(float(np.median([r[m+'_ms'] for r in timing])), 2) for m in ('full', 'static', 'global', 'swept')})
+      cases = sorted({r['case'] for r in timing})
+      for key in ('swept_over_global', 'swept_over_static', 'full_over_swept', 'full_repeat'):
+          logs = {c: np.mean([np.log(r[key]) for r in timing if r['case'] == c]) for c in cases}
+          v = np.array(list(logs.values()))
+          boot = np.exp(np.mean(rng.choice(v, (20000, len(v))), axis=1))    # resample patients
+          print(f'  {key}: geometric mean {np.exp(v.mean()):.4f}, 95% bootstrap interval over patients {np.quantile(boot, .025):.4f} to {np.quantile(boot, .975):.4f}, below one in {(v<0).sum()}/{len(v)} patients')
+      build = {m: np.median([b['ms'] for path in root.glob(f'time{size}-*.json') for b in json.loads(path.read_text())['builds'] if b['method'] == m]) for m in ('global', 'swept')}
+      print('  median build ms', {k: round(float(v), 1) for k, v in build.items()}, 'median saving ms', round(float(np.median([r['global_ms']-r['swept_ms'] for r in timing])), 3))

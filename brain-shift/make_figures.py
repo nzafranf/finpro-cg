@@ -108,6 +108,10 @@ def teaser():
                 show(ax, cut(img(f'{key}{c - 2}'), ZOOM))
             if r == 0:
                 ax.set_title(cols[c], pad=3.5)
+                if c >= 2:
+                    # Projected pair 9 in the 960 px pane, computed with the viewer's camera.
+                    for (x, y), colr in (((429.1, 424.5), AMBER), ((379.4, 407.0), TEAL)):
+                        ax.scatter(x - ZOOM[0], y - ZOOM[1], s=13, color=colr, ec='white', lw=.7, zorder=5)
         axes[r][0].set_ylabel(label, labelpad=3)
     # Sensitivity scale, with the ink ramp and square-root coordinate of paint() in landmark-shader.js.
     u = np.linspace(0, 1, 256)[:, None]
@@ -315,8 +319,7 @@ def charts():
                 totals[key] = (m + w['moved'], h + w['hidden'])
         share = {k: 100 * h / m for k, (m, h) in totals.items() if m}
         for ax, title, xlabel, xs, key in (
-                (axes[2], '(c) Hidden motion, brightness', 'Limit (levels of 255)', [4, 8, 16], lambda x: (1, x)),
-                (axes[3], '(d) Hidden motion, movement', 'Limit (mm)', [.5, 1, 2], lambda x: (x, 8))):
+                (axes[2], '(c) Hidden motion, Case 1', 'Brightness limit (levels of 255)', [4, 8, 16], lambda x: (1, x)),):
             for stage, colr, name in (('before', AMBER_LINE, 'Before resection'), ('after', TEAL_LINE, 'After resection')):
                 line(ax, xs, [share[(stage, *key(x))] for x in xs], colr, name)
             ax.set_xscale('log', base=2); ax.minorticks_off()
@@ -329,6 +332,21 @@ def charts():
             ax.set_title(title, pad=4, fontsize=7.8)
             # Shares rise along one axis and fall along the other, so the free corner differs.
             legend(ax, 'upper left' if key(0)[0] == 1 else 'upper right')
+        # The same share for every patient on T1, both stages pooled, with and without the rigid part of the motion.
+        ax = axes[3]
+        shares = {}
+        for r in table('hidden-all-cases.csv'):
+            if r['levels'] == '8':
+                k = shares.setdefault((r['kind'], int(r['case'])), [0, 0])
+                k[0] += int(r['hidden']); k[1] += int(r['moved'])
+        order = sorted((c for kind, c in shares if kind == 'warp'), key=lambda c: shares[('warp', c)][0] / shares[('warp', c)][1])
+        n = np.arange(1, len(order) + 1)
+        for kind, colr, name in (('residual', TEAL_LINE, 'Rigid part removed'), ('warp', AMBER_LINE, 'Landmark warp')):
+            ax.scatter(n, [100 * shares[(kind, c)][0] / shares[(kind, c)][1] for c in order], s=10, color=colr, lw=0, label=name)
+        ax.set(xlim=(0, len(order) + 1), ylim=(0, 100), xticks=[1, 7, 14, 21], xlabel='Patients, sorted', ylabel='')
+        ax.set_ylabel('Hidden share (%)', labelpad=2)
+        ax.set_title('(d) Hidden motion per patient', pad=4, fontsize=7.8)
+        legend(ax, 'lower right')
         fig.savefig(OUT / 'fig-charts.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
         plt.close(fig)
 

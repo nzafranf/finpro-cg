@@ -2,6 +2,8 @@
 //
 //   NODE_PATH=... node check-all-cases.mjs DIR CASE KIND        exactness, KIND = warp | residual
 //   NODE_PATH=... node check-all-cases.mjs DIR CASE KIND time   paired draw times
+//   NODE_PATH=... node check-all-cases.mjs DIR CASE KIND hidden share of moved pixels with little brightness change
+//   SIZE=640 REPEATS=5 ... time    timing at another pane size
 //   VIEW=before,2,1 ... node check-all-cases.mjs DIR CASE KIND capture
 //                                                               images of one view (stage, view, slider)
 //
@@ -13,7 +15,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [dir,subject,kind,mode='exact']=process.argv.slice(2);
-if(!['warp','residual'].includes(kind)||!['exact','time','capture'].includes(mode))throw Error('Arguments: DIR CASE KIND [time]');
+if(!['warp','residual'].includes(kind)||!['exact','time','capture','hidden'].includes(mode))throw Error('Arguments: DIR CASE KIND [time]');
 const input=JSON.parse(readFileSync(join(dir,'all',`case${subject}-${kind}.json`),'utf8'));
 
 function patch(source,anchor,replacement){
@@ -48,7 +50,7 @@ function viewer(){
 }
 
 async function run({size,mode,stages,repeats,shot}){
-  const {gl,display,draw,set,orbit,volumes,brickTexture,useUndeformedMap}=window.benchCase;
+  const {gl,display,draw,set,orbit,volumes,brickTexture,useUndeformedMap,compare}=window.benchCase;
   const by=id=>document.getElementById(id), one=new Uint8Array(4);
   by('contrast').selectedIndex=1;
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
@@ -63,11 +65,32 @@ async function run({size,mode,stages,repeats,shot}){
   const data=volumes(),n=RESECT.n,sums=occupancySums(data.mri,n),rest=buildOccupancy(sums,n,null);
   const orbits=[[0,0],[-.5,1.6],[2.1,-1],[1.1,.4]], rows=[], builds=[];
   by('skip').checked=true;for(const code of [0,4,6])capture(code,1);
+  if(mode==='hidden'){
+    // Same views as check-compare.mjs at zero cut, on T1. Thresholds: moved 1 mm, brightness 4, 8 and 16 levels.
+    set('checkPoint',0);by('compareMode').value='hidden';by('arrows').checked=false;by('clip').value=0;by('mag').value=100;
+    for(const stage of stages){
+      by('stage').value=stage;by('stage').dispatchEvent(new Event('change'));
+      for(const pair of [0,6]){
+        by('pairs').children[pair].click();
+        orbits.forEach((o,view)=>{
+          orbit(...o);
+          for(const levels of [4,8,16]){
+            compare.thresholds(1,levels);draw('off',1,size);
+            const c=compare.counts();
+            rows.push({stage,pair:pair+1,view,levels,surface:c.surface,moved:c.seen+c.hidden,hidden:c.hidden,spurious:c.spurious});
+          }
+        });
+      }
+    }
+    return {renderer,size,builds,rows};
+  }
   for(const stage of stages){
     by('stage').value=stage;by('stage').dispatchEvent(new Event('change'));by('pairs').children[0].click();
     const d=RESECT[stage],field={field:data[stage],grid:RESECT.grid,extent:RESECT.grid*d.spacing,center:d.center,mriCenter:RESECT.center,unit:d.unit};
     const maps={};
-    for(const [method,make] of [['global',globalOccupancy],['swept',buildOccupancy]]){
+    const makers=[['global',globalOccupancy],['swept',buildOccupancy]];
+    const jobs=Array.from({length:mode==='time'?6:1},()=>Math.random()<.5&&mode==='time'?[...makers].reverse():makers).flat();
+    for(const [method,make] of jobs){
       const from=performance.now();maps[method]=make(sums,n,field);
       builds.push({stage,method,ms:performance.now()-from,occupied:maps[method].filter(v=>v===0).length});
     }
@@ -134,14 +157,15 @@ try{
   page.on('pageerror',e=>console.error(e.message));
   await page.goto(pathToFileURL(file).href+'#benchmark');
   await page.waitForFunction(()=>window.benchCase!==undefined,null,{timeout:90000});
-  const result=await page.evaluate(run,{size:mode==='capture'?960:320,mode,stages:input.stages,repeats:Number(process.env.REPEATS||12),shot:(process.env.VIEW||'').split(',')});
+  const result=await page.evaluate(run,{size:Number(process.env.SIZE)||({capture:960,hidden:432}[mode]||320),mode,stages:input.stages,repeats:Number(process.env.REPEATS||12),shot:(process.env.VIEW||'').split(',')});
   mkdirSync(join(dir,'out'),{recursive:true});
   if(mode==='capture'){
     for(const [method,url] of Object.entries(result.images))
       writeFileSync(join(dir,'out',`capture-${subject}-${process.env.VIEW}-${method}.png`),Buffer.from(url.split(',')[1],'base64'));
-  }else writeFileSync(join(dir,'out',`${mode}-${subject}-${kind}.json`),JSON.stringify({case:+subject,kind,mode,browser:browser.version(),...result},(k,v)=>typeof v==='number'?+v.toFixed(4):v));
+  }else writeFileSync(join(dir,'out',`${mode}${process.env.SIZE||''}-${subject}-${kind}.json`),JSON.stringify({case:+subject,kind,mode,browser:browser.version(),...result},(k,v)=>typeof v==='number'?+v.toFixed(4):v));
   if(mode==='exact'){
     const bad=m=>result.rows.filter(r=>r.method===m&&(r.color||r.hit||r.depth)).length;
     console.log(subject,kind,'views',result.rows.filter(r=>r.method==='full').length,'failed: static',bad('static'),'global',bad('global'),'swept',bad('swept'));
-  }else if(mode==='time')console.log(subject,kind,'timed',result.rows.length,result.renderer);
+  }else if(mode==='hidden')console.log(subject,kind,result.rows.length,'rows');
+  else if(mode==='time')console.log(subject,kind,'timed',result.rows.length,result.renderer);
 }finally{await browser?.close();rmSync(tmp,{recursive:true,force:true});}
