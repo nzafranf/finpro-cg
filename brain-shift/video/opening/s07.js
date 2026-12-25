@@ -8,10 +8,10 @@ const T0 = 20.0;
 const shade = [0, 1, 2, 3].map(i => tex(`frames/shading/${i}.jpg`));
 const step = [0, 1, 2, 3, 4, 5].map(i => tex(`frames/steps/${i}.jpg`));
 const err = [1, 2, 3, 4, 5].map(i => tex(`frames/steps_err/${i}.jpg`));
-const SZ = 1.35;
+const SZ = 1.3;
 const sp = shade.map(t => new Panel(SZ, SZ).set(t));
 const sl = ['plain colour', '+ diffuse light', '+ highlight', '+ shadows'].map(s => new Text(s, 24, WHITE, {world: true, unit: .0042}));
-const A = new Panel(1.9, 1.9), B = new Panel(1.9, 1.9), R = new Panel(1.9, 1.9);
+const A = new Panel(2.3, 2.3), B = new Panel(1.9, 1.9), R = new Panel(2.3, 2.3);
 const AL = new Text('', 26, WHITE, {world: true, unit: .0042}), BL = new Text('', 26, WHITE, {world: true, unit: .0042}), RL = new Text('reference · 0.05 mm steps', 26, GREY, {world: true, unit: .0042});
 const pct = new Text('', 72, ROSE, {weight: 700}), pctU = new Text('of the surface looks wrong · 12 test views', 26, GREY);
 const head = new Text('', 34, WHITE).at(0, 470), sub = new Text('', 26, GREY).at(0, 428);
@@ -21,25 +21,25 @@ const ACC = 1, WRONG = {6: 16.974, .75: .953, .1875: .188};     // accuracy.json
 const wrong = s => WRONG[s];
 function update(t) {
   const p = t + T0;
-  look(V(.15 * Math.sin(t * .1), .3, 7.2), V(0, .1, 0));
+  look(V(.12 * Math.sin(t * .1), .25, 6.0), V(0, .05, 0));
   // shading ladder 20.2-35.4: each rung arrives on its word
   const on = [23.5, 24.7, 27.4, 28.8], ladderOut = sm(35.2, 36, p);
   sp.forEach((P, i) => {
-    const a = sm(on[i] - .3, on[i] + .3, p) * (1 - ladderOut);
+    const a = lerp(.22 * sm(20.0, 20.8, p), 1, sm(on[i] - .3, on[i] + .3, p)) * (1 - ladderOut);
     const zoom = i === 3 ? sm(30.3, 31.2, p) * (1 - sm(34.6, 35.4, p)) : 0;
-    P.position.set(lerp((i - 1.5) * (SZ + .18), 0, zoom), lerp(.1, .05, zoom), lerp(0, 1.2, zoom)); P.scale.setScalar(lerp(1, 1.25, zoom));
+    P.position.set(lerp((i - 1.5) * (SZ + .15), 0, zoom), lerp(.1, .05, zoom), lerp(0, 1.2, zoom)); P.scale.setScalar(lerp(1, 1.25, zoom));
     P.alpha(a * (i === 3 ? 1 : 1 - .85 * sm(30.3, 31, p))); P.highlight(i === 3 ? win(30.6, 35, p) : 0, YEL);
-    sl[i].position.set((i - 1.5) * (SZ + .18), .1 - SZ / 2 - .14, 0); sl[i].alpha(a * (1 - sm(30.3, 30.8, p)));
+    sl[i].position.set((i - 1.5) * (SZ + .15), .1 - SZ / 2 - .14, 0); sl[i].alpha(sm(on[i] - .3, on[i] + .3, p) * (1 - sm(30.3, 30.8, p)));
   });
   taps.at(0, -420).alpha(win(31.6, 35.2, p));
   // step sizes 35.6-55.4: 6 mm vs reference, then 0.75 mm vs reference; errors in red
   const s1 = sm(35.8, 36.6, p) * (1 - sm(55.2, 56, p));
   const showStd = p > 47.0, errOn = p > 41.5 && p < 46.8 || p > 50.5;
-  A.position.set(-1.05, .15, 0); A.rotation.y = .1; R.position.set(1.05, .15, 0); R.rotation.y = -.1;
+  A.position.set(-1.25, .15, 0); A.rotation.y = .1; R.position.set(1.25, .15, 0); R.rotation.y = -.1;
   A.set(showStd ? (errOn ? err[3] : step[4]) : (errOn ? err[0] : step[1])); A.alpha(s1 * (1 - win(46.6, 47.4, p, .4)));
   R.set(step[0]); R.alpha(s1);
-  AL.position.set(-1.05, .15 - 1.12, .05); AL.text(showStd ? '0.75 mm steps (standard)' : '6 mm steps', showStd ? '#7fe6dc' : '#ff8aa0').alpha(s1);
-  RL.position.set(1.05, .15 - 1.12, .05); RL.alpha(s1 * .9);
+  AL.position.set(-1.25, .15 - 1.32, .05); AL.text(showStd ? '0.75 mm steps (standard)' : '6 mm steps', showStd ? '#7fe6dc' : '#ff8aa0').alpha(s1);
+  RL.position.set(1.25, .15 - 1.32, .05); RL.alpha(s1 * .9);
   const pv = showStd ? wrong(.75) : wrong(6), pa = (p > 42.6 && p < 46.8 ? win(42.6, 46.8, p) : 0) + (p > 50.2 ? win(50.2, 55.4, p) : 0);
   pct.text(`${fmt(pv, pv < 2 ? 2 : 1)}%`, showStd ? '#7fe6dc' : '#ff8aa0').at(0, -360).alpha(pa); pctU.at(0, -420).alpha(pa * .9);
   // cost 55.6-75: frame time and error, the standard step vs four times finer with skipping

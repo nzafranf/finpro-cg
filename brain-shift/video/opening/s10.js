@@ -18,7 +18,7 @@ function update(q) {
   const p = q < 7.5 ? q + 13.3 : q - 7.5 + 54.7;                   // part clock
   // ---------------- slideshow
   if (p < 30) {
-    look(V(0, .2, 6.9), V(0, .05, 0));
+    look(V(0, .15, 6.3), V(0, .02, 0));
     const a = sm(13.3, 13.7, p);
     const r = S ? S.update((p - 13.5) * 1.15, a) : null;
     head.text('Speed: with and without skipping'); sub.text('every test view drawn twice and compared pixel by pixel');
@@ -31,7 +31,7 @@ function update(q) {
   if (S) S.update(0, 0);
   fin.alpha(0);
   // ---------------- pair 9
-  look(V(.12 * Math.sin(p * .1), .3, 7.3), V(.2, .1, 0));
+  look(V(.12 * Math.sin(p * .1), .2, 6.3), V(.2, .05, 0));
   const a = sm(54.6, 55.2, p);
   MP.visible = ML.visible = msg.visible = true;
   MP.set(p < 66.5 ? marks[0] : tis[Math.round(15 * sm(66.7, 69.5, p))]).alpha(a); MP.position.set(-1.35, .15, 0); MP.rotation.y = .14;

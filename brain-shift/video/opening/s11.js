@@ -14,7 +14,7 @@ const data = new Text('Data: RESECT Case 1 (Xiao et al. 2017), CC BY 4.0\nCSCE60
 const thanks = new Text('Thank you.', 96, TEAL, {weight: 700}).at(0, 0);
 function update(t) {
   const p = t + T0;
-  look(V(0, .2, 7.0), V(0, .1, 0));
+  look(V(0, .15, 6.2), V(0, .05, 0));
   const k = Math.min(35, Math.floor(sm(29.7, 44.8, p) * 35.99));
   const out = sm(40.0, 40.8, p);
   P.set(orb[k]); P.position.set(lerp(-1.6, 0, out), .1, lerp(0, -2.5, out)); P.rotation.y = lerp(.28, 0, out);

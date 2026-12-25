@@ -5,7 +5,7 @@ import {Panel, Text, Bar, tex, json, start, look, V, sm, win, lerp, fmt, TEAL, A
 const T0 = 15.0, at = s => s - T0;                    // part clock -> page clock
 const seq = (n, k) => Array.from({length: k}, (_, i) => tex(`frames/${n}/${i}.jpg`));
 const spread = seq('sens_spread', 10), effect = seq('sens_effect', 10), marks = seq('marks9', 2), pre = tex('frames/pre_off/0.jpg');
-const main = new Panel(2.5, 2.5), side = new Panel(1.5, 1.5);
+const main = new Panel(2.6, 2.6), side = new Panel(1.5, 1.5);
 const title = new Text('', 34, WHITE, {ax: .5}).at(0, 470), sub = new Text('', 26, GREY).at(0, 428);
 const cap = new Text('', 30, WHITE, {ax: .5}).at(-330, -470), big = new Text('', 92, YEL, {weight: 700});
 const unitTx = new Text('', 30, GREY);
@@ -17,7 +17,7 @@ let M;
 function update(t) {
   const p = t + T0;                                     // narration times below are on the part clock
   // camera: slow push-in, a little drift
-  look(V(lerp(.4, .1, sm(0, 60, t)) + .15 * Math.sin(t * .11), .25, lerp(7.4, 6.6, sm(0, 60, t))), V(.15, .1, 0));
+  look(V(lerp(.35, .15, sm(0, 60, t)) + .12 * Math.sin(t * .11), .2, lerp(6.3, 5.8, sm(0, 60, t))), V(.15, .05, 0));
   // --- main panel: spread sweep (15.4-30), effect of omitting pair 9 (30.4-44), then it steps back
   const sweep = k => Math.round(9 * k);
   const showEffect = p > 30.4;
@@ -28,14 +28,14 @@ function update(t) {
   main.scale.setScalar(lerp(1, .62, sm(44, 46, p))); main.rotation.y = lerp(.12, .22, sm(44, 46, p));
   main.highlight(win(21, 24.5, p) + win(37.8, 44, p), win(37.8, 44, p) > 0 ? ROSE : YEL);
   // --- bars: one per refit's spread at the US point (the viewer's sensitivity data)
-  const barsIn = sm(15.6, 18, p) * (1 - sm(43.6, 44.4, p));
+  const barsIn = sm(15.6, 18, p) * (1 - sm(30.0, 30.8, p));
   bars.forEach((b, i) => {
     const h = M ? M.after.spread[i] * .42 * sm(15.8 + i * .18, 16.6 + i * .18, p) : 0;
     b.position.set(.75 + i * .2, -1.0, 0); b.set(h, barsIn * (i === 8 ? 1 : lerp(1, .35, sm(24.2, 25, p))));
     blabels[i].position.set(.75 + i * .2, -1.12, .1); blabels[i].alpha(barsIn * .9);
   });
   // --- side panel: the MRI keeps all twelve pairs (33.2-37.8), then the landmark rings at pair 9 (37.8-44)
-  side.position.set(1.55, .55, .2); side.rotation.y = -.18;
+  side.position.set(1.6, .25, .2); side.rotation.y = -.18;
   side.set(p < 37.6 ? pre : marks[0]); side.alpha(win(33.0, 44.2, p, .6));
   side.highlight(win(37.8, 44, p), ROSE);
   // --- comparison bars (44.5-75): spread with all pairs, nested spread without pair 9, the miss of that prediction
@@ -43,8 +43,8 @@ function update(t) {
   const vals = M ? [M.after.spread[8], .198, M.after.held[8]] : [0, 0, 0];
   const grow = [sm(44.8, 46, p), sm(50.4, 52, p), sm(55, 57, p)];
   cmp.forEach((b, i) => {
-    b.position.set(.55 + i * .85, -1.1, .3); b.set(vals[i] * .19 * grow[i], cIn * (grow[i] > 0 ? 1 : 0));
-    cmpL[i].position.set(.55 + i * .85, -1.1 + vals[i] * .19 * grow[i] + .16, .4);
+    b.position.set(.35 + i * 1.15, -1.1, .3); b.set(vals[i] * .19 * grow[i], cIn * (grow[i] > 0 ? 1 : 0));
+    cmpL[i].position.set(.35 + i * 1.15, -1.1 + vals[i] * .19 * grow[i] + .16, .4);
     cmpL[i].text([`${fmt(vals[0], 1)} mm\nspread, 12 refits`, `${fmt(vals[1], 2)} mm\nspread without pair 9`, `${fmt(vals[2], 1)} mm\nmiss without pair 9`][i], i === 2 ? '#ff8aa0' : WHITE);
     cmpL[i].alpha(cIn * sm(.2, .6, grow[i]));
   });
@@ -60,6 +60,7 @@ function update(t) {
   let bn = '', bc = YEL, ba = 0;
   if (p > 24.2 && p < 30.2) { bn = M ? fmt(M.after.spread[8], 1) : ''; ba = win(24.2, 30.2, p); bc = YEL; }
   else if (p > 37.8 && p < 44.3) { bn = M ? fmt(M.after.held[8], 1) : ''; ba = win(37.8, 44.3, p); bc = ROSE; }
-  big.text(bn, bc).alpha(ba).at(560, 120); unitTx.text(p < 31 ? 'mm spread at pair 9' : 'mm from the MRI point').alpha(ba).at(560, 50);
+  const bx = p < 31 ? 560 : 640, by = p < 31 ? 120 : -300;
+  big.text(bn, bc).alpha(ba).at(bx, by); unitTx.text(p < 31 ? 'mm spread at pair 9' : 'held-out miss · mm from the MRI point').alpha(ba).at(bx, by - 70);
 }
 start(60, update, json('frames/index.json').then(j => { M = j.meta; }));

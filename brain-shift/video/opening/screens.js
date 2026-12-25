@@ -45,7 +45,7 @@ export class Panel extends THREE.Group {
     this.box = new THREE.Mesh(new THREE.BoxGeometry(w + .08, h + .08, .06), frameMat.clone()); this.box.position.z = -.035;
     this.mat = new THREE.MeshBasicMaterial({toneMapped: false, transparent: true});
     this.face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.mat);
-    this.glow = new THREE.Mesh(new THREE.PlaneGeometry(w + .5, h + .5), new THREE.MeshBasicMaterial({color: 0x22d3c5, transparent: true, opacity: 0, depthWrite: false, toneMapped: false}));
+    this.glow = new THREE.Mesh(new THREE.PlaneGeometry(w + .24, h + .24), new THREE.MeshBasicMaterial({color: 0x22d3c5, transparent: true, opacity: 0, depthWrite: false, toneMapped: false}));
     this.glow.position.z = -.08;
     this.add(this.glow, this.box, this.face); scene.add(this);
   }
@@ -54,7 +54,7 @@ export class Panel extends THREE.Group {
     this.visible = a > .003; this.mat.opacity = a;
     this.box.material.transparent = a < .999; this.box.material.opacity = a; return this;
   }
-  highlight(a, color = TEAL) { this.glow.material.color.set(color); this.glow.material.opacity = .22 * a; return this; }
+  highlight(a, color = TEAL) { this.glow.material.color.set(color); this.glow.material.opacity = .13 * a; return this; }
   // world position of a point given in panel uv (0..1, v from the top)
   at(u, v) { return this.localToWorld(V((u - .5) * this.w, (.5 - v) * this.h, .01)); }
 }

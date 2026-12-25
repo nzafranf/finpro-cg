@@ -8,7 +8,7 @@ const pre = tex('frames/pre_off/0.jpg'), warp = seq('sweep_off', 16), hid = seq(
 const SZ = 1.55, P = [0, 1, 2].map(() => new Panel(SZ, SZ));
 const PL = ['before (MRI)', 'warped · estimate', 'third pane'].map(s => new Text(s, 24, GREY, {world: true, unit: .0042}));
 const BP = new Panel(1.3, 1.3), BPL = new Text('before resection', 22, GREY, {world: true, unit: .0042});
-const AP = new Panel(2.5, 2.5), APL = new Text('', 26, WHITE, {world: true, unit: .0042});
+const AP = new Panel(3.0, 3.0), APL = new Text('', 26, WHITE, {world: true, unit: .0042});
 const head = new Text('', 34, WHITE).at(0, 470), sub = new Text('', 26, GREY).at(0, 428);
 const kT = new Text('■ teal: moved, and you can see it', 30, TEAL), kA = new Text('■ amber: moved ≥ 1 mm, the pictures hardly differ', 30, AMBER);
 const share = new Text('amber ≈ 1/3 of the moved surface after resection · more than 2/5 before', 28, WHITE);
@@ -17,7 +17,7 @@ const cost = new Text('cost: at most about a quarter more frame time · one test
 const back = new Text('', 64, AMBER, {weight: 700});
 function update(t) {
   const p = t + T0;
-  look(V(.15 * Math.sin(t * .09), .3, 7.4), V(0, .1, 0));
+  look(V(.12 * Math.sin(t * .09), .25, 6.1), V(0, .05, 0));
   // three panes 14.2-50.2
   const tri = sm(14.1, 14.9, p) * (1 - sm(49.8, 50.6, p));
   const third = sm(14.6, 15.6, p);
@@ -40,7 +40,7 @@ function update(t) {
   const a = sm(50.3, 51.1, p), off = p > 63.0;
   AP.set(arr[off ? 1 : 0]).alpha(a); AP.position.set(-.55, .1, 0); AP.rotation.y = .08;
   AP.highlight(win(58.4, 62.8, p) * .8 + win(63.1, 68.4, p), off ? AMBER : TEAL);
-  APL.position.set(-.55, .1 - 1.4, .05);
+  APL.position.set(-.55, .1 - 1.65, .05);
   APL.text(off ? 'depth test off: hidden parts come back' : p > 58.4 ? 'parts behind the surface in front are hidden' : 'each arrow: a 3D segment, from where the tissue was to where it is', off ? AMBER : WHITE).alpha(a);
   back.text('≈ 1 in 7').at(560, 80).alpha(win(64.2, 68.4, p)); cost.at(0, -470).alpha(sm(68.6, 69.4, p));
   head.text(p < 50.4 ? 'A third pane: hidden motion' : 'Arrows show the direction');

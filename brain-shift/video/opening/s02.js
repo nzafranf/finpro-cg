@@ -13,7 +13,7 @@ const tB = new Text('15 pairs before resection', 24, AMBER, {world: true, unit: 
 let M;
 function update(t) {
   const p = t + T0;
-  look(V(.1 * Math.sin(t * .2), .25, lerp(7.0, 6.6, sm(6, 24, p))), V(0, .1, 0));
+  look(V(.1 * Math.sin(t * .2), .2, lerp(6.2, 5.9, sm(6, 24, p))), V(0, .05, 0));
   const a = sm(6.0, 6.6, p), barsOn = sm(19.2, 20.0, p);
   const sm2 = p > 16.5;
   L.set(sm2 ? small[0] : big[0]); R.set(sm2 ? small[1] : big[1]);

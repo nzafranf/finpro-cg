@@ -15,7 +15,7 @@ const BL = [0, 1].map(() => new Text('', 26, WHITE, {world: true, unit: .0045}))
 let M, S;
 function update(t) {
   const p = t + T0;
-  look(V(.2 * Math.sin(t * .13), .3, lerp(7.2, 6.8, sm(0, 23, t))), V(0, .1, 0));
+  look(V(.15 * Math.sin(t * .13), .2, lerp(6.4, 6.1, sm(0, 23, t))), V(0, .05, 0));
   // heat maps, 67.0-79.6
   const hIn = sm(66.8, 67.6, p), hOut = sm(72.4, 73.4, p), gone = sm(79.4, 80.0, p);
   P.forEach((Q, i) => {
