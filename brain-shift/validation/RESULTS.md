@@ -73,7 +73,7 @@ The rigid map was better than the warp in 20 of 22 patients before resection and
 | Before resection | 1.300 | 1.289 | 0.93 | 1.358 | 0.11 |
 | After resection | 1.728 | 1.719 | 0.78 | 1.737 | 0.70 |
 
-**Refit spread does not flag errors in other patients either.** The median rank correlation between nested spread and held-out error was 0.01 before and 0.09 after resection (Wilcoxon p = 0.90 and 0.31).
+**Refit spread does not flag errors in other patients either.** The median rank correlation between nested spread and held-out error was 0.02 before and 0.08 after resection (Wilcoxon p = 0.95 and 0.12).
 
 **Swept bounds draw faster than global bounds on an Intel Iris Xe.** Paired timings at full warp, two 320 x 320 panes, eight blocks per view, laptop on mains power:
 
