@@ -1,1 +1,1 @@
-{"total": 75, "clips": [{"src": "3d", "in": 0, "out": 55}, {"src": "real", "in": 0, "out": 20}], "xfade": [0.3]}
+{"total": 75, "clips": [{"src": "3d", "in": 0, "out": 13.6}, {"src": "real", "in": 0, "out": 7.5}, {"src": "3d", "in": 20.5, "out": 55}, {"src": "real", "in": 7.5, "out": 27.8}], "xfade": [0.3, 0.3, 0.3]}

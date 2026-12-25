@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback; };
 const scale = +arg('scale', 1), fps = 30, stills = arg('stills', ''), page = arg('page', 'index.html'), out = arg('out', 'opening.mp4');
 
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png'};
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg'};
 const server = createServer((req, res) => {
   const path = normalize(join(here, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
   if (!path.startsWith(here) || !existsSync(path)) { res.writeHead(404); res.end(); return; }
