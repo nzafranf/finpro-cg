@@ -154,7 +154,7 @@ Each pane renders at $640^2$ pixels at rest, $432^2$ during a 5.6 s cosine playb
 
 For synthetic tests we used an EASY-RESECT derivative~[12] distributed by UCL-CANDI~[13] and prepared with DeepReg~[14]. Without a usable world transform, it serves only to test a known warp.
 
-\paragraph{Acknowledgments and AI assistance.} We thank sykdive for download assistance. Under team direction (Section~\ref{sec:members}), OpenAI Codex generated viewer code, benchmarks, figures and manuscript text. Claude and Claude Code contributed shading, accuracy tests, skipping, comparison overlays, tests, figures, manuscript revisions, the rigid, affine and pair 9 checks and the tests on all patients.
+\paragraph{Acknowledgments and AI assistance.} We thank sykdive for download assistance. We used Claude and ChatGPT (Codex) throughout this project, from discussion to code, figures and text. The authors are responsible for the final work.
 
 \section{Results and Evaluation}
 We first test the deformation at known points. We then hold the deformation fixed to measure rendering error and cost. Finally, we examine how much estimated motion the images show.
@@ -300,7 +300,7 @@ We tested one warp family on one data set. The viewer, sensitivity and brightnes
 We rendered brain shift estimated from sparse landmarks as interactive cutaways and skipped empty space without changing the image. A map built for the undeformed scan failed in 17 of 21 patients. Swept and global bounds never did. Swept bounds drew in 13\% less time than global bounds on one GPU but took about six times longer to build. The estimate itself remains the weaker part, since a rigid map predicted withheld landmarks better. The ultrasound slice, held-out errors and motion overlays are shown so that users can compare the estimate with its evidence.
 
 \section{Member contributions}\label{sec:members}
-Muhammad Aldo Fahrezy (2406423055) directed landmark sensitivity, leave-one-out refitting and prediction checks. Naufal Zafran Fadil (2406402542) directed deformation-aware skipping, image comparisons, sample counts and rendering benchmarks. Sean Marcello Maheron (2406401792) directed the ray step, shadow and normal studies and ran laptop GPU timings. Ganesha Taqwa (2406425640) directed image differencing, hidden-motion detection and depth-tested displacement arrows.
+Muhammad Aldo Fahrezy (2406423055) directed landmark sensitivity, leave-one-out refitting and prediction checks. Naufal Zafran Fadil (2406402542) directed deformation-aware skipping, image comparisons, sample counts and rendering benchmarks. Sean Marcello Maheron (2406401792) directed the ray step, shadow and normal studies and ran laptop GPU timings. Ganesha Taqwa (2406425640) directed image differencing, hidden-motion detection, depth-tested displacement arrows, and the prediction, skipping and timing tests on all patients.
 
 \section*{References}
 \small\raggedright
