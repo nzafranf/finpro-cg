@@ -6,3 +6,6 @@ figures/raw/
 # Frames rendered by video/capture_video.mjs and the clips make_video.py builds (hundreds of MB)
 video/frames/
 video/out/
+
+# Local output from check-bounds.mjs
+bounds-bench.json

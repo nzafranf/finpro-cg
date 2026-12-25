@@ -125,6 +125,33 @@ Timings are preliminary: one run per machine, in Chrome 159. The laptop has inte
 
 The maps are built the first time skipping is switched on, which pauses the viewer for about 1.6 s on the laptop.
 
+### Option A pilot · What does a local deformation bound buy us?
+
+The viewer already builds one map per stage that covers the full slider range. This check compares that swept map with two alternatives in a temporary copy of the viewer. A global map uses the signed displacement range of the entire field on each axis. A current-position map caches each brick's extrema and rebuilds the distance map on every positive slider step. A static control deliberately ignores deformation.
+
+Run from this directory with Chrome and Node.js installed.
+
+```sh
+deps=$(mktemp -d)
+npm install --prefix "$deps" --no-save playwright
+NODE_PATH="$deps/node_modules" node check-bounds.mjs
+```
+
+The command writes `bounds-bench.json`. The [reference run](bounds-bench-m1.json) used viewer commit `8b885f3`, Chrome 159 and an Apple M1. Each method rendered 80 two-pane views at 320² per pane across two stages, normal and 4× displacement, four paired camera and cut settings, and five slider positions from 0 to 1. The check compares RGBA, first-hit type and surface march index, and encoded depth against full marching.
+
+Global, current-position and swept maps matched the reference on all three checks in all 80 views. The static control differed in three views, all at 4×. The separate original `node check-skipping.mjs --no-time` check also matched all 1,024 views with the viewer's swept maps.
+
+| Method | Initial map build before / after resection (ms) | Median rebuild per step (ms) | Median synchronized draw (ms) |
+|---|---:|---:|---:|
+| Full march | — | — | 9.75 |
+| Global | 72.8 / 73.6 | — | 5.70 |
+| Current position | 1146.8 / 658.2 | 38.40 | 4.50 |
+| Swept (viewer) | 530.7 / 770.6 | — | 4.85 |
+
+Each initial build was timed once at normal displacement, excluding shared prefix sums and the rest map. Current-position setup includes a full-strength build to cache extrema. Medians cover 32 positive slider steps at normal displacement. Current-position uploads took a further median 1.50 ms per step. Global and swept maps upload once per sweep in this test. Upload and draw timings each include a one-pixel readback for synchronization. Diagnostic passes run separately.
+
+The swept map marked fewer bricks occupied than the global map (22,279 vs 26,427 before resection and 22,270 vs 30,372 after). It took longer to build and had a lower median draw time in this run. This single-machine pilot uses a separate timing protocol from the report and video. It does not establish a general speedup or novelty.
+
 ## Shading and rendering accuracy
 
 In the 3D cutaway, **Surface shading** shows the lighting one term at a time and **Ray step** changes the distance between samples. The standard values draw the original image. Against a 0.05 mm reference, the standard 0.75 mm step visibly changes about 1% of surface pixels, and 6 mm changes 17%. On one AMD laptop, a 0.1875 mm step with skipping took 47.5 ms against 54.7 ms for the original renderer, with about a fifth of the visible error.
