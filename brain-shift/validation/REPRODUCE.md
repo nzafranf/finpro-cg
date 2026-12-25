@@ -45,6 +45,7 @@ B=https://huggingface.co/datasets/MedOtter/RESECT-SEG/resolve/e86fb37dd93f7a9c64
 #   $B/landmarks/CaseN/CaseN-MRI-beforeUS.tag and -afterUS.tag (Case 11 has only after; Cases 5, 13 and 26 only before)
 #   $B/dataset/CaseN/CaseN-T1.nii.gz
 python -B validate_all_cases.py DIR                # prediction, needs only the landmark files
+python -B validate_smoothing.py DIR                # rigid-first smoothed warp, thin-plate spline, sensitivity
 python -B prepare_all_cases.py DIR 1 2 3           # inputs, about 2 minutes and 2 GB of memory per case
 node check-all-cases.mjs DIR 2 warp                # skipping against full marching
 node check-all-cases.mjs DIR 2 residual            # the same after removing a rigid fit
@@ -54,6 +55,7 @@ python -B summarize_all_cases.py DIR
 ```
 
 - **Prediction.** Leave-one-out within each patient and stage, then averaged within the patient. The Wilcoxon signed-rank test compares per-patient means. `rigid_warp` fits a rigid map first and warps only what it leaves. A step of the warp can lose its one-to-one guarantee when a pair is held out. This happens in 23 of 619 folds (Case 16 before and Case 17 after). Interpolation still holds there, so these folds are kept.
+- **Smoothing and splines.** `validate_smoothing.py` adds a rigid-first Wendland field with a ridge weight, chosen by leave-one-out on the remaining pairs of each fold, and a 3D thin-plate spline with an affine term. It also repeats the nested sensitivity test for every patient.
 - **Residual fields.** A least-squares rigid map first moves the ultrasound landmarks onto the MRI landmarks. The warp is fitted to the rest. This removes any shared shift or rotation, whether it comes from brain shift or from misaligned scans.
 - **Views.** First pair of each stage, four orbit and cut combinations, slider at 0.25, 0.5, 0.75 and 1, two 320 x 320 panes, 4 mm bricks, normal scale. A view fails if any pixel differs in color, first-hit type, sample index or encoded depth.
 - **Differences from the three-case test.** The 192 mm cube is centered on each head. The three-case inputs kept the Case 1 cube, which cuts off part of the landmark region in Case 2. T1 is scaled to a 99th percentile of 650 in every patient, Case 1 included. Counts for Cases 1 to 3 therefore differ between the two tests.

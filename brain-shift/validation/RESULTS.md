@@ -66,6 +66,15 @@ Cases 14 and 15 are excluded. The surface filter was tuned on Case 1 and kept on
 
 The rigid map was better than the warp in 20 of 22 patients before resection and 17 of 20 after (Wilcoxon signed-rank p < 0.001 for both). Without the pairs listed by Luo et al. it was better in 20 of 22 and 16 of 20, and the order of the mean errors did not change. The Case 1 row matches Table 1 of the report.
 
+**No landmark model we tried beats the rigid map.** The smoothing weight was chosen inside each fold, so the held-out pair never influenced it:
+
+| Stage | Rigid | Rigid, then smoothed warp | p vs rigid | Thin-plate spline | p vs rigid |
+|---|---:|---:|---:|---:|---:|
+| Before resection | 1.300 | 1.289 | 0.93 | 1.358 | 0.11 |
+| After resection | 1.728 | 1.719 | 0.78 | 1.737 | 0.70 |
+
+**Refit spread does not flag errors in other patients either.** The median rank correlation between nested spread and held-out error was 0.01 before and 0.09 after resection (Wilcoxon p = 0.90 and 0.31).
+
 **Swept bounds draw faster than global bounds on an Intel Iris Xe.** Paired timings at full warp, two 320 x 320 panes, eight blocks per view, laptop on mains power:
 
 | Ratio of draw times | Geometric mean | 95% bootstrap interval over patients | Patients below 1 |
@@ -73,6 +82,6 @@ The rigid map was better than the warp in 20 of 22 patients before resection and
 | Swept / global | 0.872 | 0.857 to 0.887 | 21 / 21 |
 | Full march repeated / full march (noise check) | 1.001 | 0.998 to 1.005 | 10 / 21 |
 
-Median draw times were 7.52 ms for full marching, 2.97 ms for global bounds and 2.53 ms for swept bounds. Median build times were 108 and 639 ms, so the swept map pays off after about 1,450 draws. This is one integrated GPU at one pane size. The three unpaired Apple M1 runs above did not show a consistent gain.
+Full marching took 2.95 times as long as swept bounds (2.84 to 3.05). Swept bounds took 1.015 times as long as the undeformed map (1.007 to 1.024), which is not safe. Failed views of the undeformed map changed a median of 12 of 204,800 pixels with the landmark warp and 6 after a rigid fit. Median draw times were 7.52 ms for full marching, 2.97 ms for global bounds and 2.53 ms for swept bounds. Median build times were 108 and 639 ms, so the swept map pays off after about 600 to 3,000 draws, depending on the field. This is one integrated GPU at one pane size. The three unpaired Apple M1 runs above did not show a consistent gain.
 
-Data: [prediction](results/landmarks-all-cases.csv), [skipping](results/skipping-all-cases.csv), [timing](results/timing-paired.csv). Commands: [REPRODUCE.md](REPRODUCE.md#all-patients).
+Data: [prediction](results/landmarks-all-cases.csv), [smoothing](results/smoothing-all-cases.csv), [skipping](results/skipping-all-cases.csv), [timing](results/timing-paired.csv). Commands: [REPRODUCE.md](REPRODUCE.md#all-patients).

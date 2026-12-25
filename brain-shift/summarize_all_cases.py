@@ -74,7 +74,7 @@ for path in sorted(root.glob('time-*.json')):
         row = dict(case=data['case'], stage=stage, view=view, blocks=len(blocks), renderer=data['renderer'])
         for m in ('full', 'static', 'global', 'swept'):
             row[m+'_ms'] = round(float(np.median([b[m] for b in blocks])), 3)
-        for name, a, b in (('swept_over_global', 'swept', 'global'), ('full_over_swept', 'full', 'swept'), ('full_repeat', 'full2', 'full')):
+        for name, a, b in (('swept_over_global', 'swept', 'global'), ('swept_over_static', 'swept', 'static'), ('full_over_swept', 'full', 'swept'), ('full_repeat', 'full2', 'full')):
             row[name] = round(float(np.median([v[a]/v[b] for v in blocks])), 4)
         timing.append(row)
 if timing:
@@ -83,7 +83,7 @@ if timing:
     print(f"\ntiming: {len({r['case'] for r in timing})} patients, {len(fields)} fields, {len(timing)} views, {timing[0]['renderer']}")
     print('  median ms', {m: round(float(np.median([r[m+'_ms'] for r in timing])), 2) for m in ('full', 'static', 'global', 'swept')})
     cases = sorted({r['case'] for r in timing})
-    for key in ('swept_over_global', 'full_over_swept', 'full_repeat'):
+    for key in ('swept_over_global', 'swept_over_static', 'full_over_swept', 'full_repeat'):
         logs = {c: np.mean([np.log(r[key]) for r in timing if r['case'] == c]) for c in cases}
         v = np.array(list(logs.values()))
         boot = np.exp(np.mean(rng.choice(v, (20000, len(v))), axis=1))    # resample patients

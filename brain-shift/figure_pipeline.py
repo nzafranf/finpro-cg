@@ -170,7 +170,7 @@ def draw(fig, axes):
             d = int(dist[iz, jj, column(k)])
             if d:
                 ax.add_patch(Rectangle((k*size, jj*size), size, size, fc=tint.get(d, '#79adE5'.lower()), ec='white', lw=.45, zorder=1))
-                ax.text((k+.5)*size, (jj+.5)*size, str(d), ha='center', va='center', fontsize=4.3, color='#4a78ad', zorder=1, clip_on=True)
+                ax.text((k+.5)*size, (jj+.5)*size, str(d), ha='center', va='center', fontsize=5, color='#3d6da5', zorder=1, clip_on=True)
             else:
                 ax.add_patch(Rectangle((k*size, jj*size), size, size, fc='none', ec='#d8c4bd', lw=.3, zorder=1))
     ax.plot([0, visited[-1]], [yr, yr], color=BLUE, lw=.8, zorder=5)

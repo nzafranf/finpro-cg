@@ -61,9 +61,12 @@ async function capture(){
   reset();by('compareMode').value='diff';shots.difference=shot('off',1,BIG,2);
   reset();by('compareMode').value='hidden';shots.hidden=shot('off',1,BIG,2);
   // Arrows have a fixed width in pixels, so they are drawn at 640 px to stay legible when printed.
+  // An oblique view of pair 1, where the surface hides over a quarter of the arrow pixels.
+  by('pairs').children[0].click();by('mag').value=135;orbit(.35,-.4);
   reset();by('arrows').checked=true;by('hideBehind').checked=false;by('arrowScale').value=3;
   shots.arrowsNoDepth=shot('off',1,640,1);
   reset();by('arrows').checked=true;by('arrowScale').value=3;shots.arrowsDepth=shot('off',1,640,1);
+  by('pairs').children[8].click();orbit(0,0);by('mag').value=135;
 
   // Main-march samples per pixel in the warped pane, without and with skipping.
   const SMALL=640;

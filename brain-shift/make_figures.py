@@ -199,16 +199,16 @@ def comparison():
     panels = [('pre', '(a) Pre-op MRI', ''), ('mri3', '(b) Warped MRI', ''),
               ('difference', '(c) Image difference', 'brightness gap of (a) and (b)'),
               ('hidden', '(d) Hidden motion', f'{after["hidden % of moved"]:.0f}% hidden across 8 views'),
-              ('arrowsNoDepth', '(e) Arrows, no depth test', f'{after["… without depth test"]} arrow pixels per view'),
-              ('arrowsDepth', '(f) Arrows, depth test', f'{after["arrow pixels per view"]} arrow pixels per view')]
+              ('arrowsNoDepth', '(e) Arrows, no depth test', 'drawn over the surface'),
+              ('arrowsDepth', '(f) Arrows, depth test', 'parts behind it removed')]
     cell = WIDTH / 6 - .02
     fig = plt.figure(figsize=(WIDTH, cell * .75 + .36))
     gs = fig.add_gridspec(1, 6, left=0, right=1, bottom=.17, top=.88, wspace=.04)
     for i, (name, title, note) in enumerate(panels):
         ax = fig.add_subplot(gs[0, i])
         a = img(name)
-        k = a.shape[0] / 960                       # arrows are captured at 640 px
-        show(ax, cut(a, tuple(round(v * k) for v in ZOOM)))
+        k = a.shape[0] / 960
+        show(ax, cut(a, (270, 262, 530, 457) if name.startswith('arrows') else tuple(round(v * k) for v in ZOOM)))
         ax.set_title(title, pad=2.5)
         if note:
             ax.text(.5, -.04, note, transform=ax.transAxes, ha='center', va='top', fontsize=6.8)
