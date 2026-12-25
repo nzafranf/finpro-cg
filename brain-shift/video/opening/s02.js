@@ -7,7 +7,7 @@ const big = [tex('frames/plane_after9/0.jpg'), tex('frames/plane_after9/1.jpg')]
 const SZ = 2.0, L = new Panel(SZ, SZ), R = new Panel(SZ, SZ);
 const LL = new Text('pre-operative MRI', 26, AMBER, {world: true, unit: .0042}), RL = new Text('ultrasound during surgery', 26, TEAL, {world: true, unit: .0042});
 const head = new Text('', 34, WHITE).at(0, 470), sub = new Text('', 26, GREY).at(0, 428);
-const num = new Text('', 72, YEL, {weight: 700}), numU = new Text('', 26, GREY);
+const num = new Text('', 40, YEL, {weight: 700}), numU = {text() { return this; }, at() { return this; }, alpha() {}};
 const bB = Array.from({length: 15}, () => new Bar(0xffb23e, .12, .12)), bA = Array.from({length: 12}, () => new Bar(0x22d3c5, .12, .12));
 const tB = new Text('15 pairs before resection', 24, AMBER, {world: true, unit: .0042}), tA = new Text('12 after', 24, TEAL, {world: true, unit: .0042});
 let M;
@@ -26,7 +26,7 @@ function update(t) {
   if (M) {
     const after = M.after.offsets, i9 = 8, iS = after.indexOf(Math.min(...after));
     const k = p < 16.6 ? i9 : iS;
-    num.text(`${fmt(after[k], 1)} mm`).at(0, -370).alpha(win(13.6, 19.2, p) * (1 - win(16.3, 16.9, p, .3)));
+    num.text(`${fmt(after[k], 1)} mm apart · pair ${k + 1} after resection`).at(0, -480).alpha(win(13.6, 19.2, p) * (1 - win(16.3, 16.9, p, .3)));
     numU.text(`pair ${k + 1} after resection · MRI point to ultrasound point`).at(0, -425).alpha(num.material.opacity * .9);
     const all = [...M.before.offsets.map((v, i) => [v, 0, i]), ...M.after.offsets.map((v, i) => [v, 1, i])];
     all.forEach(([v, s, i], j) => {
