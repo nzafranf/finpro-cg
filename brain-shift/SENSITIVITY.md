@@ -30,6 +30,19 @@ The displayed S includes the queried pair in all but one refit. To examine wheth
 
 Post-resection pair 9 has 2.807 mm displayed spread and 10.155 mm omission effect. The nested spread is only 0.198 mm. The remaining landmarks can agree on a poor prediction. Sparse samples, overlapping training sets, one case, and zero variation beyond all kernel supports rule out interpreting a quiet region as evidence of safety or calibrated confidence. No ground truth for dense displacement or tissue removal is available here.
 
+## Baselines and pair 9
+
+`python -B validate_landmarks.py` adds rigid and affine least-squares fits on the same splits and repeats everything without pair 9. [Luo et al. (2020), Table 1](https://arxiv.org/abs/2003.09483) list pair 9 of patient 1 as problematic for both MRI–beforeUS and MRI–afterUS. We assume their numbering follows the order in the tag files. Pair 9 is the largest offset in both files, which fits. Mean held-out error in mm:
+
+| Stage | Pairs | Identity | Translation | Rigid | Affine | Warp |
+|---|---:|---:|---:|---:|---:|---:|
+| Before | 15 | 1.820 | 1.571 | **1.403** | 1.449 | 1.421 |
+| Before, without pair 9 | 14 | 1.675 | 1.480 | **1.276** | 1.306 | 1.506 |
+| After | 12 | 3.559 | **2.865** | 3.364 | 3.762 | 3.600 |
+| After, without pair 9 | 11 | 3.005 | **2.312** | 2.596 | 2.749 | 2.359 |
+
+No baseline differs from the warp at the 5% level in a paired sign-flip test. The rank correlations above are not significant either (p = 0.11 and 0.55). At a landmark the displayed spread always equals the held-out error times √(q−1)/q, so 2.807 mm for pair 9 is 10.155 mm rescaled, not separate evidence.
+
 ## Reproduce
 
 Run from brain-shift with Python 3, NumPy, SciPy and Pillow. Use Node with installed Chrome for the last command. The default path is macOS. Else set CHROME to the browser executable. Use the shipped tag bytes without CRLF conversion.

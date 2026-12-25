@@ -16,6 +16,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, PowerNorm
 from matplotlib.patches import Rectangle, FancyArrowPatch
+from matplotlib.patheffects import withStroke
 import numpy as np
 from PIL import Image
 
@@ -31,12 +32,16 @@ INK, MUTED, LIGHT = '#1a1a1a', '#6b6b6b', '#d9d9d9'
 TISSUE, OUTLINE = '#f3e3df', '#8c6d66'
 
 plt.rcParams.update({
-    'font.family': 'serif', 'font.serif': ['Times New Roman', 'STIXGeneral'], 'mathtext.fontset': 'stix',
+    'font.family': 'serif', 'font.serif': ['Times New Roman', 'Liberation Serif', 'STIXGeneral'], 'mathtext.fontset': 'stix',
     'font.size': 7, 'axes.titlesize': 7, 'axes.labelsize': 7, 'xtick.labelsize': 6.5, 'ytick.labelsize': 6.5,
     'legend.fontsize': 6.5, 'axes.linewidth': .5, 'axes.edgecolor': '#444444', 'xtick.major.width': .5,
     'ytick.major.width': .5, 'xtick.major.size': 2, 'ytick.major.size': 2, 'xtick.color': '#444444',
     'ytick.color': '#444444', 'axes.spines.top': False, 'axes.spines.right': False, 'legend.frameon': False,
     'pdf.fonttype': 42, 'savefig.dpi': 300, 'text.color': INK, 'axes.labelcolor': INK})
+
+
+# Carlito has the same metrics as Calibri and is available on Linux.
+SANS = 'Calibri' if any(f.name == 'Calibri' for f in matplotlib.font_manager.fontManager.ttflist) else 'Carlito'
 
 
 def load(name):
@@ -83,7 +88,7 @@ def in_full(box):
 
 # ------------------------------------------------------------------ Figure 1
 def teaser():
-    rows = [('mri', 'MRI'), ('tissue', 'Tissue estimates'), ('sens', 'Sensitivity (A)'), ('hidden', 'Hidden motion (D)')]
+    rows = [('mri', 'MRI'), ('tissue', 'Tissue estimates'), ('sens', 'Sensitivity'), ('hidden', 'Hidden motion')]
     cols = ['Warp 0%', '100%', '0%', '33%', '67%', '100%']
     cell = (WIDTH - .16) / 6 - .012
     height = 4 * cell * .75 + .16
@@ -100,6 +105,19 @@ def teaser():
             if r == 0:
                 ax.set_title(cols[c], pad=3.5)
         axes[r][0].set_ylabel(label, labelpad=3)
+    # Sensitivity scale, with the ink ramp and square-root coordinate of paint() in landmark-shader.js.
+    u = np.linspace(0, 1, 256)[:, None]
+    violet, magenta, yellow = (np.array(c) for c in ((.29, .22, .66), (.83, .25, .57), (1., .87, .29)))
+    ramp = violet + (magenta - violet) * np.minimum(1, 2 * u)
+    ramp = ramp + (yellow - ramp) * np.maximum(0, 2 * u - 1)
+    bar = axes[2][5].inset_axes([.52, .17, .34, .06])
+    bar.imshow(ramp[None], aspect='auto', extent=(0, 1, 0, 1))
+    bar.set_yticks([]); bar.set_xticks([0, .5, 1]); bar.set_xticklabels(['0', '1', '≥4 mm'])
+    bar.tick_params(length=0, pad=1, labelsize=5.5, colors='black')
+    for side in bar.spines.values():
+        side.set_visible(True); side.set_color('white'); side.set_linewidth(.4)
+    for label in bar.get_xticklabels():
+        label.set_path_effects([withStroke(linewidth=1.2, foreground='white')])
     # One scale bar, in the last enlarged panel (10 mm at zoom 135% and 960 px).
     ax = axes[3][5]
     px_per_mm = 960 / (168 / 1.35)
@@ -199,12 +217,15 @@ def overview():
     ax.scatter(*m, s=14, color=AMBER, zorder=5, ec='white', lw=.4); ax.scatter(*u, s=14, color=TEAL, zorder=5, ec='white', lw=.4)
     ax.text(*(m + [-.04, -.19]), r'$m$', ha='center'); ax.text(*(u + [.05, -.19]), r'$u$', ha='center')
     ax.annotate('', xy=b + .42 * nrm, xytext=b, arrowprops=arrow, zorder=4); ax.text(*(b + .47 * nrm + [-.15, 0]), r'$n$')
-    eye = b + .8 * (nrm * .9 + a * .45)
-    ax.scatter(*eye, s=10, marker='s', color=INK, zorder=5)
+    # The camera is orthographic: parallel rays, all along -e.
+    e = (nrm * .9 + a * .45) / np.hypot(.9, .45)
     for t in (-.2, 0, .2):
         tip = b + t * a
-        ax.plot([eye[0], tip[0]], [eye[1], tip[1]], color=BLUE, lw=.5, zorder=3)
-    ax.text(*(eye + [.08, .0]), r'$e$')
+        ax.annotate('', xy=tip, xytext=tip + .72 * e, zorder=3,
+                    arrowprops=dict(arrowstyle='-|>,head_length=.28,head_width=.13', lw=.5, color=BLUE, shrinkA=0, shrinkB=0))
+    base = b + .42 * a + .3 * e
+    ax.annotate('', xy=base + .42 * e, xytext=base, arrowprops=arrow, zorder=4)
+    ax.text(*(base + .42 * e + [.05, -.03]), r'$e$')
     ax.text(.9, -.88, 'cut plane', color=MUTED, fontsize=6, ha='center')
 
     # (2) Empty-space skipping on bricks: distances are computed from the outline.
@@ -228,7 +249,8 @@ def overview():
                         color='#a0a0a0', zorder=1)
     ax.contour(X, Y, small(X, Y), levels=[.5], colors=[OUTLINE], linewidths=.7, zorder=2)
     # A ray from the left through one brick row, with steps of half a brick. Jumps follow the distances
-    # and are rounded down to whole steps, so every visited point is one of the full march's samples.
+    # and are rounded up to whole steps, as in emptySteps(), so a jump lands on the first of the full
+    # march's samples outside the empty box.
     jrow = 4
     yr, step = ys[jrow] + size / 2, size / 2
     xsamp = np.arange(xs[0] + step / 2, xs[-1], step)
@@ -238,7 +260,7 @@ def overview():
         if small(np.array(x), np.array(yr)) >= .5:
             break
         i = int((x - xs[0]) // size); d = dist[jrow, i]
-        hop = max(1, int(np.floor((xs[0] + (i + d) * size - x) / step))) if d > 0 else 1
+        hop = max(1, int(np.ceil((xs[0] + (i + d) * size - x) / step - 1e-9))) if d > 0 else 1
         if hop > 1:
             jumps.append((x, xsamp[k + hop]))
         k += hop; visited.append(k)
@@ -370,17 +392,20 @@ def landmark_errors():
     calibri = Path('/Applications/Microsoft Word.app/Contents/Resources/DFonts/Calibri.ttf')
     if calibri.is_file():
         matplotlib.font_manager.fontManager.addfont(calibri)
-    with plt.rc_context({'font.family': ['Calibri', 'DejaVu Sans'], 'font.size': 7.5}):
+    with plt.rc_context({'font.family': [SANS, 'DejaVu Sans'], 'font.size': 7.5}):
         fig, ax = plt.subplots(figsize=(3.33, 1.32))
         fig.subplots_adjust(left=.12, right=.99, top=.97, bottom=.29)
         ax.set_axisbelow(True)
         ax.grid(axis='y', color='#dedede', lw=.45)
-        ax.bar(pairs - .2, [r['identity'] for r in rows], .38, color='#a9b4bf', label='Identity (no warp)')
-        ax.bar(pairs + .2, [r['held'] for r in rows], .38, color='#008574', label='Warp')
+        ax.bar(pairs - .27, [r['identity'] for r in rows], .26, color='#a9b4bf', label='Identity')
+        ax.bar(pairs, [r['translation'] for r in rows], .26, color='#e0a030', label='Translation')
+        ax.bar(pairs + .27, [r['held'] for r in rows], .26, color='#008574', label='Warp')
         ax.set(xticks=pairs, xlim=(.4, len(rows) + .6), ylim=(0, 11), yticks=range(0, 11, 2),
                xlabel='Landmark pair after resection', ylabel='Held-out error (mm)')
+        # Listed as a problematic annotation by Luo et al. (2020). See validate_landmarks.py.
+        ax.set_xticklabels([f'{p}*' if p == 9 else str(p) for p in pairs])
         ax.tick_params(length=2, pad=2)
-        ax.legend(loc='upper left', frameon=False, ncol=2, handlelength=1, columnspacing=1)
+        ax.legend(loc='upper left', frameon=False, ncol=3, handlelength=1, columnspacing=1)
         fig.savefig(OUT / 'fig-landmarks.pdf', bbox_inches='tight', pad_inches=.02,
                     metadata={'CreationDate': None})
         plt.close(fig)
@@ -389,12 +414,11 @@ def landmark_errors():
 def charts():
     """Line plots in the manner of the reference paper: framed axes, no grid, a title, a small legend."""
     acc, times, cmp = load('accuracy.json'), load('accuracy-times.json'), load('compare.json')
-    sans = {'family': 'Calibri'}
-    style = {'font.family': 'Calibri', 'font.size': 7.5, 'axes.titlesize': 8.5, 'axes.labelsize': 7.5,
+    style = {'font.family': SANS, 'font.size': 7.5, 'axes.titlesize': 8.5, 'axes.labelsize': 7.5,
              'xtick.labelsize': 7, 'ytick.labelsize': 7, 'legend.fontsize': 7, 'axes.spines.top': True,
              'axes.spines.right': True, 'axes.linewidth': .6, 'axes.edgecolor': '#222222',
              'xtick.direction': 'out', 'ytick.direction': 'out', 'xtick.major.size': 2.5, 'ytick.major.size': 2.5,
-             'mathtext.fontset': 'custom', 'mathtext.it': 'Calibri:italic', 'mathtext.rm': 'Calibri'}
+             'mathtext.fontset': 'custom', 'mathtext.it': f'{SANS}:italic', 'mathtext.rm': SANS}
     GRAY_LINE, BLUE_LINE = '#e06666', '#6fa8dc'
     AMBER_LINE, TEAL_LINE = '#f1b33c', '#45b5a6'
     with plt.rc_context(style):
@@ -452,7 +476,8 @@ def charts():
             ax.text(d * 1.04, 3, 'default', fontsize=6.3, color='#777777', ha='left', va='bottom')
             ax.set_xlabel(xlabel); ax.set_ylabel('Moved but unchanged (%)')
             ax.set_title(title, pad=5)
-            legend(ax, 'upper left')
+            # Shares rise along one axis and fall along the other, so the free corner differs.
+            legend(ax, 'upper left' if key(0)[0] == 1 else 'upper right')
         fig.savefig(OUT / 'fig-charts.pdf', bbox_inches='tight', pad_inches=.01, metadata={'CreationDate': None})
         plt.close(fig)
 

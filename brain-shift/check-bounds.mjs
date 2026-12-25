@@ -6,6 +6,11 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');
 
+const subject=Number(process.env.SUBJECT||1);
+const brick=Number(process.env.BRICK||4);
+const study=Boolean(process.env.STUDY_DIR);
+if(![1,2,3].includes(subject)||![2,4,8].includes(brick))throw Error('Invalid case or brick');
+if(!study&&(brick!==4||subject!==1))throw Error('Set STUDY_DIR for a validation run');
 // Instrument a private copy of the page. Fail explicitly if the shader changes.
 function patch(source,anchor,replacement){
   if(source.split(anchor).length!==2)throw Error('Expected one occurrence of '+anchor);
@@ -13,7 +18,7 @@ function patch(source,anchor,replacement){
 }
 function viewer(){
   const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
-  const view=patch(read('landmark-view.js'),'window.benchCase={','window.benchCase={brickTexture,');
+  let view=patch(read('landmark-view.js'),'window.benchCase={','window.benchCase={brickTexture,');
   let shader=patch(read('landmark-shader.js'),'int hitKind=0;', 'int firstIndex=0; int hitKind=0;');
   shader=patch(shader,'hitKind=2;hitT=t;', 'firstIndex=i;hitKind=2;hitT=t;');
   shader=patch(shader,'if(checkPoint==2){',`if(checkPoint==6){
@@ -49,15 +54,24 @@ function viewer(){
   const alt=maps.slice(maps.indexOf('function alternative('),maps.indexOf('// Two sweeps'));
   if(!alt.endsWith('}\n\n'))throw Error('Unexpected occupancy helper boundary');
   let html=read('index.html');
-  for(const [name,src] of [['landmark-view.js',view],['landmark-shader.js',shader],['occupancy.js',read('occupancy.js')+'\n'+alt]]){
+  if(subject!==1){
+    const src=JSON.parse(readFileSync(join(process.env.STUDY_DIR,'case'+subject+'.json'),'utf8'));
+    const anchor='<script src="resect-case1.js"></script>';
+    html=patch(html,anchor,anchor+'<script>{const extra='+JSON.stringify(src)+';RESECT.mri=extra.mri;for(const st of ["before","after"])Object.assign(RESECT[st],extra[st]);}</script>');
+    // Only MRI mode is evaluated. Case 1 sensitivity maps stay disabled.
+    view=patch(view,"if(data.effect.length!==RESECT[s].points.length)throw Error('Sensitivity pair count');","");
+  }
+  const occ=patch(read('occupancy.js'),'const occupancyBrick=4;', 'const occupancyBrick='+brick+';');
+  for(const [name,src] of [['landmark-view.js',view],['landmark-shader.js',shader],['occupancy.js',occ+'\n'+alt]]){
     html=patch(html,'<script src="'+name+'"></script>','<script>'+src+'</script>');
   }
   return patch(html,'<meta charset="utf-8">','<meta charset="utf-8"><base href="'+new URL('.',import.meta.url).href+'">');
 }
 
-async function run({size,rounds,frames}){
+async function run({size,rounds,frames,study}){
   const {gl,display,draw,set,orbit,atlases,volumes,brickTexture,exaggerate,useUndeformedMap}=window.benchCase;
   const by=id=>document.getElementById(id);
+  if(study)by('contrast').selectedIndex=1;
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   const renderer=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
   if(!gl.getContextAttributes().alpha)throw Error('Hit diagnostics need alpha');
@@ -176,7 +190,7 @@ try{
   page.on('pageerror',e=>console.error(e.message));
   await page.goto(pathToFileURL(file).href+'#benchmark');
   await page.waitForFunction(()=>window.benchCase!==undefined,null,{timeout:60000});
-  const result=await page.evaluate(run,{size:320,rounds:4,frames:5});
+  const result=await page.evaluate(run,{size:320,rounds:4,frames:5,study});
   if(result.rows.length!==5*4*2*2*5)throw Error('Incomplete run');
   const failures=result.rows.filter(r=>r.hit.count||r.depth.count||r.color.count);
   console.log(result.renderer,result.rows.length,'frames');
@@ -186,9 +200,9 @@ try{
     console.log(method,'mismatched frames',failures.filter(r=>r.method===method).length,
       'mean ms (build, upload, draw)',mean('buildMs'),mean('uploadMs'),mean('renderMs'));
   }
-  const metadata={...result,browser:browser.version(),os:platform()+' '+release()};
-  writeFileSync('bounds-bench.json',JSON.stringify(metadata,(k,v)=>typeof v==='number'?+v.toFixed(4):v)+'\n');
-  if(failures.some(r=>r.method!=='static')||!failures.some(r=>r.method==='static'&&r.gain===4)){
+  const metadata={...result,subject,brick,mapBytes:(192/brick)**3,browser:browser.version(),os:platform()+' '+release()};
+  writeFileSync(study?join(process.env.STUDY_DIR,'bounds-'+subject+'-'+brick+'.json'):'bounds-bench.json',JSON.stringify(metadata,(k,v)=>typeof v==='number'?+v.toFixed(4):v)+'\n');
+  if(failures.some(r=>r.method!=='static')||(!study&&!failures.some(r=>r.method==='static'&&r.gain===4))){
     throw Error('Unexpected differences or ineffective static control. Inspect bounds-bench.json');
   }
 }finally{

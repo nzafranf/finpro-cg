@@ -1,4 +1,4 @@
-# Rendering brain shift from sparse landmarks
+# Conservative Empty-Space Skipping for Interactive Rendering of Deformable Volumes
 
 An interactive WebGL2 viewer that shows a brain MRI next to an estimate of how the brain moved during surgery. Course project for Computer Graphics (CSCE604029), Universitas Indonesia.
 
@@ -17,9 +17,23 @@ An interactive WebGL2 viewer that shows a brain MRI next to an estimate of how t
 | C. Shading and accuracy | Sean Marcello Maheron | **Surface shading** and **Ray step** |
 | D. Comparative visualization | Ganesha Taqwa | **Compare** and **Displacement arrows** |
 
+## Which cases does the viewer show?
+
+The interactive viewer and film use RESECT Case 1. The separate T1 skipping study uses Cases 1–3. The original timing shown in the film is the 640² AMD test in Table 2. The Apple M1 pilot and three-case results in Table 3 use 320² panes. Do not pool these timings.
+
+For the additional tests, see [validation protocol](validation/REPRODUCE.md), [raw outputs](validation/results/), [failure example](validation/results/comparison.png), and [limitations](validation/RESULTS.md). The commands below run on the included results without downloading scans.
+
+```sh
+python3 -B validate_landmarks.py
+python3 -B summarize_validation.py validation/results
+python3 -B repeated_runs.py
+```
+
+The second command regenerates CSV summaries. To collect new data, follow the protocol. The two extra T1 scans and four landmark files are fetched only for that step.
+
 ## Install the tools for the checks
 
-Only the checks and measurements need these. Use Python 3.10 or newer, Node.js 22 or newer, and Google Chrome.
+Only the checks and measurements need these. Install the Python dependencies before running the checks above. Use Python 3.10 or newer, Node.js 22 or newer, and Google Chrome.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -43,7 +57,7 @@ Run these from this folder.
 | Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
 | Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
 | Report figures (teaser, ray steps, overview, comparison, charts, samples) | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/raw/` (not committed), `figures/fig-*.pdf` |
-| Video picture tracks (title card, section cards, parts 2 and 8) | `node video/capture_video.mjs`, then `python -B video/make_video.py`. Needs `pip install imageio-ffmpeg` for H.264 | `video/frames/`, `video/out/*.mp4` (neither committed) |
+| Earlier video prototypes (the current film is supplied separately) | `node video/capture_video.mjs`, then `python -B video/make_video.py`. Needs `pip install imageio-ffmpeg` for H.264 | `video/frames/`, `video/out/*.mp4` (neither committed) |
 | Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
 
 Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
@@ -99,7 +113,7 @@ The browser check has been run on Windows and, in an earlier version, on an Appl
 
 | Check, 320² per pane, all four overlay modes | Result |
 |---|---|
-| Images with and without skipping | Identical RGB in all 896 views |
+| Images with and without skipping | Identical RGB in all 896 views on the Radeon laptop ([skipping.json](skipping.json)), and in all 1,024 views with software rendering, which adds 128 views at 3 and 0.1875 mm steps ([skipping-software.txt](skipping-software.txt)) |
 | Control that ignores the warp, estimated warp | Also identical in all 512 warped views |
 | Control that ignores the warp, 4× exaggerated warp | 16 of 128 views lose pixels, at most 22 |
 
@@ -262,7 +276,7 @@ The default 3D cutaway uses [RESECT](https://doi.org/10.11582/2017.00004) Case 1
 | Before resection | 15 | 1.820 mm | 0.561–3.842 mm | 1.421 mm | 2.692 mm |
 | After resection | 12 | 3.559 mm | 1.066–9.652 mm | 3.600 mm | 10.155 mm |
 
-Leaving a point out means removing its entire pair, fitting again including recalculating the support radius, mapping its US position back into MRI space and measuring Euclidean distance to its actual MRI point. The unwarped baseline is the initial distance. The pre-resection mean improves. **Post-resection held-out error is slightly worse than the identity baseline.** Fitting the provided points closely does not demonstrate accuracy elsewhere. The sparse offsets can include motion, registration error and annotation variability. The field cannot simulate tissue removal, establish material correspondence throughout the brain, quantify calibrated uncertainty or support clinical decisions.
+Leaving a point out means removing its entire pair, fitting again including recalculating the support radius, mapping its US position back into MRI space and measuring Euclidean distance to its actual MRI point. The unwarped baseline is the initial distance. The pre-resection mean improves. **Post-resection held-out error is slightly worse than the identity baseline.** Fitting the provided points closely does not demonstrate accuracy elsewhere. The sparse offsets can include motion, registration error and annotation variability. Pair 9, the largest offset in both files, is listed as a problematic annotation by [Luo et al. (2020), Table 1](https://arxiv.org/abs/2003.09483). Without it the warp has no advantage over a translation at either stage. See [SENSITIVITY.md](SENSITIVITY.md#baselines-and-pair-9). The field cannot simulate tissue removal, establish material correspondence throughout the brain, quantify calibrated uncertainty or support clinical decisions.
 
 ### Source and reproducibility
 
@@ -457,8 +471,8 @@ Keep the source outside Git. Record the case ID, input SHA-256, shape, affine, s
 
 ## Report, sources and AI assistance
 
-[report.tex](report.tex) uses the ACM class `acmart` in the conference layout (`sigconf`), which TeX Live and MiKTeX provide. Compile it twice with `pdflatex report.tex`.
+[report.tex](report.tex) uses the ACM class `acmart` in the journal layout (`acmtog`), which TeX Live and MiKTeX provide. Run `tectonic report.tex` or compile twice with `pdflatex report.tex`.
 
 The report lists the data sources, the borrowed ideas and each member's part. WebGL2 provides the graphics primitives. NumPy, SciPy and Pillow support data preparation, and Matplotlib draws two figures. OpenAI Codex and Anthropic's Claude wrote much of the code, checks and text under the members' direction, as described in the report's implementation section.
 
-`python -B make_zip.py "GROUP NAME" --report report.pdf --video video.mp4` builds the ZIP for submission from the committed files.
+`python -B make_zip.py "GROUP NAME" --report report.pdf --video video.mp4` builds the ZIP from a clean Git checkout. The extracted submission runs directly without Git.
