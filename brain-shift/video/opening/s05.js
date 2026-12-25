@@ -43,8 +43,8 @@ function update(t) {
   const vals = M ? [M.after.spread[8], .198, M.after.held[8]] : [0, 0, 0];
   const grow = [sm(44.8, 46, p), sm(50.4, 52, p), sm(55, 57, p)];
   cmp.forEach((b, i) => {
-    b.position.set(.35 + i * 1.15, -1.1, .3); b.set(vals[i] * .19 * grow[i], cIn * (grow[i] > 0 ? 1 : 0));
-    cmpL[i].position.set(.35 + i * 1.15, -1.1 + vals[i] * .19 * grow[i] + .16, .4);
+    b.position.set(.05 + i * .95, -1.1, .3); b.set(vals[i] * .19 * grow[i], cIn * (grow[i] > 0 ? 1 : 0));
+    cmpL[i].position.set(.05 + i * .95, -1.1 + vals[i] * .19 * grow[i] + .16, .4);
     cmpL[i].text([`${fmt(vals[0], 1)} mm\nspread, 12 refits`, `${fmt(vals[1], 2)} mm\nspread without pair 9`, `${fmt(vals[2], 1)} mm\nmiss without pair 9`][i], i === 2 ? '#ff8aa0' : WHITE);
     cmpL[i].alpha(cIn * sm(.2, .6, grow[i]));
   });
@@ -60,7 +60,7 @@ function update(t) {
   let bn = '', bc = YEL, ba = 0;
   if (p > 24.2 && p < 30.2) { bn = M ? fmt(M.after.spread[8], 1) : ''; ba = win(24.2, 30.2, p); bc = YEL; }
   else if (p > 37.8 && p < 44.3) { bn = M ? fmt(M.after.held[8], 1) : ''; ba = win(37.8, 44.3, p); bc = ROSE; }
-  const bx = p < 31 ? 560 : 640, by = p < 31 ? 120 : -300;
-  big.text(bn, bc).alpha(ba).at(bx, by); unitTx.text(p < 31 ? 'mm spread at pair 9' : 'held-out miss · mm from the MRI point').alpha(ba).at(bx, by - 70);
+  const bx = p < 31 ? 560 : 560, by = p < 31 ? 120 : -330;
+  big.text(bn, bc).alpha(ba).at(bx, by); unitTx.text(p < 31 ? 'mm spread at pair 9' : 'mm held-out miss').alpha(ba).at(bx, by - 70);
 }
 start(60, update, json('frames/index.json').then(j => { M = j.meta; }));

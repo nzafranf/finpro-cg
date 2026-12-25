@@ -11,9 +11,9 @@ const err = [1, 2, 3, 4, 5].map(i => tex(`frames/steps_err/${i}.jpg`));
 const SZ = 1.3;
 const sp = shade.map(t => new Panel(SZ, SZ).set(t));
 const sl = ['plain colour', '+ diffuse light', '+ highlight', '+ shadows'].map(s => new Text(s, 24, WHITE, {world: true, unit: .0042}));
-const A = new Panel(2.3, 2.3), B = new Panel(1.9, 1.9), R = new Panel(2.3, 2.3);
+const A = new Panel(2.15, 2.15), B = new Panel(1.9, 1.9), R = new Panel(2.15, 2.15);
 const AL = new Text('', 26, WHITE, {world: true, unit: .0042}), BL = new Text('', 26, WHITE, {world: true, unit: .0042}), RL = new Text('reference · 0.05 mm steps', 26, GREY, {world: true, unit: .0042});
-const pct = new Text('', 72, ROSE, {weight: 700}), pctU = new Text('of the surface looks wrong · 12 test views', 26, GREY);
+const pct = new Text('', 40, ROSE, {weight: 700}), pctU = {at() { return this; }, alpha() {}};
 const head = new Text('', 34, WHITE).at(0, 470), sub = new Text('', 26, GREY).at(0, 428);
 const taps = new Text('6 samples toward the light · the strongest shadow wins', 28, YEL);
 const bars = [new Bar(0x5d6776, .5, .5), new Bar(0x22d3c5, .5, .5)], barL = [0, 1].map(() => new Text('', 24, WHITE, {world: true, unit: .0045}));
@@ -35,13 +35,13 @@ function update(t) {
   // step sizes 35.6-55.4: 6 mm vs reference, then 0.75 mm vs reference; errors in red
   const s1 = sm(35.8, 36.6, p) * (1 - sm(55.2, 56, p));
   const showStd = p > 47.0, errOn = p > 41.5 && p < 46.8 || p > 50.5;
-  A.position.set(-1.25, .15, 0); A.rotation.y = .1; R.position.set(1.25, .15, 0); R.rotation.y = -.1;
+  A.position.set(-1.2, .12, 0); A.rotation.y = .1; R.position.set(1.2, .12, 0); R.rotation.y = -.1;
   A.set(showStd ? (errOn ? err[3] : step[4]) : (errOn ? err[0] : step[1])); A.alpha(s1 * (1 - win(46.6, 47.4, p, .4)));
   R.set(step[0]); R.alpha(s1);
-  AL.position.set(-1.25, .15 - 1.32, .05); AL.text(showStd ? '0.75 mm steps (standard)' : '6 mm steps', showStd ? '#7fe6dc' : '#ff8aa0').alpha(s1);
-  RL.position.set(1.25, .15 - 1.32, .05); RL.alpha(s1 * .9);
+  AL.position.set(-1.2, .12 - 1.24, .05); AL.text(showStd ? '0.75 mm steps (standard)' : '6 mm steps', showStd ? '#7fe6dc' : '#ff8aa0').alpha(s1);
+  RL.position.set(1.2, .12 - 1.24, .05); RL.alpha(s1 * .9);
   const pv = showStd ? wrong(.75) : wrong(6), pa = (p > 42.6 && p < 46.8 ? win(42.6, 46.8, p) : 0) + (p > 50.2 ? win(50.2, 55.4, p) : 0);
-  pct.text(`${fmt(pv, pv < 2 ? 2 : 1)}%`, showStd ? '#7fe6dc' : '#ff8aa0').at(0, -360).alpha(pa); pctU.at(0, -420).alpha(pa * .9);
+  pct.text(`${fmt(pv, pv < 2 ? 2 : 1)}% of the surface looks wrong · 12 test views`, showStd ? '#7fe6dc' : '#ff8aa0').at(0, -488).alpha(pa); pctU.at(0, -420).alpha(pa * .9);
   // cost 55.6-75: frame time and error, the standard step vs four times finer with skipping
   const c = sm(55.8, 56.6, p);
   B.position.set(-1.6, .55, -.3); B.rotation.y = .2; B.set(err[4]); B.alpha(c * sm(59.5, 60.5, p));

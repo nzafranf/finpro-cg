@@ -8,12 +8,12 @@ const pre = tex('frames/pre_off/0.jpg'), warp = seq('sweep_off', 16), hid = seq(
 const SZ = 1.55, P = [0, 1, 2].map(() => new Panel(SZ, SZ));
 const PL = ['before (MRI)', 'warped · estimate', 'third pane'].map(s => new Text(s, 24, GREY, {world: true, unit: .0042}));
 const BP = new Panel(1.3, 1.3), BPL = new Text('before resection', 22, GREY, {world: true, unit: .0042});
-const AP = new Panel(3.0, 3.0), APL = new Text('', 26, WHITE, {world: true, unit: .0042});
+const AP = new Panel(2.55, 2.55), APL = new Text('', 26, WHITE, {world: true, unit: .0042});
 const head = new Text('', 34, WHITE).at(0, 470), sub = new Text('', 26, GREY).at(0, 428);
 const kT = new Text('■ teal: moved, and you can see it', 30, TEAL), kA = new Text('■ amber: moved ≥ 1 mm, the pictures hardly differ', 30, AMBER);
 const share = new Text('amber ≈ 1/3 of the moved surface after resection · more than 2/5 before', 28, WHITE);
 const lim = new Text('two limits we chose: moved ≥ 1 mm · changed < 8 of 255 levels\na measure of the pictures, not of what a person would notice', 26, GREY);
-const cost = new Text('cost: at most about a quarter more frame time · one test laptop', 28, WHITE);
+const cost = new Text('cost: at most about\na quarter more frame time\non one test laptop', 28, WHITE);
 const back = new Text('', 64, AMBER, {weight: 700});
 function update(t) {
   const p = t + T0;
@@ -38,11 +38,11 @@ function update(t) {
   share.at(0, -470).alpha(win(34.8, 42.3, p)); lim.at(0, -470).alpha(win(42.4, 50.2, p));
   // arrows 50.4-75
   const a = sm(50.3, 51.1, p), off = p > 63.0;
-  AP.set(arr[off ? 1 : 0]).alpha(a); AP.position.set(-.55, .1, 0); AP.rotation.y = .08;
+  AP.set(arr[off ? 1 : 0]).alpha(a); AP.position.set(-.75, -.02, 0); AP.rotation.y = .08;
   AP.highlight(win(58.4, 62.8, p) * .8 + win(63.1, 68.4, p), off ? AMBER : TEAL);
-  APL.position.set(-.55, .1 - 1.65, .05);
+  APL.position.set(-.75, -.02 - 1.42, .05);
   APL.text(off ? 'depth test off: hidden parts come back' : p > 58.4 ? 'parts behind the surface in front are hidden' : 'each arrow: a 3D segment, from where the tissue was to where it is', off ? AMBER : WHITE).alpha(a);
-  back.text('≈ 1 in 7').at(560, 80).alpha(win(64.2, 68.4, p)); cost.at(0, -470).alpha(sm(68.6, 69.4, p));
+  back.text('≈ 1 in 7').at(560, 80).alpha(win(64.2, 68.4, p)); cost.at(600, -120).alpha(sm(68.6, 69.4, p));
   head.text(p < 50.4 ? 'A third pane: hidden motion' : 'Arrows show the direction');
   sub.text(p < 50.4 ? 'for every pixel: how far that spot moved, and whether the picture changed' : 'after resection, pair 9 · arrows ×3');
   head.alpha(sm(14.1, 14.8, p) * (1 - win(50, 50.8, p, .4))); sub.alpha(head.material.opacity * .9);
