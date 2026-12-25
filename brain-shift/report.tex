@@ -294,7 +294,7 @@ At 1,487 random surface pixels, GPU readings agreed with an independent CPU calc
 
 We checked 866 points along arrow centers, counting each head at its tip. With depth testing, 620 of 622 points in front and 3 of 244 behind the surface were drawn. Disabling the test revealed all 244 behind it. Some views used fourfold motion. Drawing whole heads left 17 of 299 head points behind the surface visible. At zero cut, testing removed 15--16\% of arrow pixels.
 
-On one Intel laptop at $432^2$ and $640^2$, the comparison pane took 0.97--1.16 times the baseline frame time in the saved run. Arrows alone took 1.05--1.15 times. Ratios below one reflect timing noise.
+On one Intel laptop at $432^2$ and $640^2$, the comparison pane took 0.97--1.16 times the baseline frame time in the saved run. Across runs, arrows took 0.91--1.24 times. Ratios below one are noise.
 
 \section{Discussion}
 Pair 9 illustrates why the viewer needs both a displacement display and a prediction check. With the pair included, the warp brings the MRI feature to its US landmark by construction, whether or not the annotation is correct. Excluding it reveals how little the neighboring points constrain that location. Even close agreement among those neighbors can accompany a large error. A quiet sensitivity map can also occur outside the support of every landmark.
