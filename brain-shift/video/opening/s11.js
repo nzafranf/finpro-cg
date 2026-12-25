@@ -3,14 +3,14 @@ import {Panel, Text, tex, start, look, V, sm, win, lerp, TEAL, AMBER, WHITE, GRE
 const T0 = 29.7;
 const orb = Array.from({length: 36}, (_, i) => tex(`frames/orbit_tissue/${i}.jpg`));
 const P = new Panel(2.6, 2.6);
-const title = new Text('Brain shift: showing where the brain may have moved', 38, WHITE).at(420, 330);
+const title = new Text('Brain shift: showing where the brain may have moved', 30, WHITE).at(390, 330);
 const team = [
   ['Muhammad Aldo Fahrezy', '2406423055', 'warp from matched points · sensitivity'],
   ['Naufal Zafran Fadil', '2406402542', 'empty-space skipping'],
   ['Sean Marcello Maheron', '2406401792', 'shading · step size and accuracy'],
   ['Ganesha Taqwa', '2406425640', 'comparison panes · arrows'],
-].map(([n, id, w], i) => [new Text(n, 34, WHITE).at(420, 210 - i * 105), new Text(`${id} · ${w}`, 24, GREY).at(420, 170 - i * 105)]);
-const data = new Text('Data: RESECT Case 1 (Xiao et al. 2017), CC BY 4.0\nCSCE604029 Computer Graphics · Universitas Indonesia · 2026', 22, GREY).at(420, -260);
+].map(([n, id, w], i) => [new Text(n, 34, WHITE).at(390, 210 - i * 105), new Text(`${id} · ${w}`, 24, GREY).at(390, 170 - i * 105)]);
+const data = new Text('Data: RESECT Case 1 (Xiao et al. 2017), CC BY 4.0\nCSCE604029 Computer Graphics · Universitas Indonesia · 2026', 22, GREY).at(390, -260);
 const thanks = new Text('Thank you.', 96, TEAL, {weight: 700}).at(0, 0);
 function update(t) {
   const p = t + T0;
