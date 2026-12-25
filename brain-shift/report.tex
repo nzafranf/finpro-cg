@@ -3,7 +3,7 @@
 \settopmatter{printacmref=false}
 \begin{document}
 \setlength{\emergencystretch}{2em}
-\title[Rendering Brain Shift from Sparse Landmarks]{Rendering Brain Shift from Sparse Landmarks: Interactive MRI Cutaways for RESECT Case 1}
+\title[Conservative Empty-Space Skipping for Deformable Volumes]{Conservative Empty-Space Skipping for Interactive Rendering of Deformable Volumes}
 \author{Muhammad Aldo Fahrezy - 2406423055}
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
 \author{Naufal Zafran Fadil - 2406402542}
@@ -14,7 +14,7 @@
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
 \renewcommand{\shortauthors}{Fahrezy, Fadil, Maheron and Taqwa}
 \begin{abstract}
-During brain surgery, tissue can move relative to its position in a preoperative MRI. Intraoperative ultrasound provides a few corresponding landmarks, leaving the motion between them unknown. We developed a WebGL2 viewer that shows how a deformation estimated from these landmarks changes the MRI. Two synchronized cutaways show the original and warped volumes. A comparison layer identifies where the model predicts motion despite little change in image brightness. In RESECT Case 1, this occurred at 32--43\% of surface pixels with estimated displacement of at least 1 mm at the default cut. We also tested how well the model predicted landmarks excluded from the fit. Before resection, mean error was 1.82 mm without a warp, 1.57 mm with one translation and 1.42 mm with the warp. After resection, the translation was more accurate than the warp (2.87 versus 3.60 mm). An independent screening lists the pair with the largest offset as a problematic annotation, and without it the warp shows no advantage over a translation at either stage. To reduce rendering cost, we adapted empty-space skipping to the deformation. At the standard ray step, this reduced the mean sample count from about 110 to 6 per pixel. Frame time fell by a factor of 1.4 to 2.4 on two laptops. All 1,024 image comparisons with and without skipping matched exactly.
+A ray marcher can skip empty regions of a volume, but deformation can move tissue into a region previously marked empty. We bound each brick's displacement over the full range of a linearly scaled inverse warp. One distance map then serves every slider position, and rays resume on the original sampling grid. We evaluate this approach in a WebGL2 viewer that renders brain shift from sparse landmarks in RESECT Case 1. Skipping reduced the mean sample count from 110.5 to 6.0 per pixel and preserved all 1,024 test images. In a separate Apple M1 experiment, our map took longer to build than a global bound but reduced median draw time from 5.70 to 4.85 ms. Rebuilding at each slider position took 38.4 ms per update. The viewer also shows where estimated motion produces little visible change. Rendering accuracy alone cannot validate that motion. On held-out landmarks, the warp did not consistently outperform a translation.
 \end{abstract}
 \ccsdesc[500]{Computing methodologies~Rendering}
 \ccsdesc[300]{Computing methodologies~Volumetric models}
@@ -30,13 +30,11 @@ During brain surgery, tissue can move relative to its position in a preoperative
 \maketitle
 
 \section{Introduction}
-A preoperative magnetic resonance image (MRI) records the location of brain structures before surgery. As tissue shifts during surgery, a feature visible in the scan may move away from its recorded position. The displacement of brain tissue during surgery is known as brain shift~[2].
+A distance map lets a ray jump over empty regions of a volume. What happens when a user drags a slider and the volume deforms? A map built for the original volume may skip a surface. Rebuilding it at every slider position can take longer than drawing the frame.
 
-An ultrasound (US) image acquired during surgery provides a second observation. If a feature can be identified in both images, its two positions form a landmark pair. In the example in Figure~\ref{fig:slices}, the positions are 9.65 mm apart, the largest offset in our data. We use that correspondence to place one feature in an updated view of the MRI. How should we draw the tissue around it?
+We exploit a constraint common to interactive previews. The displacement field stays fixed while the user varies its strength. For each brick we bound all source positions the renderer can sample during that motion. This gives one reusable map per field. We compare its construction cost and draw time with those of a global bound and a map rebuilt for each position.
 
-We address this question in two stages. First, we interpolate the sparse correspondences to estimate a displacement throughout the volume. We call the resulting spatial transformation a \emph{warp}. Second, we render the MRI with and without that warp. An exterior view alone can hide an internal change, while an isolated slice loses the surrounding shape. Our viewer therefore exposes a section through the selected pair and retains the shaded surface around it (Figure~\ref{fig:teaser}).
-
-Even with the camera fixed, two similar images can conceal substantial estimated motion. Conversely, a convincing animation can result from an inaccurate estimate. We evaluate these possibilities separately by comparing displacement with image brightness and by testing predictions at withheld landmarks. We also measure how finely the renderer can sample the volume while keeping the display responsive.
+Our case study is brain shift, the movement of tissue during surgery~[2]. Corresponding landmarks in preoperative magnetic resonance imaging (MRI) and intraoperative ultrasound (US) provide sparse observations of motion. We interpolate these offsets into a \emph{warp}. Synchronized cutaways show the original MRI and the warped estimate (Figure~\ref{fig:teaser}). We test three questions separately. Does skipping preserve the rendered image? Does the warp predict withheld landmarks? How much estimated motion is visible in the image?
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{figures/fig-overview.pdf}
@@ -56,9 +54,7 @@ Levoy~[8] uses intensity gradients to shade structures in volume data. Deakin an
 Gleicher et al.~[6] distinguish side-by-side views, superimposed marks, and explicit displays of differences. Our viewer combines these approaches to relate a visible change to the displacement that produced it. Geshvadi et al.~[4] evaluated how people interpret registration uncertainty, while Frisken et al.~[5] used probabilistic segmentation in path planning. Luo et al.~[20] found only a weak-to-moderate rank correlation between registration uncertainty and error. Our sensitivity map answers a narrower question. It shows how much the estimate depends on the available landmarks. We evaluate that dependence against prediction error without assigning probabilities or inferring how observers interpret the display.
 
 \section{System Design}
-The viewer separates work that depends on the landmark set from work that depends on the camera. During preprocessing, we align the image axes, fit a warp for each surgical stage, and repeat the fit with individual pairs removed. We store these results on regular grids so the GPU can retrieve them at any point along a ray.
-
-At runtime, the user selects a stage and a landmark pair. The pair determines the initial cut, while the stage determines which warp to load. A slider controls how much of that warp to apply. The two panes share the same MRI, camera, cut, and lighting. With overlays disabled, the only difference is where each ray samples the MRI. For example, select pair 9 after resection and move the slider from zero to full. In the left pane the landmark stays at its original MRI position. In the right pane the feature moves toward its US match. Both panes still show the same preoperative scan. A separate slice view places the acquired ultrasound beside the two MRI views, making the distinction between observation and estimate explicit.
+We align the images, fit one warp per surgical stage and repeat the fit with each landmark pair removed. The GPU samples these estimates on regular grids. Selecting a pair places the cut through its landmarks. Both panes share the MRI, camera and lighting. The slider changes only the warp in the right pane. A separate view places the observed US image beside both MRI slices (Figure~\ref{fig:slices}).
 
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{resect-after.png}
@@ -80,7 +76,7 @@ To extend the correspondence to nearby tissue, we use a compact Wendland kernel~
 \end{align*}
 Composing the steps maps every $u_i$ to $m_i$ in exact arithmetic. Since $\max|\phi'|=135/64$, the Lipschitz bound $135\sum_k\|\alpha_k\|/(64R)$ for $f_j$ never exceeded 0.332 before or 0.890 after resection. Both bounds are below one, so each continuous step is one-to-one before discretization.
 
-Let $D(p)$ be the final offset at output position $p$. The slider sets $t\in[0,1]$, giving the MRI lookup $F_t(p)=p+tD(p)$. At $t=0$ we read the original MRI. At $t=1$ we apply the full estimate. Intermediate frames interpolate the offsets without modeling the timing of surgery, and the bound above does not cover them.
+Let $D(p)$ be the final offset at output position $p$. The slider sets $t\in[0,1]$, giving the MRI lookup $F_t(p)=p+tD(p)$. At $t=0$ we read the original MRI. At $t=1$ we apply the full estimate. Intermediate frames interpolate the offsets without modeling the timing of surgery, and the injectivity bound above does not cover them.
 
 \subsection{Sensitivity to Individual Landmarks}
 A single annotation may strongly influence the surrounding field. To measure that influence, we remove pair $i$, recompute $R$, and fit a new field $D_{-i}$. Repeating this for all $q$ pairs gives a mean field $\bar D$ and two complementary measures:
@@ -117,7 +113,7 @@ We start at $\min(s_1,s_c)$ and march toward $s_0$, discarding empty intervals. 
 \subsection{Deformation-Aware Empty-Space Skipping}
 Many samples fall in air. We group voxels into $48^3$ bricks, each 4 mm wide. A brick is potentially occupied if any texel contributing to interpolation reaches 123 of 255, allowing two levels for rounding near the 0.49 threshold. Its Chebyshev distance $d$ to the nearest occupied brick~[7] guarantees that all bricks closer than $d$ are empty. For $d>0$, the shader measures the distance to the edge of this empty box along the ray. It subtracts a 0.01 mm safety margin, divides by the ray step size, and rounds up to a whole number of steps, with a minimum of one step. This keeps the ray on the original sampling grid. At $d=0$, the shader samples the volume directly.
 
-For example, if the nearest occupied brick is three bricks away, the entire neighborhood within two bricks is safe to cross, including diagonals. The difficulty is that a brick empty in the original MRI may contain tissue in the warped view. To cover every slider position, we compute the smallest and largest offset along each axis over all field texels the brick can access. We test the box enclosing the original brick and its shifts by those extremes. Prefix sums let us check each box for occupancy in constant time. Building the original map and one map per stage takes about 1.6 s when skipping is first enabled.
+For a point $p$ in a brick, the renderer reads the MRI at $F_t(p)=p+tD(p)$ with slider value $t\in[0,1]$. Let $l_c,h_c$ be the extrema of displacement component $c$ over all field texels used by the brick. Trilinear interpolation is a convex combination, so $\min(0,l_c)\leq tD_c(p)\leq\max(0,h_c)$. Adding these intervals to the brick gives a \emph{swept bound} containing every possible lookup. Prefix sums test this box with interpolation support in constant time. If it is empty, no slider position can produce a surface sample there. Building the rest map and both stage maps takes about 1.6 s on first use.
 
 \subsection{Surface Shading and Shadows}
 The warp can rotate a fold. To capture that rotation, we apply the inverse lookup independently at each neighbor before estimating the outward normal~[8]. With unit axes $\hat x_j$ and spacing $\epsilon=0.85$ mm, we use
@@ -156,7 +152,7 @@ Selecting a pair resets the cut and orbit. The viewer reports that pair's predic
 
 For synthetic tests we used an EASY-RESECT derivative~[12] distributed by UCL-CANDI~[13] and prepared with DeepReg~[14]. Without a usable world transform, it serves only to test a known warp. We thank sykdive for download assistance.
 
-\paragraph{Use of AI assistance.} OpenAI Codex generated the initial viewer, subsequent revisions, test harnesses, figures, and portions of the manuscript. Claude (Anthropic) generated the shading and accuracy study described in Section~\ref{sec:accuracy}. Claude Code implemented empty-space skipping and comparative visualization, including their tests and figure-generation scripts, and contributed to the manuscript. The corresponding team members directed these tasks as described in Section~\ref{sec:members}. In a final review, Claude added the rigid and affine baselines and the test without pair 9, and corrected text and figures.
+\paragraph{Use of AI assistance.} Under team direction (Section~\ref{sec:members}), OpenAI Codex generated viewer code, benchmarks, figures and manuscript text. Claude and Claude Code contributed shading, accuracy tests, skipping, comparison overlays, tests, figures, manuscript revisions and the rigid, affine and pair 9 checks.
 
 \section{Results and Evaluation}
 We first test the deformation at known points. We then hold the deformation fixed to measure rendering error and cost. Finally, we examine how much of the estimated motion appears in the rendered images.
@@ -258,6 +254,28 @@ We separately compared 768 views in headless Chrome with software rendering at 0
 \label{fig:compare}
 \end{figure*}
 
+\paragraph{What does reuse cost?}
+In a separate Apple M1 experiment (Chrome 159), we compared our swept bound with two alternatives. A global bound applies the same displacement range to every brick. A third method caches each brick's displacement extrema and rebuilds the map for the current slider position. We tested both stages, four camera and cut combinations, five slider positions and two displacement scales ($1\times$ and $4\times$). Across all 80 views, all three methods matched full marching pixel for pixel in color, first-hit type, surface sample index and encoded depth. The undeformed map differed in three views, all at $4\times$.
+
+\begin{table}[ht]
+\caption{Apple M1 pilot. Initial map build times by stage (one run each) and median synchronized draw times for two $320^2$ panes over 32 frames with nonzero warp at normal displacement. All times in ms. Draw times include one-pixel readback and exclude map updates.}
+\label{tab:bounds}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Method & Pre-resection & Post-resection & Draw \\
+\midrule
+Full march & --- & --- & 9.75 \\
+Undeformed & \multicolumn{2}{c}{54.4 (shared)} & 5.10 \\
+Global & 72.8 & 73.6 & 5.70 \\
+Current position & 1146.8 & 658.2 & 4.50 \\
+Swept & 530.7 & 770.6 & 4.85 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The current-position map gave the shortest draw time (Table~\ref{tab:bounds}), but each slider change cost a further 38.4 ms to rebuild and 1.5 ms to upload (medians). Both reusable maps avoid these updates. The swept map took longer to build than the global map but marked fewer bricks as occupied (22,279 vs. 26,427 before resection and 22,270 vs. 30,372 after). Its median draw time was 0.85 ms lower in this run. Initial timings exclude shared prefix sums and include the first full-strength build for the current-position method.
+
 \paragraph{Resolution and overlays.}
 We replayed post-resection pair 9 at the default camera, 100\% zoom and zero cut using FLAIR with markers off. On an Apple M1 (macOS 26.2, headless Chrome 159, ANGLE Metal), each run followed 12 warm-up frames with 36 values $t_i=(1-\cos(2\pi i/36))/2$. We rotated mode order over three rounds per size. We measured 108 callback intervals and separately timed 108 draws with a blocking one-pixel readback. The latter includes JavaScript and synchronization.
 
@@ -307,15 +325,10 @@ For interaction, the timing results support reducing resolution during orbit and
 Our data cover one patient, with 15 pairs before resection and 12 after. Our main example, pair 9, may be mislocated, and we did not repeat the rendering measurements without it. The hidden-motion shares describe the estimated motion, and range from 22\% to 60\% with the brightness threshold. The smooth warp cannot represent removed tissue, and the tissue colors lack independent validation. A piecewise model could represent a resection cavity. Additional RESECT cases and intraoperative MRI from ReMIND~[9] could help test generalization. An observer study could test whether users estimate direction and distance more accurately with arrows. Our brightness thresholds alone cannot establish perceptual or clinical benefit.
 
 \section{Conclusion}
-Synchronized cutaways let a viewer follow an internal feature while retaining the shape of the surrounding brain. Deformation-aware skipping made finer sampling faster than the standard march in our timing experiment. At the default cut, 32--43\% of displaced surface pixels changed by fewer than eight brightness levels and were flagged by the overlay. The warp did not predict withheld landmarks reliably better than a translation or rigid fit, and its largest offset comes from a questionable annotation. Displaying the ultrasound match and held-out error alongside the cutaway gives the viewer a way to check the feature that anchors the scene.
+A single swept map preserved the sampled images across slider positions and avoided rebuilding during interaction. Its higher setup cost relative to a global bound matters for short sessions. In the brain shift example, the cutaways expose a separate limit. Even a faithfully rendered warp can misplace a landmark, so we show the US observation and held-out error alongside the estimate.
 
 \section{Member contributions}\label{sec:members}
-\begin{itemize}
-\item Muhammad Aldo Fahrezy (2406423055) directed the landmark sensitivity analysis, including leave-one-out refitting, spatial sensitivity visualization, and the evaluation of refit spread against held-out prediction error.
-\item Naufal Zafran Fadil (2406402542) directed the development of deformation-aware empty-space skipping and its evaluation through image comparisons, ray sample counts, and rendering benchmarks.
-\item Sean Marcello Maheron (2406401792) directed the evaluation of ray step size, shadow sampling, and surface normal estimation using reference renders and frame-time measurements, and ran the GPU timings on a personal laptop.
-\item Ganesha Taqwa (2406425640) directed the development of comparative visualization, including image difference maps, hidden-motion detection, and depth-tested displacement arrows.
-\end{itemize}
+Muhammad Aldo Fahrezy (2406423055) directed landmark sensitivity, leave-one-out refitting and prediction checks. Naufal Zafran Fadil (2406402542) directed deformation-aware skipping, image comparisons, sample counts and rendering benchmarks. Sean Marcello Maheron (2406401792) directed the ray step, shadow and normal studies and ran laptop GPU timings. Ganesha Taqwa (2406425640) directed image differencing, hidden-motion detection and depth-tested displacement arrows.
 
 \section*{References}
 \footnotesize\raggedright
