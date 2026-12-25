@@ -1,5 +1,5 @@
 ;FFMETADATA1
-title=Conservative Empty-Space Skipping for Interactive Rendering of Deformable Volumes
+title=Interactive Rendering of Estimated Brain Shift with Deformation-Aware Empty-Space Skipping
 [CHAPTER]
 TIMEBASE=1/1000
 START=0

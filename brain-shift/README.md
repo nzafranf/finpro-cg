@@ -1,4 +1,4 @@
-# Conservative Empty-Space Skipping for Interactive Rendering of Deformable Volumes
+# Interactive Rendering of Estimated Brain Shift with Deformation-Aware Empty-Space Skipping
 
 An interactive WebGL2 viewer that shows a brain MRI next to an estimate of how the brain moved during surgery. Course project for Computer Graphics (CSCE604029), Universitas Indonesia.
 
@@ -19,7 +19,7 @@ An interactive WebGL2 viewer that shows a brain MRI next to an estimate of how t
 
 ## Which cases does the viewer show?
 
-The interactive viewer and film use RESECT Case 1. The separate T1 skipping study uses Cases 1–3. The original timing shown in the film is the 640² AMD test in Table 2. The Apple M1 pilot and three-case results in Table 3 use 320² panes. Do not pool these timings.
+The interactive viewer and film use RESECT Case 1. The separate T1 skipping study uses Cases 1–3 for brick sizes and fourfold stress tests, and every patient with MRI-to-ultrasound landmarks at 4 mm. The original timing shown in the film is the 640² AMD test in Table 2. The Apple M1 results in Table 3 and the Intel Iris Xe timings use 320² panes. Do not pool these timings.
 
 For the additional tests, see [validation protocol](validation/REPRODUCE.md), [raw outputs](validation/results/), [failure example](validation/results/comparison.png), and [limitations](validation/RESULTS.md). The commands below run on the included results without downloading scans.
 
@@ -55,6 +55,7 @@ Run these from this folder.
 | Landmark sensitivity (A) | `python -B sensitivity.py`, `python -B test_sensitivity.py`, `node benchmark.mjs --sensitivity` | nothing |
 | Empty-space skipping (B) | `node test-occupancy.js`, `node check-skipping.mjs` | `skipping.json` |
 | Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
+| Landmark prediction and skipping for all patients | [Commands](validation/REPRODUCE.md#all-patients) | `validation/results/*-all-cases.csv`, `timing-paired.csv` |
 | Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
 | Report figures (teaser, ray steps, overview, comparison, charts, samples) | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/raw/` (not committed), `figures/fig-*.pdf` |
 | Earlier video prototypes (the current film is supplied separately) | `node video/capture_video.mjs`, then `python -B video/make_video.py`. Needs `pip install imageio-ffmpeg` for H.264 | `video/frames/`, `video/out/*.mp4` (neither committed) |
