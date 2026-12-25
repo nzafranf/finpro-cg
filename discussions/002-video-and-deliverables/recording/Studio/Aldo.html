@@ -1,0 +1,99 @@
+<!doctype html><meta charset="utf-8"><title>Aldo · Recording desk</title><style>
+body{background:#08151d;color:#eef7fa;font:18px system-ui;max-width:950px;margin:6vh auto;padding:0 4vw}button,select,a{background:#85ead2;color:#08151d;border:none;font:600 16px system-ui;padding:12px;border-radius:6px;margin:4px}small,#time{color:#85ead2;font:18px monospace}h1{font-size:clamp(26px,4vw,48px);min-height:4em}progress{width:100%;accent-color:#85ead2;margin:20px 0}#next{color:#b1c6d1;min-height:4em}audio{vertical-align:middle}td{padding:9px;border-bottom:1px solid #314550}td:first-child{white-space:nowrap;color:#85ead2}#status{color:#ffc585}body{max-width:1260px;margin:2vh auto}main{display:grid;grid-template-columns:1.22fr 1fr;gap:24px;align-items:center}video{width:100%;border-radius:10px;background:#000;aspect-ratio:16/9}h1{font-size:clamp(22px,2.35vw,36px);min-height:3.8em;margin:12px 0}progress{margin:8px 0}#next{font-size:17px}#status{margin:10px 0}td{font-size:16px}tr:hover{background:#143242}#rows button{padding:6px;background:#233f4a;color:#9cebd5}button:disabled{opacity:.48}details{margin:14px 0}summary{cursor:pointer}input{max-width:100%}@media(max-width:800px){main{display:block}video{max-height:38vh}}</style>
+<small>ALDO  /  BRAIN SHIFT     •     FINAL RECORDING</small><p><select id="ch"></select><button id="practice">Practice</button><button id="rec">● Record microphone</button><button id="stop" disabled>Stop</button></p>
+<main><div><video id="film" playsinline muted preload="auto" controls></video><br><label><input type="checkbox" id="fx"> Hear effects · use headphones</label> <a style="background:none;color:#85ead2;font-size:14px" href="https://drive.google.com/drive/folders/1q1csOCdHI0g9lcA1a3N7gV2hd8EZfN6v" target="_blank">Drive · final ↗</a></div><div><div id="time"></div><progress id="bar"></progress><h1 id="line"></h1><div id="next"></div></div></main><div id="status"></div><div id="takes"></div><hr><p>Use Chrome. Click a timestamp below to rehearse one line. Practice and Record restart from zero. Practice first. Record gives you a three-second count-in. Read at GO. Wait for the full chapter to end. Save each take below before closing. Audio stays on this device.</p><p>Save each WAV in the Voices folder. Do not trim the silence. At the end of chapter 10, say “Thank you” together at 40.6 seconds.</p><details><summary>Replace the selected video for this session</summary><p>Choose the corresponding MP4 downloaded from Drive. Match the chapter duration.</p><input type=file id="pick" accept="video/mp4,video/webm"></details><table id="rows"></table>
+<script>
+const data={"Aldo-01": [42, [[0.5, 4.1, "Imagine a patient who needs surgery to remove a brain tumour."], [8.6, 10.7, "First, he gets an MRI scan."], [13.9, 18.1, "It maps his brain in detail, and the surgeons plan exactly where to operate."], [20.6, 22.2, "Then the operation begins."], [27.3, 32.9, "As the instruments press, and tissue is removed, the brain moves, by several millimetres."], [34.2, 37.8, "By the end, the scan no longer matches the brain on the table."], [38.6, 40.6, "So how can we show where it may have moved?"]]], "Aldo-04": [60, [[0.5, 2.9, "Sean showed how a ray samples the scan."], [3.6, 5.9, "Now suppose this bright feature has shifted."], [7.4, 8.7, "Where should the ray look for it?"], [12.2, 14.3, "Amber marks the feature in the MRI."], [15.4, 17.8, "Teal marks the same feature in ultrasound."], [19.0, 21.5, "To draw it here, we read the scan back there."], [27.0, 30.2, "That gives us a lookup direction and distance at each landmark."], [31.6, 34.1, "Between landmarks, we fit a smooth field."], [35.0, 40.8, "Nearby matches have more influence, and each one's influence falls to zero beyond a fixed radius."], [43.0, 45.8, "We store those offsets in a three-dimensional grid."], [46.6, 51.9, "As I move the slider, the ray stays put. Each sample reads farther along its arrow."], [53.0, 56.9, "Watch the bright feature move the other way, towards the ultrasound point."]]], "Aldo-05": [75, [[1.0, 3.4, "How much of that bend depends on a single match?"], [5.4, 9.0, "We leave one pair out, fit the field again, then put it back."], [11.7, 13.4, "We repeat that for every pair."], [15.4, 19.4, "Here we have twelve pairs after resection, so we get twelve different fits."], [21.0, 23.0, "Yellow marks where they disagree most."], [24.2, 27.8, "At point nine, the spread is about two point eight millimetres."], [30.4, 32.1, "Now I leave out just pair nine."], [33.2, 37.4, "The MRI still uses all twelve pairs. Only the colours change."], [37.8, 42.6, "At this point, the prediction misses the MRI landmark by over ten millimetres."], [44.5, 48.6, "What if we keep pair nine out of every fit, then drop one more pair at a time?"], [50.6, 53.2, "The spread drops to just a fifth of a millimetre."], [55.0, 58.2, "Yet our prediction using the other eleven pairs missed by ten."], [63.5, 66.0, "So the colours tell us how sensitive the fit is."], [67.5, 71.0, "Even a group of very similar predictions can be wrong together."]]], "Aldo-Demo": [30, [[0.5, 6, "Here\u2019s the viewer after resection. I\u2019ve selected pair nine at full warp."], [6.5, 12.5, "All refits shows how much the twelve estimates disagree. Here the spread is about two point eight millimetres."], [13, 20, "I\u2019ll omit pair nine. The estimate changes by over ten millimetres here. The MRI still uses every pair."], [21, 29, "Watch the colours fade as I turn down the warp. They show how much this point influences the fit. Accuracy is a separate question."]]], "Aldo-10": [45, [[40.6, 41.2, "Thank you."]]]};
+const el=id=>document.getElementById(id);
+for(const k of Object.keys(data))el('ch').add(new Option(k,k));
+const film=el('film'),ch=el('ch'),statusBox=el('status');
+const sources={"Aldo-01": "01.mp4", "Aldo-04": "04.mp4", "Aldo-05": "05.mp4", "Aldo-Demo": "live0.mp4", "Aldo-10": "10.mp4"};
+let timer,ctx,stream,node,blocks,start,playing=false,live=false,source;
+function lock(active){
+ for(let id of ['rec','practice','ch','pick'])el(id).disabled=active;
+ el('stop').disabled=!active;film.controls=!active;film.playbackRate=1;
+}
+function sync(){draw(film.currentTime)}
+function loadVideo(){
+ film.pause();reset();el('pick').value='';lock(false);
+ el('practice').disabled=el('rec').disabled=true;
+ statusBox.textContent='Loading chapter…';
+ film.src=sources[ch.value]||'chapter-'+ch.value+'.mp4';
+}
+film.onloadedmetadata=()=>{
+ const duration=data[ch.value][0];
+ if(Math.abs(film.duration-duration)>.55){statusBox.textContent='Expected '+duration+' seconds. Choose the matching chapter below.';return}
+ lock(false);statusBox.textContent='Ready · '+duration+' seconds';
+}
+film.onerror=()=>{if(playing)finish(false);statusBox.textContent='Select the matching MP4 below or extract the complete ZIP first.'}
+el('fx').onchange=()=>film.muted=!el('fx').checked;
+el('pick').onchange=()=>{const file=el('pick').files[0];if(file){if(sources[ch.value]?.startsWith('blob:'))URL.revokeObjectURL(sources[ch.value]);sources[ch.value]=URL.createObjectURL(file);loadVideo()}}
+film.ontimeupdate=()=>{if(!playing)sync()};
+film.onseeked=()=>{if(!playing)sync()};
+film.onended=()=>{if(playing)finish(live)};
+
+function draw(t){
+ const [dur,r]=data[el('ch').value],k=r.findIndex(x=>t<x[1]),row=r[k];
+ el('bar').max=dur;el('bar').value=Math.max(0,t);
+ el('time').textContent=Math.max(0,t).toFixed(1)+' / '+dur+' s   '+(row?(t<row[0]?' · IN '+(row[0]-t).toFixed(1):' · GO   '+(row[1]-t).toFixed(1)+' s left'):' · Hold');
+ el('line').textContent=row?row[2]:'Hold for the cut';
+ el('line').style.color=row&&t>=row[0]?'#fff':'#9aafbc';
+ el('next').textContent=r[k+1]&&k>=0?'Next   '+r[k+1][2]:'';
+}
+function reset(){draw(0);el('rows').innerHTML=data[el('ch').value][1].map(([a,b,l])=>'<tr><td><button onclick="rehearse('+a+')">'+a.toFixed(1)+' – '+b.toFixed(1)+'</button></td><td>'+l+'</td></tr>').join('')}
+function finish(save){
+ clearInterval(timer);playing=false;live=false;film.pause();
+ if(ctx){
+ const n=48000*data[el('ch').value][0],buf=new ArrayBuffer(44+2*n),v=new DataView(buf);
+ if(save){
+ for(let [i,t] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let j=0;j<t.length;j++)v.setUint8(i+j,t.charCodeAt(j));
+ for(let [i,t] of [[4,36+n*2],[16,16],[24,48000],[28,96000],[40,n*2]])v.setUint32(i,t,true);
+ for(let [i,t] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(i,t,true);
+ for(let [offset,block] of blocks)for(let j=Math.max(0,-offset);j<block.length&&offset+j<n;j++)v.setInt16(44+2*(offset+j),Math.round(32767*Math.max(-1,Math.min(1,block[j]))),true);
+ const a=document.createElement('a'),audio=document.createElement('audio');a.href=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));a.download=el('ch').value+'.wav';a.textContent='Save '+a.download;audio.src=a.href;audio.controls=true;el('takes').prepend(a,audio,document.createElement('hr'));
+ }
+ source?.disconnect();node?.disconnect();ctx.close();ctx=null;stream?.getTracks().forEach(t=>t.stop())
+ }
+ for(let id of ['rec','practice','ch'])el(id).disabled=false;lock(false);sync();if(save)statusBox.textContent='Finished · review your take and save the WAV'
+}
+async function rehearse(a){
+ if(playing||film.readyState<1)return;
+ film.currentTime=Math.max(0,a-1);await film.play();statusBox.textContent='Practice · jump to any line';
+}
+async function go(mic){
+ lock(true);el('stop').disabled=true;film.pause();film.currentTime=0;
+ document.querySelectorAll('audio').forEach(x=>x.pause());
+ statusBox.textContent=mic?'Allow microphone access.':'Practice';
+ try{
+ if(mic){
+ ctx=new AudioContext({sampleRate:48000});await ctx.resume();
+ stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ node=ctx.createScriptProcessor(2048,1,1);blocks=[];
+ node.onaudioprocess=e=>{
+ if(!live)return;
+ const offset=Math.round((ctx.currentTime-start)*48000)-2048;
+ blocks.push([offset,e.inputBuffer.getChannelData(0).slice()]);
+ };
+ source=ctx.createMediaStreamSource(stream);source.connect(node);node.connect(ctx.destination);
+ }
+ playing=true;el('stop').disabled=false;
+ let count=performance.now()+3000;
+ timer=setInterval(async()=>{
+ if(!playing)return;
+ if(count!==null){
+ let diff=(performance.now()-count)/1000;
+ draw(diff);statusBox.textContent='Ready in '+Math.max(0,-diff).toFixed(1)+' s';
+ if(diff<0)return;
+ count=null;
+ try{await film.play()}catch(e){finish(false);statusBox.textContent=e.message;return}
+ if(!playing)return;
+ if(mic){start=ctx.currentTime-film.currentTime;live=true}
+ statusBox.textContent=mic?'Recording voice only · keep this tab visible':'Practice';
+ }
+ sync();
+ if(mic&&live&&Math.abs(ctx.currentTime-start-film.currentTime)>.07)start=ctx.currentTime-film.currentTime;
+ },25)
+ }catch(e){finish(false);statusBox.textContent=e.message}
+}
+el('practice').onclick=()=>go(false);el('rec').onclick=()=>go(true);el('stop').onclick=()=>{const was=live;finish(was);statusBox.textContent=was?'Partial recording · save or retry':'Stopped'};ch.onchange=loadVideo;loadVideo();
+</script>

@@ -1,0 +1,72 @@
+;FFMETADATA1
+title=Conservative Empty-Space Skipping for Interactive Rendering of Deformable Volumes
+[CHAPTER]
+TIMEBASE=1/1000
+START=0
+END=42000
+title=Opening
+[CHAPTER]
+TIMEBASE=1/1000
+START=42000
+END=79000
+title=Problem and data
+[CHAPTER]
+TIMEBASE=1/1000
+START=79000
+END=139000
+title=Drawing a volume
+[CHAPTER]
+TIMEBASE=1/1000
+START=139000
+END=199000
+title=Warping it
+[CHAPTER]
+TIMEBASE=1/1000
+START=199000
+END=274000
+title=How much one point matters
+[CHAPTER]
+TIMEBASE=1/1000
+START=274000
+END=364000
+title=Skipping empty space
+[CHAPTER]
+TIMEBASE=1/1000
+START=364000
+END=439000
+title=Light and accuracy
+[CHAPTER]
+TIMEBASE=1/1000
+START=439000
+END=513700
+title=Seeing the difference
+[CHAPTER]
+TIMEBASE=1/1000
+START=513700
+END=543700
+title=Demo - Aldo
+[CHAPTER]
+TIMEBASE=1/1000
+START=543700
+END=573700
+title=Demo - Zafran
+[CHAPTER]
+TIMEBASE=1/1000
+START=573700
+END=603700
+title=Demo - Sean
+[CHAPTER]
+TIMEBASE=1/1000
+START=603700
+END=633700
+title=Demo - Ganesha
+[CHAPTER]
+TIMEBASE=1/1000
+START=634000
+END=709000
+title=Results
+[CHAPTER]
+TIMEBASE=1/1000
+START=709000
+END=754000
+title=Limits and credits

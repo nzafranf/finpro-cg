@@ -1,0 +1,114 @@
+{
+  "before": {
+    "all": {
+      "pairs": 15,
+      "mean": {
+        "identity": 1.82,
+        "translation": 1.571,
+        "rigid": 1.403,
+        "affine": 1.449,
+        "warp": 1.421
+      },
+      "max": {
+        "identity": 3.842,
+        "translation": 2.95,
+        "rigid": 2.724,
+        "affine": 2.821,
+        "warp": 2.692
+      },
+      "pAgainstWarp": {
+        "identity": 0.152,
+        "translation": 0.465,
+        "rigid": 0.918,
+        "affine": 0.879
+      }
+    },
+    "withoutPair9": {
+      "pairs": 14,
+      "mean": {
+        "identity": 1.675,
+        "translation": 1.48,
+        "rigid": 1.276,
+        "affine": 1.306,
+        "warp": 1.506
+      },
+      "max": {
+        "identity": 3.587,
+        "translation": 3.102,
+        "rigid": 2.939,
+        "affine": 3.208,
+        "warp": 3.881
+      },
+      "pAgainstWarp": {
+        "identity": 0.518,
+        "translation": 0.88,
+        "rigid": 0.187,
+        "affine": 0.173
+      }
+    },
+    "pair9": {
+      "offset": 3.842,
+      "rank": 1
+    },
+    "nestedSpread": {
+      "rho": -0.425,
+      "p": 0.11
+    }
+  },
+  "after": {
+    "all": {
+      "pairs": 12,
+      "mean": {
+        "identity": 3.559,
+        "translation": 2.865,
+        "rigid": 3.364,
+        "affine": 3.762,
+        "warp": 3.6
+      },
+      "max": {
+        "identity": 9.652,
+        "translation": 7.923,
+        "rigid": 8.212,
+        "affine": 9.371,
+        "warp": 10.155
+      },
+      "pAgainstWarp": {
+        "identity": 0.94,
+        "translation": 0.058,
+        "rigid": 0.545,
+        "affine": 0.516
+      }
+    },
+    "withoutPair9": {
+      "pairs": 11,
+      "mean": {
+        "identity": 3.005,
+        "translation": 2.312,
+        "rigid": 2.596,
+        "affine": 2.749,
+        "warp": 2.359
+      },
+      "max": {
+        "identity": 5.833,
+        "translation": 5.435,
+        "rigid": 6.164,
+        "affine": 5.989,
+        "warp": 5.47
+      },
+      "pAgainstWarp": {
+        "identity": 0.08,
+        "translation": 0.863,
+        "rigid": 0.458,
+        "affine": 0.09
+      }
+    },
+    "pair9": {
+      "offset": 9.652,
+      "rank": 1
+    },
+    "nestedSpread": {
+      "rho": -0.196,
+      "p": 0.55
+    }
+  }
+}

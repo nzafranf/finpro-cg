@@ -1,0 +1,27 @@
+BRAIN SHIFT  /  Panduan rekaman
+
+Buka Studio/Aldo.html, Studio/Ganesha.html, Studio/Sean.html atau Studio/Zafran.html
+di Chrome setelah mengekstrak ZIP. Biarkan video di folder yang sama.
+Pakai earphone. Pilih klip, coba Practice, lalu klik Record microphone dan
+izinkan akses mikrofon. Baca saat teks disorot. Tunggu sampai klip selesai,
+termasuk saat tidak ada teks. Dengarkan hasilnya lalu klik Save untuk setiap WAV
+sebelum pindah klip. Jangan potong bagian hening atau ganti nama file.
+
+Aldo       01, 04, 05, Demo, 10
+Ganesha    02, 08, Demo, 10
+Sean       03, 07, Demo, 09, 10
+Zafran     Demo, 10 (06 dan 09 sudah tersedia)
+
+Kirim WAV ke pengumpul tim. Voiceover.md memuat teks dan waktu lokal tiap klip.
+Klip 09 dan 10 dibagi beberapa orang. Hanya baca bagian yang muncul untukmu.
+
+UNTUK PENGUMPUL TIM
+Simpan semua 18 WAV di Finish/Voices. Pastikan Group.txt sesuai nama kelompok
+resmi. Jalankan Assemble.command di Mac dengan Python 3. Jika perlu, alat
+mengunduh imageio-ffmpeg 0.6.0 ke folder lokal .tools. Jika macOS memblokir
+klik ganda, buka Terminal di folder Finish dan jalankan zsh Assemble.command.
+Alat memeriksa file yang hilang, format, durasi dan bagian yang senyap, lalu
+menyatukan audio dengan video dan membuat ZIP berisi report.pdf, video.mp4
+dan folder brain-shift. Dengarkan hasil akhir, khususnya pergantian pembicara.
+Film-SFX.mp4 adalah pratinjau tanpa narasi. Demo 2 menit sudah masuk ke film.
+Jangan kumpulkan paket studio atau pratinjau sebagai ZIP tugas.

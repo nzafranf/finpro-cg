@@ -1,0 +1,24 @@
+Run 1 case 1 before draw saving -0.100 ms, extra setup 634.30 ms, estimated crossover (frames) none
+Run 1 case 1 after draw saving 0.344 ms, extra setup 888.55 ms, estimated crossover (frames) 2585
+Run 1 case 2 before draw saving 1.850 ms, extra setup 1106.55 ms, estimated crossover (frames) 599
+Run 1 case 2 after draw saving 1.244 ms, extra setup 683.85 ms, estimated crossover (frames) 550
+Run 1 case 3 before draw saving 0.081 ms, extra setup 610.40 ms, estimated crossover (frames) 7513
+Run 1 case 3 after draw saving 0.587 ms, extra setup 646.10 ms, estimated crossover (frames) 1100
+Run 1 median ms [('global', 5.4), ('swept', 4.9), ('current', 4.5), ('static', 5.4), ('full', 8.8)]
+Static mismatches at normal scale 32
+Run 2 case 1 before draw saving -0.538 ms, extra setup 624.90 ms, estimated crossover (frames) none
+Run 2 case 1 after draw saving 0.219 ms, extra setup 681.50 ms, estimated crossover (frames) 3116
+Run 2 case 2 before draw saving 0.125 ms, extra setup 548.25 ms, estimated crossover (frames) 4386
+Run 2 case 2 after draw saving -0.381 ms, extra setup 616.50 ms, estimated crossover (frames) none
+Run 2 case 3 before draw saving -0.138 ms, extra setup 612.40 ms, estimated crossover (frames) none
+Run 2 case 3 after draw saving 0.125 ms, extra setup 730.25 ms, estimated crossover (frames) 5842
+Run 2 median ms [('global', 4.65), ('swept', 4.7), ('current', 4.05), ('static', 4.8), ('full', 7.7)]
+Static mismatches at normal scale 32
+Run 3 case 1 before draw saving -0.075 ms, extra setup 665.35 ms, estimated crossover (frames) none
+Run 3 case 1 after draw saving 0.225 ms, extra setup 659.30 ms, estimated crossover (frames) 2931
+Run 3 case 2 before draw saving 0.744 ms, extra setup 537.05 ms, estimated crossover (frames) 723
+Run 3 case 2 after draw saving 0.312 ms, extra setup 623.10 ms, estimated crossover (frames) 1994
+Run 3 case 3 before draw saving 0.688 ms, extra setup 606.35 ms, estimated crossover (frames) 882
+Run 3 case 3 after draw saving -0.375 ms, extra setup 640.35 ms, estimated crossover (frames) none
+Run 3 median ms [('global', 4.65), ('swept', 4.6), ('current', 3.95), ('static', 4.8), ('full', 7.95)]
+Static mismatches at normal scale 32

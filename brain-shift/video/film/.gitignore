@@ -1,0 +1,9 @@
+finpro/
+parts/
+renders/
+final/
+frames-film/
+manim/
+voice/
+capture.log
+__pycache__/

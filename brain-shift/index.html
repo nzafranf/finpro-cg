@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain shift · MRI comparison</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header>
+  <h1><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 10 14-7 14 7-14 7z" fill="currentColor" fill-opacity=".18"/><path d="m2 16 14 7 14-7M2 22l14 7 14-7"/></svg>Brain shift</h1>
+  <select id="context" aria-label="Image source"><option>Procedural phantom</option><option>EASY-RESECT · Synthetic shift</option><option selected>RESECT · Case 1 landmarks</option></select>
+  <span class="tag">Nonclinical visualization</span>
+  <button id="reset" title="Restore this view’s defaults">
+    <svg viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg>Reset
+  </button>
+</header>
+<section class="viewer" id="real">
+  <div class="lm-tools">
+    <nav aria-label="Landmark view"><button id="planeView">Matched slices</button><button id="cutView">3D cutaway</button></nav>
+    <select id="stage" aria-label="Ultrasound acquisition"><option value="before">US before resection</option><option value="after" selected>US after resection</option></select>
+    <select id="contrast" aria-label="MRI contrast"><option>T2 FLAIR</option><option>T1</option></select>
+    <button id="blink">Play shift</button>
+  </div>
+  <div id="motionBar">
+    <label>Warp <input type="range" min="0" max="100" value="100" id="progress"><output id="percent">100%</output></label>
+    <select id="bands" aria-label="MRI overlay"><option value="tissue">Tissue estimates</option><option value="motion">Motion regions</option><option value="sensitivity">Landmark sensitivity</option><option value="off">MRI only</option></select>
+    <span id="tissueKey"><i></i>Ventricular fluid <i></i>White matter <i></i>Gray matter <em></em> Before</span>
+    <span id="bandKey"><i></i>1–3 <i></i>3–6 <i></i>≥6 mm <em></em> Before</span>
+  </div>
+  <div id="sensitivityPanel" hidden>
+    <nav aria-label="Sensitivity statistic">
+      <button id="spread" aria-pressed="true">All refits</button>
+      <button id="effect" aria-pressed="false">Omit selected pair</button>
+    </nav>
+    <div id="sensDescription"><strong id="sensMetric"></strong><span id="sensInfo"></span></div>
+    <div id="sensRamp" aria-label="Sensitivity scale in millimetres">
+      <div></div><span>0</span><span>0.25</span><span>1</span><span>2.25</span><span>4+ mm</span>
+    </div>
+  </div>
+  <div id="accuracyBar" hidden>
+    <label>Surface shading <select id="shading"><option value="0">Full</option><option value="1">No shadows</option><option value="2">Diffuse only</option><option value="3">Unlit</option></select></label>
+    <label title="Distance between samples along each ray. Smaller steps miss less and cost more.">Ray step <select id="rayStep"><option value="6">6 mm</option><option value="3">3 mm</option><option value="1.5">1.5 mm</option><option value="0.75" selected>0.75 mm (standard)</option><option value="0.375">0.375 mm</option><option value="0.1875">0.1875 mm</option></select></label>
+  </div>
+  <div id="compareBar" hidden>
+    <label>Compare
+      <select id="compareMode" aria-label="Third pane"><option value="off">Side by side</option><option value="diff">Image difference</option><option value="hidden">Hidden motion</option></select>
+    </label>
+    <label class="check"><input id="arrows" type="checkbox">Displacement arrows</label>
+    <label class="check" title="Hide the part of an arrow that lies behind the surface drawn at that pixel."><input id="hideBehind" type="checkbox" checked>Hide behind surface</label>
+    <label>Length<input id="arrowScale" type="range" min="1" max="3" step=".5" value="1"><output id="arrowScaleValue">×1</output></label>
+    <span id="diffKey" class="key" hidden>0 <i></i> 48+ of 255 levels</span>
+    <span id="hiddenKey" class="key" hidden><i></i>Moved, image changes <i></i>Moved, image does not <i></i>Image changes, tissue does not</span>
+    <span id="arrowKey" class="key" hidden><em></em>Arrow: before to after · ring: moves along the view</span>
+    <div id="compareStats" hidden></div>
+    <div id="probeInfo" hidden></div>
+  </div>
+  <div id="frames">
+    <div class="lm-titles">
+      <div><b></b>Pre-op MRI</div>
+      <div><b></b><span id="fitTitle">Warped MRI · estimate</span></div>
+      <div><b></b><span id="thirdTitle">Ultrasound · observed</span></div>
+    </div>
+    <canvas id="matchCanvas" width="1536" height="512" aria-label="Aligned preoperative MRI, estimated MRI and ultrasound"></canvas>
+    <div id="lmLoading" role="status">Loading Case 1…</div>
+  </div>
+  <div class="lm-context">
+    <span id="orient"></span>
+    <label class="check"><input id="marks" type="checkbox" checked>Show landmarks</label>
+    <label class="check" id="skipControl" title="Skips empty parts of the volume. The image is unchanged." hidden><input id="skip" type="checkbox">Skip empty space</label>
+    <label>Zoom<input id="mag" type="range" min="60" max="230" value="100"></label>
+    <label id="clipControl" hidden>Cut (mm)<input id="clip" type="range" min="-25" max="85" value="0"><output id="clipValue"></output></label>
+  </div>
+  <div id="pointPanel">
+    <div id="picked"><div id="which"></div><strong id="length"></strong><div id="delta" title="US minus MRI in millimetres along right, anterior and superior axes"></div></div>
+    <div id="pairs" role="group" aria-label="Select a landmark pair"></div>
+    <div id="study" title="Mean held-out error predicts one MRI position from its US coordinate using only the other pairs."></div>
+  </div>
+</section>
+<div id="realNotes">
+  <p id="tissueNote">Tissue colors estimate anatomy from MRI intensity on the section. White dashes show original fluid and white matter boundaries. Labels are unverified. Playback has no measured timing.</p><p id="observed"></p>
+  <p><span id="heldPair"></span> Only the paired points are annotated. The MRI between them is interpolated. The warp cannot show tissue removal or isolate motion from registration error.</p>
+</div>
+<section id="simulation" class="viewer" hidden>
+  <div class="tools">
+    <nav aria-label="View">
+      <button id="volume"><svg viewBox="0 0 20 20"><path d="m10 1 8 4v10l-8 4-8-4V5zM2 5l8 4 8-4M10 9v10"/></svg>3D volume</button>
+      <button id="sliceMode"><svg viewBox="0 0 20 20"><path d="m2 6 8-4 8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4"/></svg>Z slice</button>
+    </nav>
+    <nav aria-label="Comparison">
+      <button id="before">Before</button><button id="compare">Compare</button><button id="after">After</button>
+    </nav>
+    <button id="play"><svg viewBox="0 0 20 20" fill="currentColor"><path id="playIcon" d="M5 3l12 7-12 7z"/></svg><span>Play shift</span></button>
+  </div>
+  <figure class="paired">
+    <canvas id="simulationCanvas" width="1280" height="640" aria-label="Linked MRI views with simulated displacement"></canvas>
+    <div class="badge" id="leftLabel">Before <span>0</span></div>
+    <div class="badge" id="rightLabel">After <span>+12</span></div>
+    <figcaption id="status" role="status">Loading volume…</figcaption>
+  </figure>
+  <div class="settings">
+    <div>
+      <label>Peak X shift <small>grid units</small></label>
+      <nav id="scenarios" aria-label="Peak X shift in grid units"></nav>
+    </div>
+    <div id="surface"></div>
+    <div id="section"></div>
+    <div>
+      <label for="overlay">Overlay</label>
+      <select id="overlay"><option value="off">Anatomy only</option><option value="motion">Displacement map</option><option value="single">Single target</option><option value="union">Union of 5 targets</option></select>
+    </div>
+  </div>
+  <div id="legend" hidden>
+    <span id="scale" hidden>0 <i></i> 12 · Absolute X displacement in grid units</span>
+    <span id="targetKey" hidden><b></b>Selected target <span id="unionKey"><b></b>Additional footprint across five shifts</span></span>
+    <span id="probeKey" hidden><b></b>Probe</span>
+  </div>
+  <details id="advanced">
+    <summary>Camera, probe and target measurements</summary>
+    <div class="settings">
+      <div id="camera">
+        <label>Camera presets</label>
+        <nav id="axes"><button id="x">+X</button><button id="y">+Y</button><button id="z">+Z</button></nav>
+      </div>
+      <div id="orientation"></div>
+      <div id="probe"></div>
+      <div id="options">
+        <label class="check"><input type="checkbox" id="marker"> Show probe axis</label>
+        <button id="measure">Count target pixels</button>
+      </div>
+    </div>
+    <output id="counts" aria-live="polite"></output>
+  </details>
+</section>
+<footer id="legacyNotes" hidden>
+  <div><p id="source"></p><p id="note"></p></div>
+  <label class="import">Import MRI JSON<input type="file" id="load" accept=".json"></label>
+</footer>
+</main>
+<script src="case1.js"></script>
+<script src="model.js"></script>
+<script src="render.js"></script>
+<script src="gpu-test.js"></script>
+<script src="resect-case1.js"></script>
+<script src="sensitivity-data.js"></script>
+<script src="anatomy.js"></script>
+<script src="motion-regions.js"></script>
+<script src="occupancy.js"></script>
+<script src="landmark-shader.js"></script>
+<script src="compare-shader.js"></script>
+<script src="compare.js"></script>
+<script src="landmark-test.js"></script>
+<script src="landmark-view.js"></script>
+<script src="app.js"></script>
+</html>
