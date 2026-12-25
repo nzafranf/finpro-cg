@@ -39,8 +39,8 @@ A sharp image can still show a wrong estimate. We therefore test three questions
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{figures/fig-overview.pdf}
-\caption{Rendering one frame. The camera exposes a section through the chosen pair. Each ray skips empty regions and samples the original MRI at positions given by the inverse warp. At a surface crossing the shader refines the hit and computes lighting. A final pass uses the stored hit depth to hide occluded portions of displacement arrows.}
-\Description{Five schematic panels: parallel rays reaching a cut plane through two points, a ray jumping over empty grid cells, a sample reading from a displaced position, a surface hit with its normal and light samples, and an arrow partly hidden behind a surface.}
+\caption{Rendering one frame, drawn on Case 1 data after resection. (1) The cut plane contains landmarks $m$ and $u$. (2) Each number is the distance in bricks to the nearest brick that may hold a surface. The ray jumps that far and samples only near the head. (3) The shader reads the scan at the source of $p$. Solid and dashed outlines show the warped and original anatomy. (4) It refines the crossing, estimates the normal $N$ from neighboring lookups and samples toward the light. (5) The stored hit depth hides the part of a displacement arrow behind the surface. The arrow in (5) is illustrative.}
+\Description{Five panels on brain slices: parallel rays reaching a cut plane through two points, a ray jumping over numbered empty bricks, an arrow from a point to its displaced source, a surface crossing with its normal and light samples, and an arrow partly hidden below the head surface.}
 \label{fig:overview}
 \end{figure*}
 
@@ -152,9 +152,9 @@ Our Python preprocessing uses NumPy, SciPy and Pillow. Our JavaScript viewer dec
 \paragraph{Interaction.}
 Each pane renders at $640^2$ pixels at rest, $432^2$ during a 5.6 s cosine playback cycle and $320^2$ during orbit. Comparison mode adds a third pane.
 
-For synthetic tests we used an EASY-RESECT derivative~[12] distributed by UCL-CANDI~[13] and prepared with DeepReg~[14]. Without a usable world transform, it serves only to test a known warp. We thank sykdive for download assistance.
+For synthetic tests we used an EASY-RESECT derivative~[12] distributed by UCL-CANDI~[13] and prepared with DeepReg~[14]. Without a usable world transform, it serves only to test a known warp.
 
-\paragraph{Use of AI assistance.} Under team direction (Section~\ref{sec:members}), OpenAI Codex generated viewer code, benchmarks, figures and manuscript text. Claude and Claude Code contributed shading, accuracy tests, skipping, comparison overlays, tests, figures, manuscript revisions, the rigid, affine and pair 9 checks and the tests on all patients.
+\paragraph{Acknowledgments and AI assistance.} We thank sykdive for download assistance. Under team direction (Section~\ref{sec:members}), OpenAI Codex generated viewer code, benchmarks, figures and manuscript text. Claude and Claude Code contributed shading, accuracy tests, skipping, comparison overlays, tests, figures, manuscript revisions, the rigid, affine and pair 9 checks and the tests on all patients.
 
 \section{Results and Evaluation}
 We first test the deformation at known points. We then hold the deformation fixed to measure rendering error and cost. Finally, we examine how much of the estimated motion appears in the rendered images.
@@ -164,7 +164,7 @@ We first test the deformation at known points. We then hold the deformation fixe
 We withheld each pair in turn and predicted its MRI position from its US position using the remaining pairs. We compared the warp with four simpler predictions. The identity map leaves the point in place. A translation adds the mean MRI-minus-US offset of the remaining pairs. The rigid and affine maps are least-squares fits to those pairs.
 
 \begin{table}[h]
-\caption{Mean Euclidean prediction error (mm) under leave-one-out validation on RESECT. Case 1 is shown with all pairs and without pair 9. The bottom rows average the per-patient means over 22 patients before and 20 after resection. The final column reports the maximum held-out error of the warp in Case 1. Bold entries indicate the lowest mean error in each row. The plot shows all 12 post-resection pairs of Case 1. The asterisk marks the pair listed as problematic by Luo et al.~[17].}
+\caption{Mean Euclidean prediction error (mm) under leave-one-out validation on RESECT. Case 1 is shown with all pairs and without pair 9. The bottom rows average the per-patient means over 22 patients before and 20 after resection. The final column reports the maximum held-out error of the warp in Case 1. Bold entries indicate the lowest mean error in each row. The plot compares the warp with a rigid map for each patient, before and after resection.}
 \label{tab:loo}
 \centering\small\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{lrrrrrrr}
@@ -180,8 +180,8 @@ All patients, before & 338 & 5.374 & 1.749 & \textbf{1.300} & 1.315 & 1.845 & --
 All patients, after & 281 & 5.916 & 2.010 & \textbf{1.728} & 1.735 & 2.231 & ---\\
 \bottomrule
 \end{tabular}\par\smallskip
-\includegraphics[width=\linewidth]{figures/fig-landmarks.pdf}
-\Description{Paired bars show post-resection errors. Pair 9 has the largest warp error, 10.155 mm, compared with 9.652 mm without the warp and 7.923 mm with a translation.}
+\includegraphics[width=\linewidth]{figures/fig-patients.pdf}
+\Description{Paired dots per patient. The rigid map has a lower error than the landmark warp in 20 of 22 patients before and 17 of 20 after resection.}
 \end{table}
 
 In Case 1 before resection, the warp reduced the mean error from 1.82 to 1.42 mm. A rigid fit did about as well (1.40 mm), and a translation alone reached 1.57 mm (Table~\ref{tab:loo}). After resection, its 3.60 mm error was slightly higher than the 3.56 mm for identity. A single translation gave the lowest error at 2.87 mm. In exact paired sign-flip tests, no baseline differed from the warp at the 5\% level (smallest $p=0.058$, translation after resection). One patient is too small a sample to rank the models.
@@ -197,8 +197,8 @@ The continuous full fit passes through each landmark, so $E_i(u_i)$ already equa
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{figures/fig-charts.pdf}
-\caption{Left, the percentage of surface pixels differing from the reference by at least eight levels in any RGB channel versus frame time. Each pair of points at the same error uses the same step $\Delta$. Errors come from software rendering and times from one AMD laptop. Middle and right, the fraction of displaced pixels below the brightness threshold as one limit varies and the other stays fixed. We pooled cuts at 0 and 30 mm within each stage. After resection, no pixel met the movement threshold at 30 mm.}
-\Description{Three line plots: error against frame time with and without skipping, and the hidden share of moved pixels against the picture-change limit and the movement limit.}
+\caption{(a) Surface pixels differing from the reference by at least eight levels in any RGB channel, against frame time. Points at the same error use the same step $\Delta$. Errors come from software rendering and times from one AMD laptop. (b) Paired draw times on an Intel Iris Xe, one dot per patient. Repeating the full march shows the noise. (c, d) The share of displaced pixels below the brightness limit in Case 1, as one limit varies and the other stays at its default. We pooled cuts at 0 and 30 mm. After resection, no pixel met the movement limit at 30 mm.}
+\Description{Four plots: error against frame time with and without skipping, the ratio of swept to global draw time below one for all 21 patients, and the hidden share against the brightness limit and the movement limit.}
 \label{fig:charts}
 \end{figure*}
 
@@ -237,18 +237,18 @@ Against 181 shadow samples over 1.6--10.6 mm, six samples changed 4.5\% of surfa
 
 We tested normals on an analytic bumpy sphere sampled on the same 1 mm, 8-bit grid. At 0.85 mm spacing, mean angular errors for central, forward, tetrahedral and Sobel estimates were $1.0^\circ$, $2.8^\circ$, $3.7^\circ$ and $1.7^\circ$, respectively. With Gaussian noise of four levels, Sobel was best ($3.2^\circ$, against $4.7^\circ$ for central differences) but needs 26 samples instead of six.
 
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/fig-samples.pdf}
-\caption{Main-march samples per pixel in the warped pane of Figure~\ref{fig:teaser} (pair 9 after resection, cut 0, 135\% zoom, $640^2$), without and with skipping, on one square-root color scale. Means are over every pixel of the pane. The cut face needs no march and fills much of this view, so the means are lower than in Table~\ref{tab:steps}. Rays that miss the head no longer sample it at all.}
-\Description{Two heat maps of the same view; the left is dark where rays cross empty space, the right is nearly white everywhere.}
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig-skipping.pdf}
+\caption{What skipping saves and what it can lose. (a, b) Main-march samples per pixel in the warped pane of Figure~\ref{fig:teaser} on one color scale. The cut face needs no march, so the means are lower than in Table~\ref{tab:steps}. (c--f) Case 5 before resection at full warp and a cut depth of 85 mm, in a $960^2$ pane. A distance map built for the undeformed scan skips displaced tissue and leaves a hole (e). The swept map matches the full march in every pixel (f). Derived from RESECT~[1,2,3], CC BY 4.0.}
+\Description{Two heat maps of sample counts, then four renderings of a brain surface. With the undeformed map a piece of the surface is missing; with the swept map it is intact.}
 \label{fig:samples}
-\end{figure}
+\end{figure*}
 
 \subsection{What determines frame time?}
 \paragraph{Skipping empty regions.}
-At 0.75 mm, skipping reduced the mean from 110.5 to 6.0 samples per pixel (Table~\ref{tab:steps}). Each jump also requires a lookup in the brick map. At full warp in $320^2$ panes, this added 7.6--15.4 brick reads per pixel. Figure~\ref{fig:samples} shows where the savings occur. Shading and shadows still cost time, so frame time fell by a factor of 2.4 (54.7 to 22.6 ms) while the sample count fell by 18. A second AMD laptop on battery power gave factors of 1.4--1.9.
+At 0.75 mm, skipping reduced the mean from 110.5 to 6.0 samples per pixel (Table~\ref{tab:steps}). Each jump also requires a lookup in the brick map. At full warp in $320^2$ panes, this added 7.6--15.4 brick reads per pixel. Figure~\ref{fig:samples}(a, b) shows where the savings occur. Shading and shadows still cost time, so frame time fell by a factor of 2.4 (54.7 to 22.6 ms) while the sample count fell by 18. A second AMD laptop on battery power gave factors of 1.4--1.9.
 
-With skipping, 0.1875 mm steps took 47.5 ms versus 54.7 ms for 0.75 mm steps without skipping. The finer setting was faster in all six rounds on one AMD laptop for one view. At all six steps, skipping preserved the images in all 12 views (Figure~\ref{fig:charts}, left).
+With skipping, 0.1875 mm steps took 47.5 ms versus 54.7 ms for 0.75 mm steps without skipping. The finer setting was faster in all six rounds on one AMD laptop for one view. At all six steps, skipping preserved the images in all 12 views (Figure~\ref{fig:charts}a).
 
 In Case 1, all 1,024 image pairs matched in headless Chrome with software rendering. They cover 768 views at 0.75 mm, 128 at 3 or 0.1875 mm and 128 at fourfold displacement. An undeformed map passed all 512 normally warped views but lost pixels in 16 of 128 stress tests.
 
@@ -260,33 +260,18 @@ In Case 1, all 1,024 image pairs matched in headless Chrome with software render
 \end{figure*}
 
 \paragraph{What does reuse cost?}
-On an Apple M1 (Chrome 159), we compared a global displacement range per axis, a map rebuilt from cached local extrema at each slider position and our swept map. Over 32 Case 1 frames, the rebuilt map gave the shortest median draw (4.50 ms, against 4.85 swept, 5.70 global and 9.75 for full marching) but added 38.4 ms to rebuild and 1.5 ms to upload per slider change. Table~\ref{tab:bounds} compares brick sizes.
-
-\begin{table}[ht]
-\caption{Apple M1 timings (ms) for two $320^2$ panes. Median draw times over 96 T1 frames of Cases 1--3 per method and size, median build time over six swept maps and storage for three maps. Draws use nonzero warp at normal scale and include readback.}
-\label{tab:bounds}
-\centering
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-\toprule
-Brick (mm) & Full & Global & Swept & Build & KiB \\
-\midrule
-2 & 7.70 & 4.55 & 4.10 & 1,525 & 2,592 \\
-4 & 8.80 & 5.40 & 4.90 & 776 & 324 \\
-8 & 7.75 & 5.10 & 5.00 & 476 & 40.5 \\
-\bottomrule
-\end{tabular*}
-\end{table}
+On an Apple M1 (Chrome 159), we compared a global displacement range per axis, a map rebuilt from cached local extrema at each slider position and our swept map. Over 32 Case 1 frames, the rebuilt map gave the shortest median draw (4.50 ms, against 4.85 swept, 5.70 global and 9.75 for full marching) but added 38.4 ms to rebuild and 1.5 ms to upload per slider change. Bricks of 2, 4 and 8 mm need 2,592, 324 and 40.5 KiB for three maps, and one swept map took 1,525, 776 and 476 ms to build. We use 4 mm.
 
 \paragraph{When does the undeformed map fail?}
 We first varied brick size and displacement in Cases 1--3~[3], using their T1 volumes and first landmark pairs. We scaled the 99th percentile of each added scan to 650, since the Case 1 filter failed on raw Case 2 intensities. Each stage used four camera/cut combinations, five slider values from zero to one, and normal and fourfold displacement. All three deformation-aware methods matched full marching in color, first-hit type, sample index and encoded depth across 720 comparisons each (240 settings at three brick sizes).
 
-At 4 mm and normal scale, the undeformed map failed in 32 of the 96 views with nonzero warp (0, 10 and 22 of 32 in Cases 1, 2 and 3). The other 24 of 120 views have zero warp and match by construction. At $4\times$, the counts rose to 3, 24 and 24. With 2 and 8 mm bricks at normal scale, 38 and 13 of 96 views failed. Across the six normal-scale maps, swept bounds marked 135,413 bricks as potentially occupied versus 174,953 globally. Expanding the rest map by the largest field component in whole bricks, a proxy for Vetter et al.~[19], marked 233,929. Median setup was 776 ms locally and 80 ms globally.
+At 4 mm and normal scale, the undeformed map failed in 32 of the 96 views with nonzero warp (0, 10 and 22 of 32 in Cases 1, 2 and 3). The other 24 of 120 views have zero warp and match by construction. At $4\times$, the counts rose to 3, 24 and 24. With 2 and 8 mm bricks at normal scale, 38 and 13 of 96 views failed. Across the six normal-scale maps, swept bounds marked 135,413 bricks as potentially occupied versus 174,953 globally. Expanding the rest map by the largest field component in whole bricks, a proxy for Vetter et al.~[19], marked 233,929.
 
-We then tested every patient with MRI--US pairs at 4 mm and normal scale on an Intel Iris Xe GPU, centering the cube on each head. The surface filter was tuned on Case 1 and lost most of the brain in Cases 14 and 15 (below 5\% of the cube), so we excluded them. In the remaining 21 patients (38 fields, 608 views with nonzero warp), the undeformed map failed in 163 views from 17 patients and changed up to 1,909 pixels in one view. Swept and global bounds never failed.
+We then tested every patient with MRI--US pairs at 4 mm and normal scale on an Intel Iris Xe GPU, centering the cube on each head. The surface filter was tuned on Case 1 and lost most of the brain in Cases 14 and 15 (below 5\% of the cube), so we excluded them. In the remaining 21 patients (38 fields, 608 views with nonzero warp), the undeformed map failed in 163 views from 17 patients and changed up to 1,909 pixels in one view (Figure~\ref{fig:samples}e shows another). Swept and global bounds never failed.
 
-\paragraph{Is brain shift the cause?} Not entirely. In Case 3, the mean offset vector accounts for 97\% of the squared offset length before resection and 91\% after. Such a uniform offset may be residual misalignment between the scans. We therefore repeated the test with the rigid part of the motion removed, which lowered the average offset from 5.85 to 1.29 mm. The undeformed map no longer failed in Case 3, but it still failed in 43 of 608 views from 9 patients. The nonrigid remainder alone can therefore break a static map. These fields keep the landmark pairs that Luo et al.~[17] list in several of these patients, including Cases 2 and 3.
+\paragraph{Is brain shift the cause?} Not entirely. In Case 3, the mean offset vector accounts for 97\% of the squared offset length before resection and 91\% after. Such a uniform offset may be residual misalignment between the scans. We therefore repeated the test with the rigid part of the motion removed, which lowered the average offset from 5.85 to 1.29 mm. The undeformed map no longer failed in Case 3, nor in Case 5, the example in Figure~\ref{fig:samples}. It still failed in 43 of 608 views from 9 patients. The nonrigid remainder alone can therefore break a static map, though with fewer changed pixels (at most 103 in one view). These fields keep the landmark pairs that Luo et al.~[17] list in several of these patients, including Cases 2 and 3.
 
-\paragraph{Do tighter bounds draw faster?} The M1 medians cannot settle this. Full marching ignores the bricks, yet its median varied by 1.1 ms in Table~\ref{tab:bounds}, more than the 0.5 ms between swept and global bounds, and two repeats at 4 mm showed no clear gain. We therefore timed the methods in pairs on the Iris Xe at full warp. Each of eight blocks per view drew every method in random order and full marching twice. Swept bounds took 0.872 times the draw time of global bounds (95\% bootstrap interval over patients 0.857--0.887) and were faster in all 21 patients. The repeated full march gave a ratio of 1.001 (0.998--1.005). The median saving was 0.37 ms per draw, so the longer build (639 versus 108 ms) pays off after about 1,450 draws, or 24 s at 60 frames per second.
+\paragraph{Do tighter bounds draw faster?} Unpaired medians on the M1 cannot settle this. Full marching ignores the bricks, yet its median varied by 1.1 ms between brick sizes, more than the 0.5 ms between swept and global bounds at 4 mm. We therefore timed the methods in pairs on the Iris Xe at full warp. Each of eight blocks per view drew every method in random order and full marching twice. Swept bounds took 0.872 times the draw time of global bounds (95\% bootstrap interval over patients 0.857--0.887) and were faster in all 21 patients (Figure~\ref{fig:charts}b). The repeated full march gave a ratio of 1.001 (0.998--1.005). The median saving was 0.37 ms per draw, so the longer build (639 versus 108 ms) pays off after about 1,450 draws, or 24 s at 60 frames per second.
 
 \paragraph{Resolution and overlays.}
 With skipping off, we replayed post-resection pair 9 on an Apple M1, timing 108 frames per size and mode. At the playback size of $432^2$, the MRI, motion and tissue modes took 8.3--8.8 ms on average (95th percentile 9.6--9.8 ms) and ran at about 60 callbacks per second. At $640^2$ they took 14.3--14.6 ms (95th percentile 19.4--20.4 ms) at 56.3--60.0 callbacks per second. Resolution mattered more than the choice of overlay.
@@ -296,7 +281,7 @@ Most surface pixels lie far from the landmarks and move very little. We therefor
 
 In Case 1 we compared MRI-only panes at $432^2$ for four orbits and two pairs per stage at zero cut. Estimated displacement reached 1 mm at 4.1\% of surface pixels before resection and 3.6\% after. Among these pixels, 43\% before and 32\% after changed by fewer than eight brightness levels (Figure~\ref{fig:compare}). Conversely, 1.4\% and 0.5\% of all surface pixels met the brightness threshold alone. At zero cut depth, the in-plane share of displacement length averaged 82\% across views in each stage. The camera is oriented around a landmark pair, so much of the motion lies across the screen. We did not isolate how often smooth intensity regions explain the small brightness differences.
 
-Pooling both stages and cuts at 0 and 30 mm, the hidden fraction was 22\%, 39\% and 60\% at brightness thresholds of 4, 8 and 16 levels. Changing the movement threshold to 2, 1 and 0.5 mm gave 29\%, 39\% and 54\% (Figure~\ref{fig:charts}). We varied one threshold at a time.
+Pooling both stages and cuts at 0 and 30 mm, the hidden fraction was 22\%, 39\% and 60\% at brightness thresholds of 4, 8 and 16 levels. Changing the movement threshold to 2, 1 and 0.5 mm gave 29\%, 39\% and 54\% (Figure~\ref{fig:charts}c, d).
 
 \paragraph{Checking the comparison pass.}
 At 1,487 random surface pixels, GPU readings agreed with an independent CPU calculation within 0.025 mm for displacement and 0.5 levels for brightness difference. Across 48 views, adding the third pane preserved the original panes within one grayscale level.
@@ -318,26 +303,26 @@ We rendered brain shift estimated from sparse landmarks as interactive cutaways 
 Muhammad Aldo Fahrezy (2406423055) directed landmark sensitivity, leave-one-out refitting and prediction checks. Naufal Zafran Fadil (2406402542) directed deformation-aware skipping, image comparisons, sample counts and rendering benchmarks. Sean Marcello Maheron (2406401792) directed the ray step, shadow and normal studies and ran laptop GPU timings. Ganesha Taqwa (2406425640) directed image differencing, hidden-motion detection and depth-tested displacement arrows.
 
 \section*{References}
-\footnotesize\raggedright
-\noindent [1] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. RESECT, a clinical database of pre-operative MRI and intra-operative ultrasound in low-grade glioma surgeries. NIRD RDA. \url{https://doi.org/10.11582/2017.00004}\par
-\noindent [2] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. REtroSpective Evaluation of Cerebral Tumors (RESECT). \emph{Medical Physics} 44, 3875--3882. \url{https://doi.org/10.1002/mp.12268}\par
+\small\raggedright
+\noindent [1] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. RESECT, a clinical database of pre-operative MRI and intra-operative ultrasound in low-grade glioma surgeries. NIRD RDA. \href{https://doi.org/10.11582/2017.00004}{doi:10.11582/2017.00004}\par
+\noindent [2] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2017. REtroSpective Evaluation of Cerebral Tumors (RESECT). \emph{Medical Physics} 44, 3875--3882. \href{https://doi.org/10.1002/mp.12268}{doi:10.1002/mp.12268}\par
 \noindent [3] MedOtter. RESECT and RESECT-SEG mirror, revision \texttt{e86fb37}. \url{https://huggingface.co/datasets/MedOtter/RESECT-SEG}\par
-\noindent [4] M. Geshvadi et al. 2025. Optimizing registration uncertainty visualization to support intraoperative decision-making during brain tumor resection. \emph{International Journal of Computer Assisted Radiology and Surgery} 20, 8, 1749--1757. \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12239872/}\par
-\noindent [5] S. Frisken et al. 2022. Incorporating Uncertainty into Path Planning for Minimally Invasive Robotic Neurosurgery. \emph{IEEE Transactions on Medical Robotics and Bionics} 4, 1, 5--16. \url{https://doi.org/10.1109/TMRB.2021.3122357}\par
-\noindent [6] M. Gleicher, D. Albers, R. Walker, I. Jusufi, C. D. Hansen and J. C. Roberts. 2011. Visual comparison for information visualization. \emph{Information Visualization} 10, 4, 289--309. \url{https://doi.org/10.1177/1473871611416549}\par
-\noindent [7] L. Deakin and M. Knackstedt. 2019. Accelerated Volume Rendering with Chebyshev Distance Maps. In \emph{SIGGRAPH Asia 2019 Technical Briefs}. \url{https://doi.org/10.1145/3355088.3365164}\par
-\noindent [8] M. Levoy. 1988. Display of Surfaces from Volume Data. \emph{IEEE Computer Graphics and Applications} 8, 3, 29--37. \url{https://doi.org/10.1109/38.511}\par
-\noindent [9] P. Juvekar et al. 2024. ReMIND: The Brain Resection Multimodal Imaging Database. \emph{Scientific Data} 11, 494. \url{https://doi.org/10.1038/s41597-024-03295-z}\par
-\noindent [10] H. Wendland. 1995. Piecewise polynomial, positive definite and compactly supported radial functions of minimal degree. \emph{Advances in Computational Mathematics} 4, 389--396. \url{https://doi.org/10.1007/BF02123482}\par
-\noindent [11] B. Behboodi et al. 2024. Open access segmentations of intraoperative brain tumor ultrasound images. \emph{Medical Physics} 51, 9, 6525--6532. \url{https://doi.org/10.1002/mp.17317}\par
-\noindent [12] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2020. EASY-RESECT. NIRD RDA. \url{https://doi.org/10.11582/2020.00025}\par
+\noindent [4] M. Geshvadi et al. 2025. Optimizing registration uncertainty visualization to support intraoperative decision-making during brain tumor resection. \emph{International Journal of Computer Assisted Radiology and Surgery} 20, 8, 1749--1757. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC12239872/}{PMC12239872}\par
+\noindent [5] S. Frisken et al. 2022. Incorporating Uncertainty into Path Planning for Minimally Invasive Robotic Neurosurgery. \emph{IEEE Transactions on Medical Robotics and Bionics} 4, 1, 5--16. \href{https://doi.org/10.1109/TMRB.2021.3122357}{doi:10.1109/TMRB.2021.3122357}\par
+\noindent [6] M. Gleicher, D. Albers, R. Walker, I. Jusufi, C. D. Hansen and J. C. Roberts. 2011. Visual comparison for information visualization. \emph{Information Visualization} 10, 4, 289--309. \href{https://doi.org/10.1177/1473871611416549}{doi:10.1177/1473871611416549}\par
+\noindent [7] L. Deakin and M. Knackstedt. 2019. Accelerated Volume Rendering with Chebyshev Distance Maps. In \emph{SIGGRAPH Asia 2019 Technical Briefs}. \href{https://doi.org/10.1145/3355088.3365164}{doi:10.1145/3355088.3365164}\par
+\noindent [8] M. Levoy. 1988. Display of Surfaces from Volume Data. \emph{IEEE Computer Graphics and Applications} 8, 3, 29--37. \href{https://doi.org/10.1109/38.511}{doi:10.1109/38.511}\par
+\noindent [9] P. Juvekar et al. 2024. ReMIND: The Brain Resection Multimodal Imaging Database. \emph{Scientific Data} 11, 494. \href{https://doi.org/10.1038/s41597-024-03295-z}{doi:10.1038/s41597-024-03295-z}\par
+\noindent [10] H. Wendland. 1995. Piecewise polynomial, positive definite and compactly supported radial functions of minimal degree. \emph{Advances in Computational Mathematics} 4, 389--396. \href{https://doi.org/10.1007/BF02123482}{doi:10.1007/BF02123482}\par
+\noindent [11] B. Behboodi et al. 2024. Open access segmentations of intraoperative brain tumor ultrasound images. \emph{Medical Physics} 51, 9, 6525--6532. \href{https://doi.org/10.1002/mp.17317}{doi:10.1002/mp.17317}\par
+\noindent [12] Y. Xiao, M. Fortin, G. Unsgård, H. Rivaz and I. Reinertsen. 2020. EASY-RESECT. NIRD RDA. \href{https://doi.org/10.11582/2020.00025}{doi:10.11582/2020.00025}\par
 \noindent [13] UCL-CANDI. DeepReg demo data, training fixed image Case 1. \url{https://github.com/ucl-candi/dataset_resect}\par
 \noindent [14] DeepReg contributors. Paired brain MR and ultrasound preprocessing. \url{https://github.com/DeepRegNet/DeepReg/blob/main/demos/paired_mrus_brain/demo_data.py}\par
 \noindent [15] J. Amanatides and A. Woo. 1987. A Fast Voxel Traversal Algorithm for Ray Tracing. Eurographics.\par
-\noindent [16] S. Frisken et al. 2019. A comparison of thin-plate spline deformation and finite element modeling to compensate for brain shift during tumor resection. \emph{International Journal of Computer Assisted Radiology and Surgery}. \url{https://doi.org/10.1007/s11548-019-02057-2}\par
-\noindent [17] J. Luo et al. 2020. Do Public Datasets Assure Unbiased Comparisons for Registration Evaluation? arXiv:2003.09483. \url{https://arxiv.org/abs/2003.09483}\par
+\noindent [16] S. Frisken et al. 2019. A comparison of thin-plate spline deformation and finite element modeling to compensate for brain shift during tumor resection. \emph{International Journal of Computer Assisted Radiology and Surgery}. \href{https://doi.org/10.1007/s11548-019-02057-2}{doi:10.1007/s11548-019-02057-2}\par
+\noindent [17] J. Luo et al. 2020. Do Public Datasets Assure Unbiased Comparisons for Registration Evaluation? \href{https://arxiv.org/abs/2003.09483}{arXiv:2003.09483}\par
 \noindent [18] T. Brunet, K. E. Nowak and M. Gleicher. 2006. Integrating Dynamic Deformations into Interactive Volume Visualization. In \emph{Eurographics/IEEE-VGTC Symposium on Visualization}.\par
 \noindent [19] C. Vetter, D. Yu, W. Li and W. Hong. 2013. Method for direct volumetric rendering of deformable bricked volumes. US Patent 8,497,861.\par
-\noindent [20] J. Luo et al. 2020. Are Registration Uncertainty and Error Monotonically Associated? In \emph{MICCAI 2020, Part III}, 264--274. \url{https://arxiv.org/abs/1908.07709}\par
-\noindent [21] H. Chen, J. Hesser and R. Männer. 2003. Ray casting free-form deformed-volume objects. \emph{The Journal of Visualization and Computer Animation} 14, 2, 61--72. \url{https://doi.org/10.1002/vis.305}\par
+\noindent [20] J. Luo et al. 2020. Are Registration Uncertainty and Error Monotonically Associated? In \emph{MICCAI 2020, Part III}, 264--274. \href{https://arxiv.org/abs/1908.07709}{arXiv:1908.07709}\par
+\noindent [21] H. Chen, J. Hesser and R. Männer. 2003. Ray casting free-form deformed-volume objects. \emph{The Journal of Visualization and Computer Animation} 14, 2, 61--72. \href{https://doi.org/10.1002/vis.305}{doi:10.1002/vis.305}\par
 \end{document}

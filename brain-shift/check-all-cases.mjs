@@ -2,6 +2,8 @@
 //
 //   NODE_PATH=... node check-all-cases.mjs DIR CASE KIND        exactness, KIND = warp | residual
 //   NODE_PATH=... node check-all-cases.mjs DIR CASE KIND time   paired draw times
+//   VIEW=before,2,1 ... node check-all-cases.mjs DIR CASE KIND capture
+//                                                               images of one view (stage, view, slider)
 //
 // DIR/all/caseN-KIND.json comes from prepare_all_cases.py. The page is a private copy.
 import {createRequire} from 'node:module';
@@ -11,7 +13,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [dir,subject,kind,mode='exact']=process.argv.slice(2);
-if(!['warp','residual'].includes(kind)||!['exact','time'].includes(mode))throw Error('Arguments: DIR CASE KIND [time]');
+if(!['warp','residual'].includes(kind)||!['exact','time','capture'].includes(mode))throw Error('Arguments: DIR CASE KIND [time]');
 const input=JSON.parse(readFileSync(join(dir,'all',`case${subject}-${kind}.json`),'utf8'));
 
 function patch(source,anchor,replacement){
@@ -45,7 +47,7 @@ function viewer(){
   return patch(html,'<meta charset="utf-8">','<meta charset="utf-8"><base href="'+new URL('.',import.meta.url).href+'">');
 }
 
-async function run({size,mode,stages,repeats}){
+async function run({size,mode,stages,repeats,shot}){
   const {gl,display,draw,set,orbit,volumes,brickTexture,useUndeformedMap}=window.benchCase;
   const by=id=>document.getElementById(id), one=new Uint8Array(4);
   by('contrast').selectedIndex=1;
@@ -76,6 +78,15 @@ async function run({size,mode,stages,repeats}){
     };
     for(let view=0;view<4;view++){
       const clip=view%2?85:0;by('clip').value=clip;orbit(...orbits[view]);
+      if(mode==='capture'){
+        if(stage!==shot[0]||view!==+shot[1])continue;
+        const images={};
+        for(const method of ['full','static','swept']){
+          use(method);set('checkPoint',0);draw('off',+shot[2],size);
+          images[method]=display.toDataURL('image/png');
+        }
+        return {images};
+      }
       if(mode==='exact'){
         for(const t of [.25,.5,.75,1]){
           let ref;
@@ -123,11 +134,14 @@ try{
   page.on('pageerror',e=>console.error(e.message));
   await page.goto(pathToFileURL(file).href+'#benchmark');
   await page.waitForFunction(()=>window.benchCase!==undefined,null,{timeout:90000});
-  const result=await page.evaluate(run,{size:320,mode,stages:input.stages,repeats:Number(process.env.REPEATS||12)});
+  const result=await page.evaluate(run,{size:mode==='capture'?960:320,mode,stages:input.stages,repeats:Number(process.env.REPEATS||12),shot:(process.env.VIEW||'').split(',')});
   mkdirSync(join(dir,'out'),{recursive:true});
-  writeFileSync(join(dir,'out',`${mode}-${subject}-${kind}.json`),JSON.stringify({case:+subject,kind,mode,browser:browser.version(),...result},(k,v)=>typeof v==='number'?+v.toFixed(4):v));
+  if(mode==='capture'){
+    for(const [method,url] of Object.entries(result.images))
+      writeFileSync(join(dir,'out',`capture-${subject}-${process.env.VIEW}-${method}.png`),Buffer.from(url.split(',')[1],'base64'));
+  }else writeFileSync(join(dir,'out',`${mode}-${subject}-${kind}.json`),JSON.stringify({case:+subject,kind,mode,browser:browser.version(),...result},(k,v)=>typeof v==='number'?+v.toFixed(4):v));
   if(mode==='exact'){
     const bad=m=>result.rows.filter(r=>r.method===m&&(r.color||r.hit||r.depth)).length;
     console.log(subject,kind,'views',result.rows.filter(r=>r.method==='full').length,'failed: static',bad('static'),'global',bad('global'),'swept',bad('swept'));
-  }else console.log(subject,kind,'timed',result.rows.length,result.renderer);
+  }else if(mode==='time')console.log(subject,kind,'timed',result.rows.length,result.renderer);
 }finally{await browser?.close();rmSync(tmp,{recursive:true,force:true});}

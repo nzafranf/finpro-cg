@@ -49,6 +49,7 @@ python -B prepare_all_cases.py DIR 1 2 3           # inputs, about 2 minutes and
 node check-all-cases.mjs DIR 2 warp                # skipping against full marching
 node check-all-cases.mjs DIR 2 residual            # the same after removing a rigid fit
 node check-all-cases.mjs DIR 2 warp time           # paired draw times
+VIEW=before,1,1 node check-all-cases.mjs DIR 5 warp capture   # the images of Figure 6
 python -B summarize_all_cases.py DIR
 ```
 
@@ -57,3 +58,4 @@ python -B summarize_all_cases.py DIR
 - **Views.** First pair of each stage, four orbit and cut combinations, slider at 0.25, 0.5, 0.75 and 1, two 320 x 320 panes, 4 mm bricks, normal scale. A view fails if any pixel differs in color, first-hit type, sample index or encoded depth.
 - **Differences from the three-case test.** The 192 mm cube is centered on each head. The three-case inputs kept the Case 1 cube, which cuts off part of the landmark region in Case 2. T1 is scaled to a 99th percentile of 650 in every patient, Case 1 included. Counts for Cases 1 to 3 therefore differ between the two tests.
 - **Timing.** Each block draws every method once in random order, with full marching drawn twice as a noise check. Ratios are taken within a block, then summarized by the median over blocks. The interval resamples patients.
+- **Figure 6.** Copy `DIR/out/capture-5-before,1,1-full.png`, `-static.png` and `-swept.png` to `figures/raw/case5-full.png`, `case5-static.png` and `case5-swept.png`, then run `make_figures.py`. This is one of the largest failures, not a typical one. It disappears once the rigid part of the motion is removed.
