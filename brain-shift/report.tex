@@ -14,7 +14,7 @@
 \affiliation{\institution{Universitas Indonesia}\city{Depok}\country{Indonesia}}
 \renewcommand{\shortauthors}{Fahrezy, Fadil, Maheron and Taqwa}
 \begin{abstract}
-During brain surgery, tissue can move relative to its position in a preoperative MRI. Intraoperative ultrasound provides a few corresponding landmarks, leaving the motion between them unknown. We developed a WebGL2 viewer that shows how a deformation estimated from these landmarks changes the MRI. Two synchronized cutaways show the original and warped volumes. A comparison layer identifies where the model predicts motion despite little change in image brightness. In RESECT Case 1, this occurred at 32--43\% of surface pixels with estimated displacement of at least 1 mm at the default cut. We also tested how well the model predicted landmarks excluded from the fit. Before resection, mean error was 1.82 mm without a warp, 1.57 mm with one translation and 1.42 mm with the warp. After resection, the translation was more accurate than the warp (2.87 versus 3.60 mm). An independent screening lists the pair with the largest offset as a problematic annotation, and without it the warp shows no advantage over a translation at either stage. To reduce rendering cost, we adapted empty-space skipping to the deformation. At the standard ray step, this reduced the mean sample count from about 110 to 6 per pixel and frame time from 54.7 to 22.6 ms on one laptop. All 1,024 image comparisons with and without skipping matched exactly.
+During brain surgery, tissue can move relative to its position in a preoperative MRI. Intraoperative ultrasound provides a few corresponding landmarks, leaving the motion between them unknown. We developed a WebGL2 viewer that shows how a deformation estimated from these landmarks changes the MRI. Two synchronized cutaways show the original and warped volumes. A comparison layer identifies where the model predicts motion despite little change in image brightness. In RESECT Case 1, this occurred at 32--43\% of surface pixels with estimated displacement of at least 1 mm at the default cut. We also tested how well the model predicted landmarks excluded from the fit. Before resection, mean error was 1.82 mm without a warp, 1.57 mm with one translation and 1.42 mm with the warp. After resection, the translation was more accurate than the warp (2.87 versus 3.60 mm). An independent screening lists the pair with the largest offset as a problematic annotation, and without it the warp shows no advantage over a translation at either stage. To reduce rendering cost, we adapted empty-space skipping to the deformation. At the standard ray step, this reduced the mean sample count from about 110 to 6 per pixel. Frame time fell by a factor of 1.4 to 2.4 on two laptops. All 1,024 image comparisons with and without skipping matched exactly.
 \end{abstract}
 \ccsdesc[500]{Computing methodologies~Rendering}
 \ccsdesc[300]{Computing methodologies~Volumetric models}
@@ -106,11 +106,11 @@ To keep both landmarks visible, we place the plane through their midpoint $b=(m+
 
 Let $e$ point toward the camera and $r,v$ denote screen right and up. We center the view between $b$ and the MRI center $c$ to retain the surrounding head. For $(i,j)\in[-1,1]^2$ and initial width $W=168$ mm, the ray is
 \[
- p(s)=o+s\,e,\qquad o=0.42\,b+0.58\,c+\tfrac{W}{2}(i\,r+j\,v),
+ p(s)=o+s\,e,\qquad o=0.42\,b+0.58\,c+\tfrac{W}{2}(i\,r+j\,v).
 \]
 Clipping to the 192 mm cube gives $[s_0,s_1]$. A cut at depth $k$ retains $(p-b)\cdot n\le k$. With $e\cdot n>0$, the ray meets the plane at
 \[
- s_c=\frac{k-(o-b)\cdot n}{e\cdot n},
+ s_c=\frac{k-(o-b)\cdot n}{e\cdot n}.
 \]
 We start at $\min(s_1,s_c)$ and march toward $s_0$, discarding empty intervals. At $k=0$ the cut contains the pair. Moving the cut hides the markers.
 
@@ -130,7 +130,7 @@ The direction toward the light follows the normalized vector $e-0.6r+0.86v$. Cla
 \paragraph{Tracking boundaries.}
 On the cut face, we carry a color mask $M$ with the tissue by sampling $M(F_t(p))$. Dashed contours at $M(p)=0.5$ preserve the original boundary. To keep the dashes about one pixel wide as the camera moves, we compute the step on the plane corresponding to one horizontal pixel in a pane of width $P$:
 \[
- \Delta_r=\frac{W}{P}\left(r-e\,\frac{r\cdot n}{e\cdot n}\right),
+ \Delta_r=\frac{W}{P}\left(r-e\,\frac{r\cdot n}{e\cdot n}\right).
 \]
 The vertical step follows by replacing $r$ with $v$. Half differences give a screen gradient $G$. The approximate contour distance $|M(p)-0.5|/\max(\|G\|,0.001)$ in pixels becomes less reliable at sharp bends.
 
@@ -245,7 +245,7 @@ We tested normals on an analytic bumpy sphere sampled on the same 1 mm, 8-bit gr
 
 \subsection{What determines frame time?}
 \paragraph{Skipping empty regions.}
-At 0.75 mm, skipping reduced the mean from 110.5 to 6.0 samples per pixel (Table~\ref{tab:steps}). Each jump also requires a lookup in the brick map. At full warp, skipping reduced 90.2--153.0 samples per pixel to 3.0--7.4 plus 7.6--15.4 brick reads, averaged over both $320^2$ panes for the first pair at cuts 0 and 85 mm. Figure~\ref{fig:samples} shows where the savings occur. Shading and shadows still cost time, so frame time fell by a factor of 2.4 (54.7 to 22.6 ms) while the sample count fell by 18.
+At 0.75 mm, skipping reduced the mean from 110.5 to 6.0 samples per pixel (Table~\ref{tab:steps}). Each jump also requires a lookup in the brick map. At full warp, skipping reduced 90.2--153.0 samples per pixel to 3.0--7.4 plus 7.6--15.4 brick reads, averaged over both $320^2$ panes for the first pair at cuts 0 and 85 mm. Figure~\ref{fig:samples} shows where the savings occur. Shading and shadows still cost time, so frame time fell by a factor of 2.4 (54.7 to 22.6 ms) while the sample count fell by 18. An earlier run at the same step on a second AMD laptop, on battery power, gave factors of 1.4--1.9 across two pane sizes and two cuts.
 
 With skipping, 0.1875 mm steps took 47.5 ms versus 54.7 ms for 0.75 mm steps without skipping. The finer setting was faster in all six rounds on one AMD laptop for one view. At all six steps, skipping preserved the images in all 12 views (Figure~\ref{fig:charts}, left).
 
