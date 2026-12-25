@@ -1,5 +1,5 @@
 """Task A. Refit RESECT Case 1 (Xiao et al., CC BY 4.0) from the bundled tags.
-OpenAI Codex implementation for Aldo. See SENSITIVITY.md for interpretation.
+See SENSITIVITY.md for interpretation.
 """
 import json
 import sys

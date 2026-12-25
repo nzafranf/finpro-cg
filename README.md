@@ -1,178 +1,102 @@
-# Fur Across Scales
+# Interactive Rendering of Estimated Brain Shift with Deformation-Aware Empty-Space Skipping
 
-Real-time fur on animated animals: shells, strands and a strand↔shell hybrid, evaluated
-against a path-traced pbrt-v4 reference of the exact same strands.
+**Muhammad Aldo Fahrezy · Naufal Zafran Fadil · Sean Marcello Maheron · Ganesha Taqwa**
+Universitas Indonesia · Computer Graphics (CSCE604029), 2026
 
-- Project plan, schedule and owners: [PLAN.md](PLAN.md)
-- Work split, tasks and agent workflow: [TEAM.md](TEAM.md) (agent rules: [CLAUDE.md](CLAUDE.md))
-- Background research with citations: [research/](research/)
+[Paper (PDF)](brain-shift/report.pdf) · [Interactive viewer](brain-shift/index.html) · [Reproduction guide](brain-shift/README.md) · [Validation](brain-shift/validation/RESULTS.md)
 
-| Mesh only | Shells (32 layers) | Strands (120k, Scheuermann) |
-|---|---|---|
-| ![mesh](docs/screenshots/mesh.png) | ![shells](docs/screenshots/shells.png) | ![strands](docs/screenshots/strands.png) |
+![The same cutaway after resection: preoperative MRI, warped MRI with matched landmarks, and the comparison layer that marks motion with little change in brightness](brain-shift/compare-after-resection.png)
 
-*Early skeleton renders: the animated Khronos Fox in the Poly Haven `snowy_forest_path_01` HDRI,
-960×540, AMD Radeon integrated GPU. Sun shadow map, approximate fur self-shadowing and a ground
-shadow catcher; no deep opacity maps or grooming yet.*
+## Abstract
 
-## Build (Windows)
+The brain moves during surgery, so a preoperative scan gradually stops matching the patient. We estimate this
+shift from landmarks matched between MRI and ultrasound and render it as interactive MRI cutaways in a browser.
+Because the estimated deformation can move tissue into a region that the renderer had marked empty, we bound the
+displacement of each brick over the full range of the warp slider. One distance map then serves every slider
+position, and rays stay on the original sampling grid. In RESECT Case 1, skipping reduced the mean sample count
+from 110.5 to 6.0 per pixel over 12 views and cut the frame time of one view from 54.7 to 22.6 ms. Across 21
+patients, a map that ignores the deformation changed 163 of 608 views, and still changed 43 after we removed the
+rigid part of the motion. Our swept bounds matched full marching in every view, as did a simpler global bound.
 
-You need Visual Studio 2022 with the "Desktop development with C++" workload. Its MSVC, CMake
-and Ninja are all used; nothing else needs installing. Dependencies (GLFW, glm, Dear ImGui,
-cgltf, stb) are downloaded by CMake on the first build.
+A faithful rendering can still show a wrong estimate. A rigid alignment predicted withheld landmarks better than
+our warp in 20 of 22 patients before resection and 17 of 20 after. In Case 1, 32–43% of the pixels displaced by
+at least 1 mm changed by fewer than eight of 255 brightness levels, so the viewer marks such motion explicitly.
 
-```bat
-python tools\fetch_assets.py   :: Fox model + 3 HDRIs into assets\ (once)
-build.bat                      :: -> build\fur_app.exe   (build.bat Debug for a GL debug context)
-build\fur_app.exe
-```
+## Contributions
 
-Other OSes: `cmake -S . -B build && cmake --build build` with any C++17 compiler and
-OpenGL 4.6 drivers. macOS won't work (it stops at OpenGL 4.1, with no compute shaders).
-
-## Run
-
-```
-fur_app [--scene name] [--model file.glb] [--env file.hdr] [--mode mesh|shells|strands|hybrid]
-        [--shading kk|scheuermann|marschner|pbrt] [--strands N] [--segments N] [--shells N] [--msaa N]
-        [--size WxH] [--frames N --shot out.png] [--timings file.csv] [--tag name]
-```
-
-- `--scene name` loads `scenes/<name>.scene` (default `fox`). [scenes/fox.scene](scenes/fox.scene) lists every key.
-- `--frames N --shot out.png` renders N frames hidden (fixed 60 fps animation step), saves
-  `out.png` (tonemapped) and `out.pfm` (linear HDR), then exits.
-- `--timings file.csv` (headless) appends the smoothed GPU milliseconds of every pass.
-
-## Benchmarks
-
-```bat
-python tools\fetch_assets.py --bench          :: benchmark assets (~150 MB) + conversion
-python tools\bench\run_bench.py               :: every suite; or --suite scenes|strands|shells|shading
-```
-
-Each run writes `results/bench/<suite>_<time>/` with `timings.csv` (one row per configuration
-and pass), `images/` (PNG + linear PFM per configuration) and `run.json` (git commit, GPU,
-exact command lines). Benchmark scenes:
-
-| Scene | What it tests | Source |
-|---|---|---|
-| `fox` | Fur grown on an animated, skinned animal; shells / strands / hybrid | Khronos glTF Fox |
-| `bunny_fur` | Dense short fur on a static body; same camera and HDRI as the pbrt-v4 test scene | pbrt-v4-scenes `bunny-fur` (local only, not redistributed) |
-| `yuksel_straight`, `yuksel_wavy`, `yuksel_curly` | Long human hair, 50k strands, no body | Cem Yuksel's hair models |
-
-| Fox | Straight | Wavy | Curly |
+| | Component | Where in the viewer | Details |
 |---|---|---|---|
-| ![fox](docs/screenshots/bench/fox.png) | ![straight](docs/screenshots/bench/yuksel_straight.png) | ![wavy](docs/screenshots/bench/yuksel_wavy.png) | ![curly](docs/screenshots/bench/yuksel_curly.png) |
+| A | **Landmark sensitivity.** Leave-one-out refits of the warp, held-out prediction error against identity, translation, rigid and affine baselines | MRI overlay → *Landmark sensitivity* | [SENSITIVITY.md](brain-shift/SENSITIVITY.md) |
+| B | **Deformation-aware empty-space skipping.** Per-brick displacement bounds swept over the warp range, Chebyshev distance maps, exact-image validation | *Skip empty space* | [README § skipping](brain-shift/README.md) |
+| C | **Shading and sampling accuracy.** Ray step, gradient normals and shadow sampling measured against a 0.05 mm reference | *Surface shading*, *Ray step* | [ACCURACY.md](brain-shift/ACCURACY.md) |
+| D | **Comparative visualization.** Hidden-motion layer, image difference and depth-tested displacement arrows | *Compare*, *Displacement arrows* | [README § comparison](brain-shift/README.md) |
 
-*Benchmark scenes, 960×540, AMD Radeon iGPU. Hair models: www.cemyuksel.com/research/hairmodels.
-The hair is hollow because the dataset has no head mesh. bunny-fur renders are not published here (no licence stated).*
+## Quick start
 
-| Input | Action |
-|---|---|
-| LMB / RMB / wheel | orbit / pan / zoom |
-| F5 | hot-reload all shaders (a broken shader keeps the old one and prints the error) |
-| F12 | screenshot → `results/captures/` (.png + .pfm) |
-| K / P | add camera key / play camera path |
-| Space | pause animation |
+The viewer is a single static page and needs no installation, build step or server.
 
-The UI panel controls the fur mode, shading model, groom (strand count, segments, length,
-widths, droop), shells, hybrid LOD, lighting, render resolution and MSAA. It also has buttons
-for CSV timing logs, pbrt export and frame recording.
-
-## Layout
-
-```
-src/core/     window-independent helpers: shader loader (#include, hot reload), GPU timers, camera + paths
-src/scene/    glTF model with CPU skinning (model.*), HDRI environment
-src/fur/      groom.hpp  ← SHARED GPU DATA LAYOUT (read this first)   fur_params.hpp ← UI settings + UBO
-src/eval/     PNG/PFM capture, pbrt-v4 exporter
-src/main.cpp  frame loop, passes, UI
-shaders/      common.glsl ← GLSL side of the shared layout; hair_shading.glsl (B1–B4);
-              strand_gen.comp (groom → points); strand.*, shell.*, mesh.*, env.frag, tonemap.frag
-scenes/       benchmark scene descriptions (*.scene)
-tools/        fetch_assets.py, bench/ (run_bench.py, convert_assets.py), eval/flip_eval.py, kaggle_smoke/
-results/      captures, timings.csv, pbrt exports, frames (generated)
+```sh
+git clone https://github.com/nzafranf/finpro-cg.git
+cd finpro-cg/brain-shift
+# open index.html in Google Chrome (WebGL2 required)
 ```
 
-### Frame
+1. Choose **3D cutaway** and press **Play shift**. The left pane keeps the preoperative MRI; the right pane applies the estimated warp.
+2. Drag to orbit. **Cut** moves the section plane, **Warp** scales the displacement from 0 to 100%.
+3. Switch on each component from the table above.
 
-1. CPU skinning, then upload.
-2. `strand_gen.comp` grows strands on the skinned mesh.
-3. Into the MSAA RGBA16F target: environment, then mesh (skin), then shells (instanced), then strands (ribbons, pulled from an SSBO).
-4. Resolve, then tonemap into RGBA8. This is the image that gets captured.
-5. Blit to the window, then draw ImGui.
+## Reproducing the results
 
-Each pass is timed with GPU timer queries, shown live, and logged with "Log timings to CSV".
+Requirements: Python 3.10+ (`pip install -r brain-shift/requirements.txt`), Node.js 22+, and Google Chrome for
+the headless browser checks. Every table and figure in the paper maps to one command; the full list, expected
+outputs and runtimes are in [brain-shift/README.md](brain-shift/README.md).
 
-### Contracts between team members (change only together, in one commit)
-
-| Contract | C++ | GLSL |
+| Result | Command (run in `brain-shift/`) | Output |
 |---|---|---|
-| SSBO 0–5: skinned verts, indices, strand roots, strand points, strand info, root normals | `src/fur/groom.hpp`, `src/scene/model.hpp` | `shaders/common.glsl` |
-| UBO 0 `Frame`, UBO 1 `FurParams` | `FrameUBO` in `main.cpp`, `FurParamsGPU` in `fur_params.hpp` | `shaders/common.glsl` |
-| Texture units | 0 env, 1 albedo, 2 HDR (tonemap) | same |
-| Tonemapper | `shaders/tonemap.frag` | `tools/eval/flip_eval.py` |
+| Landmark fit and leave-one-out prediction | `python -B test_landmarks.py`, `python -B validate_landmarks.py` | `validation-results.json` |
+| Prediction on all RESECT patients | see [validation/REPRODUCE.md](brain-shift/validation/REPRODUCE.md) | `validation/results/*.csv` |
+| Empty-space skipping: exact images and sample counts | `node test-occupancy.js`, `node check-skipping.mjs` | `skipping.json` |
+| Ray step, shadows and normals | `node check-accuracy.mjs --images`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-times.json` |
+| Comparative visualization checks | `node check-compare.mjs` | `compare.json` |
+| Paper figures | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/fig-*.pdf` |
 
-Strand points are `vec4(xyz, t)`, root first, `segments+1` per strand. Anything that moves
-strands (for example dynamics) writes this buffer, and the renderer and pbrt exporter keep
-working unchanged.
+Timings depend on the GPU and browser. The committed JSON files hold the values reported in the paper.
 
-## Who owns what (search the code for `TODO(P1)` … `TODO(P4)`)
+## Repository structure
 
-| | Area | Starting points |
-|---|---|---|
-| P1 | engine, skinning, environment, camera paths, demo | `scene/model.cpp`, `main.cpp`, `scene/environment.*` |
-| P2 | shells + fins, strands, LOD, **hybrid (A5)**, dynamics (stretch) | `shell.*`, `strand_gen.comp`, `strand.vert`, hybrid block in `main.cpp` |
-| P3 | shading B1–B5, shadows (deep opacity maps), OIT | `hair_shading.glsl` (`shadeMarschnerKaris`, `shadePbrtHair`), `shadowFactor` in `common.glsl`, `strand.frag` |
-| P4 | pbrt reference, FLIP / timing harness, plots, Manim | `eval/pbrt_export.cpp`, `tools/eval/flip_eval.py` |
-
-## Evaluation workflow (real-time vs path-traced reference)
-
-```bat
-python tools\kaggle_pbrt\push_refs.py build        :: 0. once per Kaggle account (setup: docs/KAGGLE.md)
-python tools\bench\export_refs.py --upload        :: 1. export every scene for pbrt, upload as a private Kaggle dataset
-python tools\kaggle_pbrt\push_refs.py push        :: 2. render the references, one CPU job per scene
-python tools\kaggle_pbrt\push_refs.py fetch <run> :: 3. download
-python tools\eval\flip_eval.py --batch results\refs\<run>        :: 4. FLIP / PSNR / SSIM table + error maps
+```
+brain-shift/
+├── index.html, app.js, render.js, ...   WebGL2 viewer (no dependencies)
+├── landmark-shader.js, occupancy.js     ray marching, warp and empty-space skipping
+├── compare.js, compare-shader.js        comparative visualization
+├── prepare*.py, sensitivity.py          data preparation and landmark refits
+├── check-*.mjs, test*.js, test_*.py     validation and benchmarks
+├── validation/                          all-patient protocol and raw results
+├── figures/                             paper figures
+├── report.tex, report.pdf               the paper (ACM acmart, acmtog)
+└── *.json, *.png                        measured results used in the paper
 ```
 
-1. `export_refs.py` runs fur_app headlessly per scene with `--export-pbrt` (ground catcher off): the pbrt
-   scene of exactly the strands on screen (per-strand colour from the body texture, our sun and HDRI),
-   the matching `realtime.pfm/.png`, a geometry `mask.png` and `meta.json` (exposure, env).
-2. `tools/kaggle_pbrt/build_cpu/` builds pbrt-v4 once on Kaggle and keeps the binary as the kernel output.
-   `tools/kaggle_pbrt/render/render_refs.py` converts each HDRI to pbrt's equal-area map with our
-   lookup convention (orientation calibrated against the real-time background), then renders
-   `ref_direct.pfm` (max depth 1) and `ref.pfm` (full path tracing) per scene.
-3. `flip_eval.py --batch` tonemaps both with the app's tonemapper and writes `metrics.csv/.md`, FLIP maps
-   and side-by-sides (left real-time, right reference). FLIP is reported over the whole frame and over
-   the fur/body mask.
+## Data and license
 
-Known differences to keep in mind when reading the numbers: the real-time fur darkens towards the root
-(pigment) while the pbrt hair material has one colour per strand; the real-time ground shadow is off for
-these comparisons; B3/B4 shading are not implemented yet (they fall back to B2).
+All patient data come from the RESECT database (Xiao, Fortin, Unsgård, Rivaz and Reinertsen, 2017,
+[doi:10.11582/2017.00004](https://doi.org/10.11582/2017.00004)) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Case 1 is bundled in derived form with its
+provenance; the validation scripts fetch other cases from a public mirror and verify them by SHA-256. Derived images and measurements in this
+repository are distributed under the same license.
 
-## Report
+## Citation
 
-ACM `acmart` (acmtog) LaTeX source in [report/](report/): `main.tex`, `references.bib`, `figures/`.
-Build with `report\build.bat` (pdflatex + bibtex; MiKTeX installs missing packages on first run).
-The compiled draft is committed as `report/report.pdf`. Red `[TODO: ...]` marks numbers and figures
-that still have to come from experiments.
+```bibtex
+@misc{fahrezy2026brainshift,
+  title  = {Interactive Rendering of Estimated Brain Shift with Deformation-Aware Empty-Space Skipping},
+  author = {Fahrezy, Muhammad Aldo and Fadil, Naufal Zafran and Maheron, Sean Marcello and Taqwa, Ganesha},
+  year   = {2026},
+  note   = {Computer Graphics final project, Universitas Indonesia}
+}
+```
 
-## Third-party code and assets (must also be listed in the report)
+## Acknowledgments
 
-**Code:**
-- GLFW (zlib)
-- glm (MIT)
-- Dear ImGui (MIT)
-- cgltf (MIT)
-- stb_image / stb_image_write (public domain / MIT)
-- glad 2 (generated loader, in `third_party/`)
-
-**Assets:**
-- **Fox**: Khronos glTF-Sample-Assets. Model by PixelMannen (CC0). Rigging and animation by tomkranis (CC-BY 4.0). glTF conversion by AsoboStudio and scurest (CC-BY 4.0).
-- **HDRIs**: Poly Haven (CC0): snowy_forest_path_01, rosendal_park_sunset, studio_small_09, abandoned_tank_farm_03.
-- **Hair models** (benchmark): Cem Yuksel, www.cemyuksel.com/research/hairmodels. Free for personal and research use; public material made with them must link that page.
-- **bunny-fur** (benchmark): pbrt-v4-scenes by Matt Pharr (Stanford bunny with fur). No licence is stated, so it is used locally only and never committed or redistributed.
-
-AI assistance (Claude) was used for scaffolding and research. Disclose it in the report as the
-brief requires.
+We thank sykdive for download assistance. As stated in the paper, we used Claude and ChatGPT (Codex) throughout
+the project, from discussion to code, figures and text; the authors are responsible for the final work.

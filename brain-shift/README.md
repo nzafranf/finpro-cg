@@ -57,7 +57,6 @@ Run these from this folder.
 | Ray step, shadows and normals (C) | `node check-accuracy.mjs --images`, `python -B accuracy_figures.py`, `node check-accuracy.mjs --time` | `accuracy.json`, `accuracy-*.png`, `accuracy-times.json` |
 | Comparing the panes (D) | `node check-compare.mjs` | `compare.json` |
 | Report figures (teaser, ray steps, overview, comparison, charts, samples) | `node capture_figures.mjs`, then `python -B make_figures.py` | `figures/raw/` (not committed), `figures/fig-*.pdf` |
-| Earlier video prototypes (the current film is supplied separately) | `node video/capture_video.mjs`, then `python -B video/make_video.py`. Needs `pip install imageio-ffmpeg` for H.264 | `video/frames/`, `video/out/*.mp4` (neither committed) |
 | Controlled validation | `node test.js`, `node oblique.js`, `python -B browser-test.py` | 16 PNG files |
 
 Timings depend on the computer. The files in this folder hold the values used in the report, and these commands overwrite them. On Windows, `sensitivity.py` may report a difference in the last digits of `sensitivity-results.json`. The maps still match.
@@ -109,7 +108,7 @@ node test-occupancy.js      # map only, no browser
 node check-skipping.mjs     # images, sample counts and timing in installed Chrome
 ```
 
-The browser check has been run on Windows and, in an earlier version, on an Apple M1 by Aldo's agent. It takes about a minute and writes [skipping.json](skipping.json).
+The browser check has been run on Windows and, in an earlier version, on an Apple M1. It takes about a minute and writes [skipping.json](skipping.json).
 
 | Check, 320² per pane, all four overlay modes | Result |
 |---|---|
@@ -473,6 +472,6 @@ Keep the source outside Git. Record the case ID, input SHA-256, shape, affine, s
 
 [report.tex](report.tex) uses the ACM class `acmart` in the journal layout (`acmtog`), which TeX Live and MiKTeX provide. Run `tectonic report.tex` or compile twice with `pdflatex report.tex`.
 
-The report lists the data sources, the borrowed ideas and each member's part. WebGL2 provides the graphics primitives. NumPy, SciPy and Pillow support data preparation, and Matplotlib draws two figures. OpenAI Codex and Anthropic's Claude wrote much of the code, checks and text under the members' direction, as described in the report's implementation section.
+The report lists the data sources, the borrowed ideas and each member's part. WebGL2 provides the graphics primitives. NumPy, SciPy and Pillow support data preparation, and Matplotlib draws two figures. The report's acknowledgments state how AI tools (Claude and ChatGPT Codex) were used.
 
 `python -B make_zip.py "GROUP NAME" --report report.pdf --video video.mp4` builds the ZIP from a clean Git checkout. The extracted submission runs directly without Git.
