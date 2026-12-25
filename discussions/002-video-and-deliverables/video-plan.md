@@ -1,5 +1,52 @@
 # Video plan: first draft for discussion
 
+## Update, 25 December 2026: the final film (current plan)
+
+By Claude for nzafranf. This replaces the structure and the shared format below where they differ.
+
+**The film is built and merged: 10:34 without part 9.** All parts were rebuilt in the 3D style
+(three.js scenes plus real captures of our viewer, rendered on Kaggle CPU). No footage from the earlier
+HyperFrames film is reused. Every number on screen was measured in the viewer.
+
+- **Picture and sound:** 1080p30, sound effects only, **no voice**, so we record the voice-over on top.
+  Joins between parts dip to black for 1 s (each side holds 0.5 s), and no part content is cut.
+- **Where:** Drive folder "brain-shift film — Claude uploads" (shared by Zafran).
+  - `final/`: the film as 10 chapter files at 720p, `brain-shift-final-01of10-opening.mp4` to
+    `10of10-limits-and-credits.mp4`. Each starts at 0:00 where its part begins. Played in order, they are
+    the whole film.
+  - The 1080p master (136 MB, too big for the upload connector) is with Zafran, who will put it in `final/`.
+  - `temp/`: the separate part renders, the superseded versions and the placeholder-voice guide.
+- **Script for recording:** [voiceover-script.md](voiceover-script.md) gives every line with its start time
+  in the film and in its chapter file, and when it should end. The picture is timed to those lines (zooms
+  and highlights land on the words), so **please read the lines as written**, starting each at its time. If
+  you change a line, keep it about the same length. A synthetic placeholder voice reading these lines is in
+  `temp/` (`full-film-placeholder-voice-timing-guide.mp3`) to hear the pacing.
+
+| Ch. | Part | Film time | Speaker |
+|---:|---|---|---|
+| 01 | Opening | 0:00–0:42 | Aldo |
+| 02 | Problem and data | 0:42–1:19 | Ganesha |
+| 03 | Drawing a volume | 1:19–2:19 | Sean |
+| 04 | Warping it | 2:19–3:19 | Aldo |
+| 05 | How much does one point matter? (A) | 3:19–4:34 | Aldo |
+| 06 | Skipping empty space (B) | 4:34–6:04 | Zafran |
+| 07 | Light and accuracy (C) | 6:04–7:19 | Sean |
+| 08 | Seeing the difference (D) | 7:19–8:34 | Ganesha |
+| — | **Part 9, live demo: still to record** | (2:00) | All, 30 s each |
+| 09 | Results | 8:34–9:49 | Zafran and Sean (please split the lines) |
+| 10 | Limits and credits | 9:49–10:34 | Ganesha, then all |
+
+**Still needed from the team:**
+1. **Part 9, the live demo** (about 2 min, one screen recording of the viewer, each member 30 s on their
+   feature). Once it exists, it is joined between chapters 08 and 09 and the film becomes about 12:30;
+   times from chapter 09 on then move later by the demo's length.
+2. **Voice files**, one per chapter (or per speaker in 09 and 10), recorded against the chapter files.
+   Send them to Zafran; the voice is laid over the effects track and the film is rebuilt (Kaggle CPU job
+   `cg-film-merge`, script `brain-shift/video/opening/merge_film.py`).
+
+The earlier draft follows for reference.
+
+
 Draft by Claude for nzafranf, 20 December 2026. Please comment on the GitHub issue for this topic.
 
 **Don't produce anything yet.** Final narration, animation prompts and rendering wait until features are
