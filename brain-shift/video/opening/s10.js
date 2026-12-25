@@ -12,7 +12,7 @@ const off = Array.from({length: 12}, (_, i) => new Bar(i === 8 ? YEL : 0x5d6776,
 const held = Array.from({length: 12}, (_, i) => new Bar(i === 8 ? 0xff5f7e : 0x3c4654, .13, .13));
 const nl = Array.from({length: 12}, (_, i) => new Text(String(i + 1), 20, GREY, {world: true, unit: .0042}));
 const lgO = new Text('offset MRI → ultrasound', 22, YEL, {world: true, unit: .0042}), lgH = new Text('miss when left out of the fit', 22, '#ff8aa0', {world: true, unit: .0042});
-const msg = new Text('', 26, WHITE, {world: true, unit: .0042});
+const msg = new Text('', 30, WHITE);
 let M, S;
 function update(q) {
   const p = q < 7.5 ? q + 13.3 : q - 7.5 + 54.7;                   // part clock
@@ -46,7 +46,7 @@ function update(q) {
   }
   lgO.position.set(1.3, 1.05, 0); lgO.alpha(a * og); lgH.position.set(1.3, .9, 0); lgH.alpha(a * hg);
   // the viewer's own sentence for the held-out pair (landmark-view.js)
-  msg.position.set(-1.35, -1.5, .05);
+  msg.position.set(0, -488, 0);
   msg.text(M ? `With pair 9 left out, the fit misses its MRI point by ${M.after.held[8].toFixed(2)} mm.` : '', '#ff8aa0').alpha(a * sm(70.0, 70.8, p));
   head.text(p < 66.7 ? 'The point in most of our pictures' : 'A convincing picture isn’t proof');
   sub.text(p < 66.7 ? 'after resection, pair 9: it moves the most, and it is predicted worst' : 'so the viewer shows the error next to it');
