@@ -9,6 +9,7 @@ project decisions in writing. **This repository is public**, so anyone can read 
 |---|---|---|
 | 001 | [Fur or brain shift?](001-project-choice/decision.md) | Decided: brain shift, agreed by the members in their group chat (reported by Zafran, 20 Dec) |
 | 002 | Video and deliverables: [what we hand in](002-video-and-deliverables/deliverables.md), [video plan](002-video-and-deliverables/video-plan.md) | Open for comments. Production waits until features are frozen |
+| 003 | [SIGGRAPH Option A — deformation-aware empty-space skipping](003-siggraph-option-a/decision.md) | Proposed study, open for review |
 
 ## How to take part
 
